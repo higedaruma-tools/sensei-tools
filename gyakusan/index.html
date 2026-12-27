@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>締切の逆算表ツール</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;color:#222;background:#fbfaf6}
+#app{max-width:900px;margin:0 auto;padding:16px}
+h1{font-size:1.2rem;margin:0 0 6px}
+h2{font-size:1.05rem;margin:18px 0 6px}
+.badge{display:inline-block;font-size:.8rem;color:#1b6e3c;background:#e6f4ea;border:1px solid #bfe0c8;border-radius:999px;padding:2px 10px;margin-left:8px;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:10px 0}
+input{font:inherit;font-size:1.05rem;padding:7px;border:1px solid #bbb;border-radius:8px}
+input[type=number]{width:4.8em;text-align:right}
+button{font:inherit;font-size:1.05rem;font-weight:700;padding:10px 18px;border:1px solid #1d5fa8;background:#fff;color:#1d5fa8;border-radius:10px;cursor:pointer}
+.note{color:#555;font-size:.9rem;margin:4px 0}
+.line{display:flex;gap:8px;align-items:center;margin:6px 0}
+.line .name{width:20em;max-width:100%;min-width:0}
+.del{padding:6px 10px;font-size:.9rem;color:#a33;border-color:#c99}
+#res{background:#fff;border:2px solid #1d5fa8;border-radius:14px;padding:14px 18px;margin:10px 0}
+#head{font-size:1.6rem;font-weight:800;color:#1d5fa8}
+table{border-collapse:collapse;margin:8px 0 2px}
+th,td{border:1px solid #ccd;padding:6px 12px;text-align:left}
+th{background:#eef3fa;font-size:.95rem;white-space:nowrap}
+td.d{font-weight:800;font-size:1.2rem;white-space:nowrap}
+td.c,th.c{text-align:center;white-space:nowrap}
+td input[type=checkbox]{width:1.3em;height:1.3em}
+tr.done td{color:#999;text-decoration:line-through}
+tr.late td{color:#e53935}
+tr.event td{background:#fff4d6;font-weight:800}
+.err{color:#e53935;font-weight:700}
+@media screen and (max-width:600px){.line{flex-wrap:wrap}.line .name{width:100%}#res{padding:10px}th,td{padding:5px 6px;font-size:.9rem}td.d{font-size:1rem}#head{font-size:1.25rem}}
+@media print{body{background:#fff}#app{padding:0}#input,.row,h1+.note,.foot,.badge{display:none}#res{border:0;padding:0}}
+</style></head><body>
+<div id="app">
+  <h1>締切の逆算表ツール<span class="badge">この端末の中だけで動作・通信なし</span></h1>
+  <p class="note">行事の日と、準備の仕事が「平日で何日前まで」かを入れると、締切の日を逆算して、日付の順に並べます。</p>
+  <div class="row">
+    <button id="sample" type="button">例を入れる</button>
+    <button id="clear" type="button">全部消す</button>
+    <button id="print" type="button">結果を印刷する</button>
+  </div>
+  <div id="input">
+    <h2>行事</h2>
+    <div class="row" id="event">
+      <label>名前 <input id="title" maxlength="20" placeholder="例:体育祭"></label>
+      <label>日にち <input id="date" type="date"></label>
+    </div>
+    <h2>準備の仕事(行事の何日前までか。平日で数える)</h2>
+    <div id="tasks"></div>
+    <div class="row"><button id="add" type="button">仕事を足す</button></div>
+    <h2>数えない日(祝日・代休など)</h2>
+    <div id="skips"></div>
+    <div class="row" id="addskip"><button id="adds" type="button">休みの日を足す</button><span class="note">土日は、はじめから数えません。祝日は自動では入りません。</span></div>
+  </div>
+  <h2>締切の一覧</h2>
+  <div id="res"></div>
+  <p class="note foot">入れた内容は、この端末のブラウザにだけ残ります。名前などの個人情報は入れないでください。学校の行事予定と見比べて使ってください。</p>
+</div>
+<script>
+/*core-start*/
+// date から、土日と skip の日を除いて before 日さかのぼった日を返す("YYYY-MM-DD")
+function back(date, before, skip){
+  var p=date.split('-'), d=new Date(+p[0],+p[1]-1,+p[2]), left=before;
+  function key(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2)}
+  while(left>0){
+    d.setDate(d.getDate()-1);
+    var w=d.getDay();
+    if(w!==0&&w!==6&&!skip[key(d)])left--;
+  }
+  return key(d);
+}
+/*core-end*/
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var KEY='sensei-tools-gyakusan', W='日月火水木金土';
+  var st;
+  function blank(){st={title:'',date:'',tasks:[],skip:[]}}
+  function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&Array.isArray(d.tasks)&&Array.isArray(d.skip)){st=d;return}}catch(e){} blank()}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+  function sample(){
+    st={title:'体育祭',date:'2027-10-02',
+    tasks:[['係の分担を決める',20],['プログラム案を作る',15],['保護者へのお知らせを配る',10],['用具を確認する',3],['係の最終打ち合わせ',1]].map(function(t){return {name:t[0],before:t[1],done:false}}),
+    skip:[{d:'2027-09-20'},{d:'2027-09-23'}]};
+  }
+  function ymd(s){return /^\d{4}-\d{2}-\d{2}$/.test(s||'')}
+  function show(s){var p=s.split('-');return (+p[1])+'/'+(+p[2])+'('+W[new Date(+p[0],+p[1]-1,+p[2]).getDay()]+')'}
+  function today(){var x=new Date();return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2)}
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function renderTasks(){
+    var box=$('tasks'); box.innerHTML='';
+    st.tasks.forEach(function(t,i){
+      var r=document.createElement('div'); r.className='line';
+      r.innerHTML='<input class="name" maxlength="30" placeholder="例:プログラムを作る" aria-label="仕事の名前"><label><input type="number" min="0" max="200" aria-label="何日前"> 日前</label><button class="del" type="button">消す</button>';
+      var n=r.querySelector('.name'), b=r.querySelector('input[type=number]');
+      n.value=t.name; b.value=t.before;
+      n.oninput=function(){t.name=n.value;save();calc()};
+      b.oninput=function(){t.before=b.value;save();calc()};
+      r.querySelector('.del').onclick=function(){st.tasks.splice(i,1);save();render()};
+      box.appendChild(r);
+    });
+  }
+  function renderSkips(){
+    var box=$('skips'); box.innerHTML='';
+    st.skip.forEach(function(o,i){
+      var r=document.createElement('div'); r.className='line';
+      r.innerHTML='<input type="date" aria-label="数えない日"><button class="del" type="button">消す</button>';
+      var f=r.querySelector('input'); f.value=o.d;
+      f.onchange=function(){o.d=f.value;save();calc()};
+      r.querySelector('.del').onclick=function(){st.skip.splice(i,1);save();render()};
+      box.appendChild(r);
+    });
+  }
+  function calc(){
+    var R=$('res');
+    if(!ymd(st.date)||st.date<'2000'){R.innerHTML='<span class="note">行事の日にちを入れてください。</span>';return}
+    var skip={}; st.skip.forEach(function(o){if(ymd(o.d))skip[o.d]=1});
+    var list=[], bad=false;
+    st.tasks.forEach(function(t){
+      if(!String(t.name).trim()&&String(t.before)==='')return;
+      var n=Number(t.before);
+      if(String(t.before)===''||!(n>=0&&n<=200&&Math.floor(n)===n)){bad=true;return}
+      list.push({t:t,n:n,d:back(st.date,n,skip)});
+    });
+    list.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:b.n-a.n});
+    if(!list.length&&!bad){R.innerHTML='<span class="note">準備の仕事と、何日前かを入れてください。</span>';return}
+    var name=st.title.trim()||'行事', now=today();
+    var h='<div id="head">'+esc(name)+'まで '+list.length+'件の締切</div>';
+    if(bad)h+='<div class="err">「何日前」が空か、0〜200の整数ではない仕事は、表に出していません。</div>';
+    h+='<table id="list"><tr><th>締切</th><th>仕事</th><th class="c">何日前</th><th class="c">済み</th></tr>';
+    list.forEach(function(x,i){
+      var late=!x.t.done&&x.d<now;
+      h+='<tr class="'+(x.t.done?'done':late?'late':'')+'"><td class="d">'+show(x.d)+'</td><td>'+esc(x.t.name)+(late?'（期限が過ぎています）':'')+'</td><td class="c">'+x.n+'日前</td><td class="c"><input type="checkbox" data-i="'+i+'"'+(x.t.done?' checked':'')+' aria-label="済み"></td></tr>';
+    });
+    h+='<tr class="event"><td class="d">'+show(st.date)+'</td><td>'+esc(name)+'</td><td class="c">当日</td><td></td></tr></table>';
+    R.innerHTML=h;
+    [].forEach.call(R.querySelectorAll('input[type=checkbox]'),function(c){c.onchange=function(){list[+c.getAttribute('data-i')].t.done=c.checked;save();calc()}});
+  }
+  function render(){$('title').value=st.title;$('date').value=st.date;renderTasks();renderSkips();calc()}
+  function used(){return st.title||st.date||st.tasks.length||st.skip.length}
+  $('title').oninput=function(){st.title=$('title').value;save();calc()};
+  $('date').onchange=function(){st.date=$('date').value;save();calc()};
+  $('add').onclick=function(){st.tasks.push({name:'',before:'',done:false});save();render()};
+  $('adds').onclick=function(){st.skip.push({d:''});save();render()};
+  $('sample').onclick=function(){if(used()&&!confirm('今の内容を、見本で上書きします。よろしいですか？'))return;sample();save();render()};
+  $('clear').onclick=function(){if(!confirm('入れた内容を全部消します。よろしいですか？'))return;blank();save();render()};
+  $('print').onclick=function(){window.print()};
+  load(); render();
+})();
+</script>
+</body></html>

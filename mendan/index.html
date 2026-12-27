@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>面談の時間割りツール</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;color:#222;background:#fbfaf6}
+#app{max-width:900px;margin:0 auto;padding:16px}
+h1{font-size:1.2rem;margin:0 0 6px}
+h2{font-size:1.05rem;margin:18px 0 6px}
+.badge{display:inline-block;font-size:.8rem;color:#1b6e3c;background:#e6f4ea;border:1px solid #bfe0c8;border-radius:999px;padding:2px 10px;margin-left:8px;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:10px 0}
+input,select{font:inherit;font-size:1.05rem;padding:7px;border:1px solid #bbb;border-radius:8px}
+input[type=number]{width:5em}
+button{font:inherit;font-size:1.05rem;font-weight:700;padding:10px 18px;border:1px solid #1d5fa8;background:#fff;color:#1d5fa8;border-radius:10px;cursor:pointer}
+.note{color:#555;font-size:.9rem;margin:4px 0}
+.blk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+.blk .del{padding:6px 10px;font-size:.9rem;color:#a33;border-color:#c99}
+.blk .cnt{font-weight:700;color:#1d5fa8}
+table{border-collapse:collapse;margin:6px 0 2px}
+th,td{border:1px solid #ccd;padding:5px 10px;text-align:center}
+th{background:#eef3fa;font-size:.95rem;white-space:nowrap}
+#prefs select{min-width:11.5em}
+#res{background:#fff;border:2px solid #1d5fa8;border-radius:14px;padding:14px 18px;margin:10px 0}
+#head{font-size:1.9rem;font-weight:800;color:#1d5fa8}
+#ranks{font-weight:700;color:#445;margin-top:2px}
+#times td{min-width:6.6em;white-space:nowrap}
+#times td b{display:block;font-size:1.25rem}
+#times td span{font-size:.85rem;color:#555}
+#times td.free b{color:#999;font-weight:400}
+.ng{color:#e53935;font-weight:800;margin-top:8px}
+.err{color:#e53935;font-weight:700}
+@media (max-width:600px){#prefs select{min-width:0;width:6.8em;font-size:.9rem;padding:6px 2px}#prefs th,#prefs td{padding:4px}#times th,#times td{min-width:0;padding:4px 3px;font-size:.85rem}#times td b{font-size:1.05rem}#times td span{font-size:.68rem}#res{padding:10px;overflow-x:auto}#head{font-size:1.4rem}}
+@media print{body{background:#fff}#app{padding:0}#input,.row,h1+.note,.foot,.badge{display:none}#res{border:0;padding:0;overflow:visible}}
+</style></head><body>
+<div id="app">
+  <h1>面談の時間割りツール<span class="badge">この端末の中だけで動作・通信なし</span></h1>
+  <p class="note">面談できる時間帯を入れて、番号ごとの希望を選ぶと、時間が重ならないように割り振ります。</p>
+  <div class="row">
+    <button id="sample" type="button">例を入れる</button>
+    <button id="clear" type="button">全部消す</button>
+    <button id="print" type="button">結果を印刷する</button>
+  </div>
+  <div id="input">
+    <h2>面談できる時間帯</h2>
+    <div id="set">
+      <div class="row">
+        <label>1人の面談 <input id="len" type="number" min="5" max="120"> 分</label>
+        <label>次の人との間 <input id="gap" type="number" min="0" max="60"> 分</label>
+      </div>
+      <div id="blocks"></div>
+      <div class="row"><button id="add" type="button">時間帯を足す</button></div>
+    </div>
+    <h2>番号ごとの希望</h2>
+    <div class="row"><label>人数 <input id="num" type="number" min="0" max="45"> 人</label></div>
+    <div id="prefs"></div>
+  </div>
+  <h2>面談の時間割り</h2>
+  <div id="res"></div>
+  <p class="note foot">入れた内容は、この端末のブラウザにだけ残ります。名前などの個人情報は入れないでください。配る前に、結果を必ず見直してください。</p>
+</div>
+<script>
+/*core-start*/
+// 入る人数をいちばん多くし、その中で希望の順位の合計をいちばん小さくする(最小費用の流れ)
+// cap: 時間帯ごとの枠の数 / prefs: 番号ごとの希望(時間帯の番号を順に)
+function assign(cap, prefs){
+  var P=prefs.length, B=cap.length, S=P+B, T=S+1, g=[], i;
+  for(i=0;i<=T;i++)g.push([]);
+  function edge(a,b,c,w){var e={to:b,c:c,w:w},r={to:a,c:0,w:-w};e.r=r;r.r=e;g[a].push(e);g[b].push(r)}
+  prefs.forEach(function(list,p){edge(S,p,1,0);list.forEach(function(b,k){edge(p,P+b,1,k)})});
+  cap.forEach(function(c,b){edge(P+b,T,c,0)});
+  for(;;){
+    var d=g.map(function(){return Infinity}), prev=[], changed=true; d[S]=0;
+    while(changed){changed=false;g.forEach(function(es,v){if(d[v]===Infinity)return;es.forEach(function(e){if(e.c>0&&d[v]+e.w<d[e.to]){d[e.to]=d[v]+e.w;prev[e.to]=e;changed=true}})})}
+    if(d[T]===Infinity)break;
+    for(var v=T;v!==S;v=prev[v].r.to){prev[v].c--;prev[v].r.c++}
+  }
+  return prefs.map(function(_,p){var hit=-1;g[p].forEach(function(e){if(e.to>=P&&e.to<P+B&&e.c===0)hit=e.to-P});return hit});
+}
+/*core-end*/
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var KEY='sensei-tools-mendan', W='日月火水木金土';
+  var st;
+  function blank(){st={len:15,gap:5,blocks:[],num:0,prefs:[]}}
+  function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&Array.isArray(d.blocks)&&Array.isArray(d.prefs)){st=d;return}}catch(e){} blank()}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+  function sample(){
+    st={len:15,gap:5,num:10,blocks:[{d:'2027-03-08',s:'15:30',e:'16:30'},{d:'2027-03-09',s:'15:30',e:'16:30'},{d:'2027-03-10',s:'15:30',e:'16:30'}],
+    prefs:[[0,1,''],[0,'',''],[0,2,''],[1,0,''],[1,2,''],[1,'',''],[2,0,''],[2,1,''],[0,1,2],['','','']]};
+  }
+  function min(t){var m=/^(\d{1,2}):(\d{2})/.exec(t||'');return m?+m[1]*60+ +m[2]:null}
+  function hm(n){return Math.floor(n/60)+':'+('0'+n%60).slice(-2)}
+  function day(s){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');if(!m)return null;return (+m[2])+'/'+(+m[3])+'('+W[new Date(+m[1],+m[2]-1,+m[3]).getDay()]+')'}
+  function complete(b){return day(b.d)&&min(b.s)!==null&&min(b.e)!==null}
+  function starts(b){
+    var out=[], len=+st.len, gap=+st.gap||0;
+    if(!complete(b)||!(len>0)||gap<0)return out;
+    for(var t=min(b.s);t+len<=min(b.e);t+=len+gap)out.push(t);
+    return out;
+  }
+  function label(b,i){return complete(b)?day(b.d)+' '+hm(min(b.s))+'〜'+hm(min(b.e)):'時間帯'+(i+1)}
+  function problem(){
+    if(!(+st.len>0))return '1人の面談の時間を入れてください。';
+    if(+st.gap<0)return '次の人との間は、0分以上にしてください。';
+    for(var i=0;i<st.blocks.length;i++){
+      var a=st.blocks[i]; if(!complete(a))continue;
+      if(min(a.e)<=min(a.s))return label(a,i)+' は、終わりが始めより前になっています。';
+      for(var j=0;j<i;j++){var c=st.blocks[j];if(complete(c)&&c.d===a.d&&min(a.s)<min(c.e)&&min(c.s)<min(a.e))return day(a.d)+' の時間帯が重なっています。'}
+    }
+    return '';
+  }
+  function cntText(b){return complete(b)?starts(b).length+'人まで':''}
+  function renderBlocks(){
+    var box=$('blocks'); box.innerHTML='';
+    st.blocks.forEach(function(b,i){
+      var r=document.createElement('div'); r.className='blk';
+      r.innerHTML='<input type="date"><input type="time" step="300">〜<input type="time" step="300"><span class="cnt"></span><button class="del" type="button">消す</button>';
+      var f=r.querySelectorAll('input'), c=r.querySelector('.cnt');
+      f[0].value=b.d; f[1].value=b.s; f[2].value=b.e; c.textContent=cntText(b);
+      ['d','s','e'].forEach(function(k,n){f[n].onchange=function(){b[k]=f[n].value;save();c.textContent=cntText(b);renderPrefs();calc()}});
+      r.querySelector('.del').onclick=function(){
+        st.blocks.splice(i,1);
+        st.prefs=st.prefs.map(function(p){return p.map(function(v){return v===''||v===i?'':v>i?v-1:v})});
+        save();render();
+      };
+      box.appendChild(r);
+    });
+  }
+  function renderPrefs(){
+    var box=$('prefs'); box.innerHTML='';
+    if(!(st.num>0))return;
+    var t=document.createElement('table');
+    t.innerHTML='<tr><th>番号</th><th>第1希望</th><th>第2希望</th><th>第3希望</th></tr>';
+    for(var p=0;p<st.num;p++){
+      if(!st.prefs[p])st.prefs[p]=['','',''];
+      var tr=t.insertRow(); tr.insertCell().textContent=(p+1);
+      [0,1,2].forEach(function(k){
+        var s=document.createElement('select'), pr=st.prefs[p];
+        s.setAttribute('aria-label',(p+1)+'番の第'+(k+1)+'希望');
+        s.add(new Option('—',''));
+        st.blocks.forEach(function(b,i){s.add(new Option(label(b,i),i))});
+        s.value=pr[k];
+        s.onchange=function(){pr[k]=s.value===''?'':+s.value;save();calc()};
+        tr.insertCell().appendChild(s);
+      });
+    }
+    box.appendChild(t);
+  }
+  function calc(){
+    var R=$('res'), msg=problem();
+    if(msg){R.innerHTML='<span class="err">'+msg+'</span>';return}
+    var cap=st.blocks.map(function(b){return starts(b).length});
+    var all=cap.reduce(function(a,b){return a+b},0);
+    if(!all&&st.blocks.some(complete)){R.innerHTML='<span class="err">どの時間帯にも、面談が1人も入りません。時間帯か、1人の面談の時間を見直してください。</span>';return}
+    if(!all||!(st.num>0)){R.innerHTML='<span class="note">面談できる時間帯と、人数を入れてください。</span>';return}
+    var list=[], none=[];
+    for(var p=0;p<st.num;p++){
+      var seen=[];
+      (st.prefs[p]||[]).forEach(function(v){if(v!==''&&cap[v]!==undefined&&seen.indexOf(v)<0)seen.push(v)});
+      list.push(seen); if(!seen.length)none.push(p+1);
+    }
+    var got=assign(cap,list), ok=0, ng=[], rank=[0,0,0];
+    got.forEach(function(b,p){if(b>=0){ok++;rank[list[p].indexOf(b)]++}else if(list[p].length)ng.push(p+1)});
+    var h='<div id="head">'+st.num+'人中 '+ok+'人の時間が決まりました</div>';
+    h+='<div id="ranks">第1希望 '+rank[0]+'人 ／ 第2希望 '+rank[1]+'人 ／ 第3希望 '+rank[2]+'人</div>';
+    var most=Math.max.apply(null,cap);
+    // 時間帯を日付と時刻の順に並べる
+    var order=st.blocks.map(function(_,i){return i}).filter(function(i){return cap[i]}).sort(function(x,y){var a=st.blocks[x],b=st.blocks[y];return a.d<b.d?-1:a.d>b.d?1:min(a.s)-min(b.s)});
+    h+='<table id="times">';
+    order.forEach(function(i){
+      var b=st.blocks[i], who=[]; got.forEach(function(x,p){if(x===i)who.push(p+1)});
+      h+='<tr><th>'+day(b.d)+'</th>';
+      starts(b).forEach(function(t,k){
+        var time='<span>'+hm(t)+'〜'+hm(t+(+st.len))+'</span></td>';
+        h+=who[k]?'<td><b>'+who[k]+'番</b>'+time:'<td class="free"><b>空き</b>'+time;
+      });
+      for(var k=cap[i];k<most;k++)h+='<td></td>';
+      h+='</tr>';
+    });
+    h+='</table>';
+    if(ng.length)h+='<div class="ng" id="ng">希望の時間帯に入れなかった番号：'+ng.join('、')+'</div>';
+    if(none.length)h+='<div class="ng" id="none">希望がまだの番号：'+none.join('、')+'</div>';
+    R.innerHTML=h;
+  }
+  function render(){$('len').value=st.len;$('gap').value=st.gap;$('num').value=st.num||'';renderBlocks();renderPrefs();calc()}
+  function counts(){var c=document.querySelectorAll('.blk .cnt');st.blocks.forEach(function(b,i){if(c[i])c[i].textContent=cntText(b)})}
+  $('len').oninput=function(){st.len=$('len').value;save();counts();calc()};
+  $('gap').oninput=function(){st.gap=$('gap').value;save();counts();calc()};
+  $('num').onchange=function(){st.num=Math.min(45,Math.max(0,Math.floor(+$('num').value)||0));save();render()};
+  $('add').onclick=function(){var l=st.blocks[st.blocks.length-1];st.blocks.push({d:'',s:l?l.s:'15:30',e:l?l.e:'16:30'});save();render()};
+  $('sample').onclick=function(){sample();save();render()};
+  $('clear').onclick=function(){blank();save();render()};
+  $('print').onclick=function(){window.print()};
+  load(); render();
+})();
+</script>
+</body></html>
