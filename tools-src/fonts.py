@@ -8,7 +8,7 @@ from fontTools.ttLib import TTFont
 SRC = os.path.abspath(sys.argv[1]); ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = ROOT + '/fonts/'
 os.makedirs(OUT, exist_ok=True)
 used = set()
-for f in glob.glob(ROOT + '/*.html') + glob.glob(ROOT + '/*/index.html') + [ROOT + '/data.js', ROOT + '/main.js']:
+for f in glob.glob(ROOT + '/*.html') + glob.glob(ROOT + '/*/index.html') + [ROOT + '/data.js', ROOT + '/main.js', ROOT + '/home.css']:
     used |= set(open(f, encoding='utf-8').read())
 def jis(a, b): return {c for r in range(a, b) for k in range(0xA1, 0xFF) for c in [bytes([r, k]).decode('euc_jp', 'ignore')] if c}
 have = set(map(chr, TTFont(SRC + '/BIZUDPGothic-Regular.ttf').getBestCmap()))
