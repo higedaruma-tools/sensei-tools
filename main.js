@@ -29,10 +29,10 @@ const board=()=>{const t=$('tsuki'),l=t.scrollLeft;t.innerHTML=CFG.board(mo,S.mo
 const month=n=>{const y=YEAR.find(a=>a[0]===n);reset();if(y[2]){S.tab=CFG.sceneTab(y[2]);S.c=y[2]}else S.q=y[3];S.mo=n;list()};
 /* 時間割のコマ。LIVE にある道具は、その場で小さく動く */
 const nums=n=>Array.from({length:n},(_,i)=>i+1),mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-let left=252,run1=!matchMedia('(prefers-reduced-motion:reduce)').matches,pt=12,last=0,done=new Set([1,2,3,5,6,7,9,10]);
+let left=252,run1=!matchMedia('(prefers-reduced-motion:reduce)').matches,pt=12,last={},done=new Set([1,2,3,5,6,7,9,10]);
 const cells=(a,on)=>`<span class="mini">${a.map(n=>`<b${on?.has(n)?' class="on"':''}>${n}</b>`).join('')}</span>`,big=t=>`<span class="big">${t}</span>`;
 const mmss=()=>big(String(left/60|0).padStart(2,'0')+':'+String(left%60).padStart(2,'0'));
-const other=n=>{let v;do v=1+(Math.random()*n|0);while(v===last);return last=v};
+const other=n=>{let v;do v=1+(Math.random()*n|0);while(v===last[n]);return last[n]=v};
 const LIVE={timer:['止める・動かす',f=>{if(f)run1=!run1;return mmss()}],sekigae:['席替えする',()=>cells(mix(nums(24)))],shimei:['指名する',()=>big(other(30))],teishutsu:['1人ぶん印をつける',f=>{if(f){const r=nums(24).filter(n=>!done.has(n));r.length?done.add(mix(r)[0]):done.clear()}return cells(nums(24),done)}],tokuten:['1点足す',f=>big((f?++pt:pt)+'点')],hanwake:['班を引く',()=>big(other(6)+'班')]};
 const live=id=>{document.querySelector(`[data-live="${id}"]`).innerHTML=LIVE[id][1](1)};
 const koma=()=>{$('koma').insertAdjacentHTML('beforeend',CFG.koma.map(by).map(x=>{const l=LIVE[x.id];return`<div class="cell"><button class="nm${l?'':' solo'}" data-open="${x.id}">${esc(x.n)}${l?'':`<small>${esc(x.m)}</small>`}</button>${l?`<button class="live" data-live="${x.id}" aria-label="${esc(x.n)}：${l[0]}">${l[1]()}</button>`:''}</div>`}).join(''));
