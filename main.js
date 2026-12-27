@@ -27,19 +27,28 @@ const pv=id=>{const x=by(id);if(!x||S.view!=='rows')return;$('pv').dataset.i=id;
 
 const board=()=>{const t=$('tsuki'),l=t.scrollLeft;t.innerHTML=CFG.board(mo,S.mo);const c=t.querySelector(`[data-mo="${S.mo}"]`);t.scrollLeft=c&&t.scrollWidth>t.clientWidth?c.offsetLeft-t.offsetLeft-20:l};
 const month=n=>{const y=YEAR.find(a=>a[0]===n);reset();if(y[2]){S.tab=CFG.sceneTab(y[2]);S.c=y[2]}else S.q=y[3];S.mo=n;list()};
-/* 時間割のコマ。LIVE にある道具は、その場で小さく動く */
+/* 4つの場面。LIVE にある道具は、その場で小さく動く */
 const nums=n=>Array.from({length:n},(_,i)=>i+1),mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 let left=252,run1=!matchMedia('(prefers-reduced-motion:reduce)').matches,pt=12,last={},done=new Set([1,2,3,5,6,7,9,10]);
-const cells=(a,on)=>`<span class="mini">${a.map(n=>`<b${on?.has(n)?' class="on"':''}>${n}</b>`).join('')}</span>`,big=t=>`<span class="big">${t}</span>`;
-const mmss=()=>big(String(left/60|0).padStart(2,'0')+':'+String(left%60).padStart(2,'0'));
+const cells=(a,on)=>`<span class="mini">${a.map(n=>`<span${on?.has(n)?' class="on"':''}>${n}</span>`).join('')}</span>`,unit=(n,t)=>`<b>${n}</b>${t}`;
+const mmss=()=>String(left/60|0).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
 const other=n=>{let v;do v=1+(Math.random()*n|0);while(v===last[n]);return last[n]=v};
-const LIVE={timer:['止める・動かす',f=>{if(f)run1=!run1;return mmss()}],sekigae:['席替えする',()=>cells(mix(nums(24)))],shimei:['指名する',()=>big(other(30))],teishutsu:['1人ぶん印をつける',f=>{if(f){const r=nums(24).filter(n=>!done.has(n));r.length?done.add(mix(r)[0]):done.clear()}return cells(nums(24),done)}],tokuten:['1点足す',f=>big((f?++pt:pt)+'点')],hanwake:['班を引く',()=>big(other(6)+'班')]};
-const live=id=>{document.querySelector(`[data-live="${id}"]`).innerHTML=LIVE[id][1](1)};
-const koma=()=>{$('koma').insertAdjacentHTML('beforeend',CFG.koma.map(by).map(x=>{const l=LIVE[x.id];return`<div class="cell"><button class="nm${l?'':' solo'}" data-open="${x.id}">${esc(x.n)}${l?'':`<small>${esc(x.m)}</small>`}</button>${l?`<button class="live" data-live="${x.id}" aria-label="${esc(x.n)}：${l[0]}">${l[1]()}</button>`:''}</div>`}).join(''));
- setInterval(()=>{if(run1&&!document.hidden){left=left?left-1:300;document.querySelector('[data-live=timer]').innerHTML=mmss()}},1000)};
+const LIVE={timer:[()=>run1?'止める':'動かす',f=>{if(f)run1=!run1;return mmss()}],sekigae:[()=>'席替えする',()=>cells(mix(nums(24)))],shimei:[()=>'指名する',()=>unit(other(30),'番')],teishutsu:[()=>'1人ぶん印をつける',f=>{if(f){const r=nums(24).filter(n=>!done.has(n));r.length?done.add(mix(r)[0]):done.clear()}return cells(nums(24),done)}],tokuten:[()=>'1点足す',f=>unit(f?++pt:pt,'点')],hanwake:[()=>'班を引く',()=>unit(other(6),'班')]};
+const lv=id=>document.querySelector(`[data-lv="${id}"]`),live=id=>{lv(id).innerHTML=LIVE[id][1](1);document.querySelector(`[data-live="${id}"]`).textContent=LIVE[id][0]()};
+const val=id=>`<div class="lv" data-lv="${id}"${id==='timer'?'':' aria-live="polite"'}>${LIVE[id][1]()}</div>`,tryB=id=>`<button class="go ln" data-live="${id}">${LIVE[id][0]()}</button>`,nm=x=>`<h3><button class="t" data-open="${x.id}">${esc(x.n)}</button></h3>`;
+const VIEW={
+ timer:x=>`<div class="timer onkey">${nm(x)}<p>${esc(x.m)}</p>${val(x.id)}<div class="row">${goB(x)}${tryB(x.id)}</div></div>`,
+ te:x=>`<div class="te">${nm(x)}<p>${esc(x.m)}</p>${val(x.id)}<div class="row">${tryB(x.id)}${goB(x)}</div></div>`,
+ zu:x=>`<div class="zu">${nm(x)}<p>${esc(x.m)}</p>${val(x.id)}<div class="row">${goB(x)}${tryB(x.id)}</div></div>`,
+ txt:(x,d)=>`<li><button class="t" data-open="${x.id}"><b>${esc(x.n)}</b><span>${esc(d||x.m)}</span></button></li>`};
+const koma=()=>{const k=CFG.koma,g=(id,h)=>$(id).innerHTML=h,m=(a,f)=>a.map(by).map(x=>f(x)).join('');
+ g('b-jugyo',VIEW.timer(by(k.jugyo[0]))+`<div class="nows">${m(k.jugyo.slice(1),VIEW.te)}</div>`);
+ g('b-gakkyu',m(k.gakkyu.slice(0,2),VIEW.zu)+`<ul class="txt">${m(k.gakkyu.slice(2),x=>VIEW.txt(x,x.d))}</ul>`);
+ g('b-tesuto',m(k.tesuto,x=>VIEW.txt(x,x.d.split('。')[0]+'。')));g('b-koumu',m(k.koumu,VIEW.txt));
+ setInterval(()=>{if(run1&&!document.hidden){left=left?left-1:300;lv('timer').textContent=mmss()}},1000)};
 const day=Math.floor((new Date(now.getFullYear(),now.getMonth(),now.getDate())-new Date(2026,0,1))/864e5);
 const pick=(a)=>by(a[((day%a.length)+a.length)%a.length]);
-const three=()=>{$('three').innerHTML=CFG.today.map(([l,a])=>[l,pick(a)]).map(([l,x])=>`<article class="card"><p class="tag">${l}</p>${shot(x)}<button class="t" data-open="${x.id}">${esc(x.n)}</button><p class="d">${esc(x.d)}</p><div class="row">${goB(x)}${starB(x)}</div></article>`).join('')};
+const three=()=>{$('three').innerHTML=CFG.today.map(([l,a])=>[l,pick(a)]).map(([l,x])=>`<article class="td">${shot(x)}<div><p class="tag">${l}</p><button class="t" data-open="${x.id}">${esc(x.n)}</button><p class="d">${esc(x.d)}</p></div><div class="row">${goB(x)}${starB(x)}</div></article>`).join('')};
 const SHELF=CFG.shelf(mo);
 $('scenes').innerHTML=SHELF.map(([t,a,n])=>`<div class="scene${n?' now':''}"><h3>${n?mo+'月 ':''}${t}</h3><ul>${a.map(by).map(x=>`<li><button data-open="${x.id}"><b>${esc(x.n)}</b><span class="m">${esc(x.m)}</span></button></li>`).join('')}</ul></div>`).join('');
 $('tdate').textContent=`${mo}月${now.getDate()}日（${'日月火水木金土'[now.getDay()]}）。日付が変わると入れ替わります。`;
@@ -54,7 +63,7 @@ const base=t=>ITEMS.filter(x=>inTab(x,t)&&(!S.only||x.k==='open'||x.k==='in')&&(
 const find=q=>{const w=kana(q).split(/\s+/).filter(Boolean);return ITEMS.filter(x=>(!S.only||x.k==='open'||x.k==='in')&&(q==='新しい道具'?isNew(x):w.every(k=>IDX.get(x.id).includes(k))))};
 const list=()=>{
  let L,h='',msg='';const q=S.q.trim(),y=S.mo&&YEAR.find(a=>a[0]===S.mo);board();
- $('nav').hidden=!!q||S.alt||!!S.mo;$('q').value=S.mo?'':S.q;$('clear').hidden=!q||!!S.mo;
+ document.body.classList.toggle('found',!!q&&!S.mo);$('nav').hidden=!!q||S.alt||!!S.mo;$('q').value=S.mo?'':S.q;$('clear').hidden=!q||!!S.mo;
  document.querySelectorAll('[data-word]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.word===q));
  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===S.view));
  $('only').checked=S.only;$('list').className=S.view==='rows'?'rows':'';$('split').className=S.view==='rows'?'split two2':'split';
@@ -127,7 +136,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b
 if($('alts'))$('alts').onclick=()=>{reset();S.alt=true;list();go('ltop')};
 $('only').onchange=e=>{S.only=e.target.checked;list()};
 $('clear').onclick=()=>{S.q=$('q').value='';list();$('q').focus()};
-$('q').addEventListener('input',()=>{const was=S.q;S.q=$('q').value;S.alt=false;S.mo=0;list();if(!was&&S.q)go('sagasu')});
+$('q').addEventListener('input',()=>{S.q=$('q').value;S.alt=false;S.mo=0;list()});
 $('find').onsubmit=e=>{e.preventDefault();$('q').blur();go('sagasu')};
 addEventListener('keydown',e=>{if(e.key==='/'&&!$('dlg').open&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}});
 const pk=e=>{const r=e.target.closest('.li');if(r&&r.dataset.i!==$('pv').dataset.i)pv(r.dataset.i)};

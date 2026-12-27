@@ -3,20 +3,27 @@
 <title>あきこま｜中学校の先生の、授業と校務の道具箱</title>
 <meta name="description" content="中学校の先生が授業、定期テスト、成績、学級、面談、行事、校務で使える無料の道具箱。ブラウザで開くだけの道具と、表計算・Wordの型。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css?v=20261228"></head><body id="top">
+<link rel="preload" href="fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="home.css?v=20261228b"></head><body id="top">
 <header><a class="name" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><nav class="g" aria-label="メニュー"><a href="#sagasu">道具をさがす</a><a href="#tsuki">月ごとの仕事</a><a id="chlink" target="_blank" rel="noopener">使い方の動画</a><a class="later" href="#atode">あとで使う<span id="n0">0</span></a></nav></header>
 <main>
-<div class="koma onkey" id="koma"><div class="free"><h1><span>先生に、</span><br><span>空きコマを。</span></h1><div class="b"><p>中学校の授業と校務に使える、<span id="ca"></span>個の無料の道具。入れた内容は、この端末の中だけで処理され、送信されません。</p><a class="go key" href="#sagasu">道具をさがす</a></div></div></div>
+<div class="top"><div><h1><span>先生に、</span><span>空きコマを。</span></h1><p>中学校の授業と校務に使える、<span id="ca"></span>個の無料の道具。入れた内容は、この端末の中だけで処理され、送信されません。</p></div>
+<div><form class="find" id="find" role="search"><input id="q" type="search" autocomplete="off" aria-label="道具をさがす（ひらがなでも）" placeholder="席替え、所見、三者面談"><button type="button" id="clear" hidden>けす</button><button id="tolist">さがす</button></form>
+<div class="words" id="words"></div></div></div>
 
-<section id="sagasu"><h2><span>いま、</span><span>何を片づけますか。</span></h2>
-<form class="find" id="find" role="search"><input id="q" type="search" autocomplete="off" aria-label="道具をさがす（ひらがなでも）" placeholder="席替え、所見、三者面談"><button type="button" id="clear" hidden>けす</button><button id="tolist">さがす</button></form>
-<div class="words" id="words"></div>
-<div class="yr" id="tsuki" role="group" aria-label="月ごとの仕事（1年の流れは見本）"></div>
+<div id="koma">
+<section class="ba jugyo"><div class="head"><h2>授業中</h2><button class="more" data-scene="授業">授業の道具をすべて見る</button></div><div id="b-jugyo"></div></section>
+<div class="naka"><section class="ba"><div class="head"><h2>学級</h2><button class="more" data-scene="学級経営">学級の道具をすべて見る</button></div><div id="b-gakkyu"></div></section>
+<section class="ba"><div class="head"><h2>テストと成績</h2></div><ul class="txt" id="b-tesuto"></ul><button class="more" data-scene="定期テスト">テストの道具をすべて見る</button></section></div>
+<section class="ba koumu"><div class="head"><h2>校務</h2><button class="more" data-scene="校務">校務の道具をすべて見る</button></div><ul class="txt" id="b-koumu"></ul></section>
+</div>
+
+<section id="tsukigoto"><div class="head"><h2>月ごとの仕事</h2><p>月を選ぶと、その時期に使う道具が下に並びます。</p></div>
+<div class="yr" id="tsuki" role="group" aria-label="月ごとの仕事（1年の流れは見本）"></div></section>
+<section id="sagasu">
 <div class="lt" id="ltop"><h2><span id="lh"></span><small id="lc" role="status"></small></h2><div class="bar"><label><input type="checkbox" id="only">開くだけで使えるものだけ</label><button data-view="rows">一覧</button><button data-view="card">画像</button></div></div>
 <div id="nav"><div class="tabs" role="tablist" id="tabs"></div><div class="fac" id="fac"></div></div>
-<div id="say"></div><div class="split" id="split"><div id="list"></div><aside id="pv" class="onkey" aria-label="選んだ道具の画面"></aside></div></section>
+<div id="say"></div><div class="split" id="split"><div id="list"></div><aside id="pv" aria-label="選んだ道具の画面"></aside></div></section>
 
 <section><div class="head"><h2>今日の3つ</h2><p id="tdate"></p></div><div class="three" id="three"></div></section>
 <section><div class="head"><h2>こんなときに</h2></div><div id="scenes"></div></section>
@@ -27,9 +34,9 @@
 <details><summary>Chromebookでファイルを使うには</summary><p>ダウンロードしたファイルは「ファイル」アプリの「ダウンロード」に入ります。Googleドライブの「新規」→「ファイルのアップロード」で入れて、ファイルを右クリック(またはひらいたあと上の「アプリで開く」)から「Googleスプレッドシート」を選んでください。開いたあと、「ファイル」→「Googleスプレッドシートとして保存」にしておくと、あとで編集しやすくなります。</p></details>
 <button class="go ln" id="alts">ほかの形がある道具を見る</button></div></section>
 </main>
-<footer><h2><span>次の空きコマは、</span><span>ゆっくりどうぞ。</span></h2><div class="two"><div><h3>使う前に</h3><ul><li>生徒の名前や点数などの個人情報は、学校の決まりに従って扱ってください。開くだけの道具は、出席番号だけで使えるものを中心にしています。</li><li>無料で使えますが、結果は保証できません。授業や成績に使う前に、必ず先生が動きと数字を確かめてください。</li><li>使う前に、学校・教育委員会の決まりを確認してください。</li></ul></div><div><h3>作っている人</h3><p>ひげだるま工房が、中学校の先生の仕事に向けて作っています。使い方は、YouTubeの<a id="chlink2" target="_blank" rel="noopener">ひげだるまチャンネル</a>でも紹介しています。</p></div></div><div class="r"><a href="privacy.html">プライバシーポリシー</a><a href="contact.html">お問い合わせ</a><a href="#top">いちばん上へもどる</a><span>ひげだるま工房</span></div></footer>
+<footer><div class="two"><div><h3>使う前に</h3><ul><li>生徒の名前や点数などの個人情報は、学校の決まりに従って扱ってください。開くだけの道具は、出席番号だけで使えるものを中心にしています。</li><li>無料で使えますが、結果は保証できません。授業や成績に使う前に、必ず先生が動きと数字を確かめてください。</li><li>使う前に、学校・教育委員会の決まりを確認してください。</li></ul></div><div><h3>作っている人</h3><p>ひげだるま工房が、中学校の先生の仕事に向けて作っています。使い方は、YouTubeの<a id="chlink2" target="_blank" rel="noopener">ひげだるまチャンネル</a>でも紹介しています。</p></div></div><div class="r"><a href="privacy.html">プライバシーポリシー</a><a href="contact.html">お問い合わせ</a><a href="#top">いちばん上へもどる</a><span>ひげだるま工房</span></div></footer>
 <dialog id="dlg" aria-labelledby="dt"><div class="dtop"><h3 id="dt"></h3><button class="go ln" id="close">とじる</button></div><div id="db"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="data.js?v=20261228"></script><script src="main.js?v=20261228"></script>
+<script src="data.js?v=20261228b"></script><script src="main.js?v=20261228b"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "48f911a4bcf34507b0b9ab2b1f347e6b"}'></script><!-- End Cloudflare Web Analytics -->
 </body></html>
