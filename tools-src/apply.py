@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""道具のページ全部に、共通の色・共通CSS・上の帯を入れる(何度実行しても同じ結果になる)。
+外部ファイルにしないのは「この端末の中だけで動作・通信なし」と CSP を守るため。"""
+import glob, os, re
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+CSS = open('tools-src/tool.css', encoding='utf-8').read().strip()
+# 飾りの青・生成りだけを置き換える。警告の赤、注意の黄、maeseki の青など意味のある色は残す
+MAP = {'#1d5fa8': '#00523f', '#fbfaf6': '#fff', '#222': '#000', '#1f2933': '#000', '#555': '#56615d', '#445': '#56615d', '#666': '#56615d', '#52606d': '#56615d',
+       '#ccd': '#d4dad8', '#cbd2d9': '#d4dad8', '#d8dde6': '#d4dad8', '#c5d3e4': '#d4dad8', '#9ab': '#d4dad8', '#bbb': '#7d8884', '#f5f7fa': '#fff',
+       '#eef3fa': '#f0f3f2', '#eef3f9': '#f0f3f2', '#eef2f7': '#f0f3f2', '#eef2f6': '#f0f3f2', '#f3f6fb': '#f0f3f2', '#f4f8fc': '#f0f3f2', '#eaf2fc': '#d9e9e3', '#dce8f5': '#d9e9e3', '#d5e3f3': '#d9e9e3',
+       '#8fb8e8': '#00523f', '#8aa4c8': '#56615d', '#5c7aa6': '#56615d', '#2e5e3e': '#00523f', '#2f5d46': '#00523f', '#2a7': '#00523f', '#4a8': '#00523f', '#f3faf6': '#f0f3f2', '#d9f3e5': '#d9e9e3'}
+BAR = ('<div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a>'
+       '<a href="../#sagasu">ほかの道具</a></div>')
+for f in sorted(glob.glob('*/index.html')):
+    s = open(f, encoding='utf-8', newline='').read()
+    m = re.search(r'<style>(.*?)</style>', s, re.S)
+    own = re.sub(r'\n?/\*ak\*/.*?/\*/ak\*/\n?', '\n', m.group(1), flags=re.S)
+    extra = re.search(r'/\*ak-own\*/.*', own, re.S)   # ページごとの調整は共通の後ろに置く
+    base, extra = (own[:extra.start()], extra.group(0)) if extra else (own, '')
+    base = re.sub(r'#[0-9a-fA-F]{3,6}\b(?=[^{}]*\})', lambda c: MAP.get(c.group(0).lower(), c.group(0)), base)
+    s = s[:m.start(1)] + base.rstrip('\n') + '\n/*ak*/\n' + CSS + '\n/*/ak*/\n' + extra + s[m.end(1):]
+    s = re.sub(r'<div class="ak-bar">.*?</div>', '', s, flags=re.S)
+    s = re.sub(r'(</head>\s*<body>)', lambda b: b.group(1) + BAR, s, count=1)
+    open(f, 'w', encoding='utf-8', newline='').write(s)

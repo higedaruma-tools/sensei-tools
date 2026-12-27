@@ -1,0 +1,45 @@
+/* 道具の共通デザイン。直すときは tools-src/tool.css を直して python3 tools-src/apply.py */
+.ak-bar{display:none}
+@media screen{
+:root{--key:#00523f;--key2:#0b6a53;--ink:#000;--sub:#56615d;--line:#d4dad8;--soft:#f0f3f2;--pad:clamp(16px,4.4vw,64px);color-scheme:light}
+html{-webkit-text-size-adjust:100%}
+body{background:#fff;font-feature-settings:"palt"}
+:focus-visible{outline:3px solid var(--key);outline-offset:3px}
+.ak-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;padding:0 var(--pad);border-bottom:1px solid var(--line)}
+.ak-bar a{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:#000;text-decoration:none;font-weight:700;font-size:14px}.ak-bar a:first-child{font-weight:800;font-size:20px}.ak-bar a:hover{color:var(--key)}.ak-bar svg{width:22px;height:22px;fill:var(--key)}
+:fullscreen .ak-bar{display:none}
+#app{max-width:calc(1040px + var(--pad)*2);padding:clamp(28px,4vw,56px) var(--pad) 80px}
+h1{font-size:clamp(28px,4.2vw,52px);font-weight:800;line-height:1.25;letter-spacing:-.025em;margin:0 0 14px}
+body>header h1{font-size:clamp(28px,4.2vw,52px);margin:0 0 14px}
+h1 .badge{display:block;margin:10px 0 0}
+.badge{background:none;border:0;padding:0;border-radius:0;color:var(--key);font-size:14px;font-weight:700;letter-spacing:0;line-height:1.6}
+h2{font-size:22px;font-weight:800;line-height:1.4;margin-top:36px;margin-bottom:12px}
+.note,.legend{font-size:14px;line-height:1.75;color:var(--sub);max-width:52em}
+.row{gap:12px 14px;margin:16px 0}
+button{border:1.5px solid #000;color:#000;background:#fff;border-radius:4px}
+button:hover:not(:disabled){border-color:var(--key)}
+.row button,.btns button,button.main,#tabs button,#app>button{border-radius:24px;padding:11px 22px;font-size:16px}
+button.main,.tab.on{background:var(--key);border-color:var(--key);color:#fff}button.main:hover:not(:disabled){background:var(--key2)}
+button.stop{background:#b3261e;border-color:#b3261e}
+button.on{background:var(--key);border-color:var(--key);color:#fff}
+input,select,textarea{border-color:#7d8884;border-radius:4px;background-color:#fff}
+.row input:not([type=checkbox]):not([type=radio]),.row select{min-height:48px;padding:8px 12px}
+input[type=checkbox],input[type=radio]{accent-color:var(--key);width:20px;height:20px;vertical-align:-4px}
+textarea{padding:12px 14px}
+th,td{border-color:var(--line)}
+/* 一番見たい結果は、緑の面に白い文字 */
+#big:has(>.t),.plan,#now,#today,#stage:has(>#big),#disp{background:var(--key);border:0;border-radius:0;color:#fff;padding:28px 24px;margin:24px 0}
+#big>.t,.plan>.t,#now .t,#today .t{color:#fff;font-size:16px}
+#big>.v,#today .v,#now .v{font-size:clamp(48px,9vw,112px);line-height:1.15;letter-spacing:-.03em}.plan>.v{font-size:clamp(26px,4vw,48px);line-height:1.35}
+.plan .chip,#stage .chip{color:#000}#stage #count{color:#fff}
+#stage>#big{color:#fff;font-size:clamp(110px,26vw,300px);letter-spacing:-.05em}#stage>#big.done{color:#fff;font-size:clamp(28px,6vw,56px);letter-spacing:0}
+/* 結果のまとまりは、上の太い線で区切る */
+#res:has(#head),#res:has(#big){border:0;border-top:4px solid var(--key);border-radius:0;padding:22px 0 0;margin-top:20px}#head{font-size:clamp(26px,4vw,48px);line-height:1.3;letter-spacing:-.02em}#res>#big{font-size:clamp(40px,7vw,84px);line-height:1.2;letter-spacing:-.03em}
+#verdict,#left{border-radius:0;padding:20px 24px}#verdict{font-size:clamp(20px,3vw,34px)}#app a,main a{color:var(--key)}
+#left .v{word-break:normal;overflow-wrap:anywhere;font-size:clamp(26px,3.6vw,44px)}
+/* 番号や班の並び */
+.p,.g,.it,.d:not(td),.c:not(td):not(th),.l,.t:has(>.score){background:var(--soft);border-color:transparent;border-radius:4px}
+.p .v,.it .v,.c .v,.t .score{letter-spacing:-.02em}
+.g .chip,.seat .chip{background:#fff;border-color:transparent}
+.seat{border-radius:4px}
+}
