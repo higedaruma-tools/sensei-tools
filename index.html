@@ -1,78 +1,188 @@
-<!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>先生の仕事を楽にするツール</title>
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>あきこま｜中学校の先生の、授業と校務の道具箱</title>
+<meta name="description" content="中学校の先生が授業、定期テスト、成績、学級、面談、行事、校務で使える無料の道具箱。ブラウザで開くだけの道具と、表計算・Wordの型。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Maru+Gothic:wght@700;900&display=swap" rel="stylesheet">
 <style>
-body{font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;max-width:720px;margin:24px auto;padding:0 16px;line-height:1.8;color:#222}
-h1{font-size:1.4rem}.card{border:1px solid #ccd;border-radius:12px;padding:14px 18px;margin:14px 0;background:#fafbfc}
-.card a{font-size:1.1rem;font-weight:700}.note{color:#555;font-size:.9rem}h2{font-size:1.15rem;margin-top:28px;border-bottom:2px solid #dde;padding-bottom:4px}.dl{display:inline-block;margin-top:4px;padding:6px 14px;background:#1d5fa8;color:#fff;border-radius:8px;text-decoration:none;font-size:.95rem}details{margin:8px 0}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin:10px 0}figure{margin:0;border:1px solid #ccd;border-radius:10px;padding:8px;background:#fafbfc}figure img{width:100%;height:auto;border-radius:6px;display:block}figcaption{font-size:.85rem;text-align:center;margin-top:4px}summary{cursor:pointer;font-weight:700}
-</style></head><body>
-<h1>先生の仕事を楽にするツール</h1>
-<p class="note">どれもブラウザで開くだけで使えます。入れた内容は、この端末の中だけで処理され、送信されません。</p>
-<div class="card"><a href="kojin-jouhou-okikae/">個人情報の置き換えツール</a><br>AIに相談する前に、名前・電話・メールを「生徒A」などの記号に置き換え、返事を元に戻します。</div>
-<div class="card"><a href="ai-bunrei/">AIへの頼み方 文例集</a><br>お知らせ・指導案・テストの設問案・議事録・アンケートの整理など、動画で紹介した頼み方の型を9つまとめました。空欄を埋めると、AIに送る文ができてコピーできます。</div>
-<div class="card"><a href="booklet-maker/">小冊子メーカー</a><br>縦向きのPDFを、小冊子の順番(A3にA4×2、A4にA5×2)に並べ替えます。</div>
-<div class="card"><a href="jugyo-timer/">授業タイマー</a><br>大きな数字で残り時間を表示します。残り30秒で赤くなり、0で点滅して音が鳴ります。</div>
-<div class="card"><a href="sekigae/">席替えツール</a><br>出席番号だけで席替えします。動かさない席は固定でき、ひとつ前に戻す・印刷もできます。</div>
-<div class="card"><a href="shimei/">ランダム指名ツール</a><br>出席番号だけでランダムに指名します。同じ番号は全員が当たるまで出ません。欠席の番号は除けます。</div>
-<div class="card"><a href="hanwake/">班分けツール</a><br>出席番号だけで班をランダムに分けます。班の人数はできるだけそろい、欠席の番号は除けます。印刷もできます。</div>
-<div class="card"><a href="happyo/">発表順決めツール</a><br>出席番号だけで発表の順番をランダムに決めます。終わった番号に「済み」の印をつけられ、欠席の番号は除けます。印刷もできます。</div>
-<div class="card"><a href="yakuwari/">役割決めツール</a><br>出席番号だけで、班の中の役割(司会・記録など)をランダムに決めます。前回と同じ役割を避けることもできます。印刷もできます。</div>
-<div class="card"><a href="pair/">ペア作りツール</a><br>出席番号だけで2人組をランダムに作ります。人数が奇数なら1組だけ3人組になり、これまでに組んだ人と組まないこともできます。印刷もできます。</div>
-<div class="card"><a href="toban/">当番表ツール</a><br>出席番号だけで、日直などの当番を順番に回します。1日の人数を決められ、欠席の番号は飛ばします。「今日」の位置を進められ、印刷もできます。</div>
-<div class="card"><a href="kuji/">くじ引きツール</a><br>出席番号だけで、くじを1人ずつ引きます。「A問題,B問題」や「当たり×2」のように内容を決められ、人数に合わせて公平に配ります。印刷もできます。</div>
-<div class="card"><a href="tokuten/">得点集計ツール</a><br>班ごとの得点を、ボタンで足していきます。間違えたら、ひとつ戻せます。得点の高い順に並べることも、印刷もできます。班の番号だけで使えます。</div>
-<div class="card"><a href="saiten-goukei/">採点の合計ツール</a><br>出席番号ごとに問ごとの点数を入れると、合計・平均・最高点・最低点・点数の分布を出します。配点より大きい点や空欄も知らせます。表計算ソフトから貼り付けもでき、CSVで保存・印刷もできます。</div>
-<div class="card"><a href="teishutsu/">提出チェックツール</a><br>出席番号を押すと「出した」に変わります。まだの番号だけを大きく表示し、欠席の番号は対象から外せます。印刷もできます。名前は使いません。</div>
-<div class="card"><a href="stopwatch/">ストップウォッチ&amp;ラップツール</a><br>かかった時間を、大きな数字で測ります。「ラップ」で区間の記録を残せ、出席番号をつけて、いちばん短い・長い記録も分かります。印刷もできます。</div>
-<div class="card"><a href="katayori/">グループ分けの偏りチェックツール</a><br>何回か分の班分けの結果を番号で入れると、同じ人どうしが何回も同じ班になっていないかを調べます。一覧表も出て、印刷もできます。</div>
-<div class="card"><a href="maeseki/">席替えの「前の席」チェックツール</a><br>席替えの前と後の座席表を番号で入れると、前と同じ席のままの人や、前の席のすぐ隣に座る人を調べます。色つきの座席表も出て、印刷もできます。</div>
-<div class="card"><a href="haifu/">配付物の枚数計算ツール</a><br>クラスの人数と、1人に配る部数、予備を入れると、印刷する部数と、必要な用紙の枚数を計算します。両面印刷にも対応し、印刷もできます。</div>
-<div class="card"><a href="zaseki/">座席表の拡大表示ツール</a><br>座席表を番号で入れると、教室の前に映しやすい大きな表示にします。黒板の向きを反対にしたり、番号を目立たせたり、全画面で見たり、印刷もできます。</div>
-<div class="card"><a href="hansuu/">班の人数の割り振りツール</a><br>クラスの人数と、班の数(または1班の人数)を入れると、1班が何人になるかを計算します。割り切れないときは、人数の違う班がいくつできるかも出ます。印刷もできます。</div>
-<div class="card"><a href="akiko/">時間割の空きコマ確認ツール</a><br>授業のあるコマを押して色をつけると、空いているコマが分かります。何人か分を入れると、みんなが空いているコマも探せます。授業名や名前は入れません。印刷もできます。</div>
-<div class="card"><a href="nagare/">授業の流れ表示ツール</a><br>今日のめあてと授業の流れを入れると、テレビやプロジェクターに大きく映せます。今の段階に色がつき、目安の時間をこえると赤い字で知らせます。名前などは入れません。印刷もできます。</div>
-<div class="card"><a href="zansu/">残り授業時数の計算ツール</a><br>期間と曜日ごとの授業の数、授業がない日を入れると、残りの授業が何時間あるかを数えます。残りの単元に必要な時数に足りるかどうかと、月ごとの時数も出ます。名前などは入れません。印刷もできます。</div>
-<div class="card"><a href="mendan/">面談の時間割りツール</a><br>面談できる時間帯を入れて、番号ごとの第1〜第3希望を選ぶと、時間が重ならないように割り振ります。入れなかった番号や、希望がまだの番号も分かります。名前などは入れません。印刷もできます。</div>
-<div class="card"><a href="shukin/">集金の金種チェックツール</a><br>1人分の金額と集まった番号を入れると、合計とまだの番号が分かります。手元のお札と硬貨の枚数を入れると、金額が合っているかも確かめられます。名前などは入れません。印刷もできます。</div>
-<div class="card"><a href="gyakusan/">締切の逆算表ツール</a><br>行事の日と、準備の仕事が平日で何日前までかを入れると、土日と指定した休みを除いて締切の日を逆算し、日付の順に並べます。済みの印を付けられ、期限を過ぎた仕事は赤くなります。印刷もできます。</div>
-<h2>テンプレート(スプレッドシート)</h2>
-<p class="note">ダウンロードして、Googleドライブにアップロード → 開くと、Googleスプレッドシートで使えます(Excelでも開けます)。中身はすべてダミーです。生徒は番号だけで管理する形にしています。</p>
-<div class="card"><b>提出物管理表</b><br>番号ごとに ○ を入れると、提出数と未提出の数が自動で出ます。未提出は薄い赤。<br><a class="dl" href="templates/提出物管理表.xlsx" download>ダウンロード(.xlsx)</a></div>
-<div class="card"><b>単元計画表</b><br>時ごとの内容と評価の観点を入れると、時数と観点ごとの数が自動で出ます。予定とずれると赤。<br><a class="dl" href="templates/単元計画表.xlsx" download>ダウンロード(.xlsx)</a></div>
-<div class="card"><b>1日のチェックリスト</b><br>済んだら ○。できた数とあと何個かが出ます。翌日は ○ を消すだけでリセット。<br><a class="dl" href="templates/1日のチェックリスト.xlsx" download>ダウンロード(.xlsx)</a></div>
-<div class="card"><b>行事の進行表・分担表</b><br>開始時刻と所要時間から終了時刻が出ます。担当を記号で入れると、件数も数えます。<br><a class="dl" href="templates/行事の進行表.xlsx" download>ダウンロード(.xlsx)</a></div>
-<div class="card"><b>ルーブリック</b><br>観点ごとにA・B・Cの基準を書き、番号ごとに段階を選ぶと、合計点が自動で出ます。Cは薄い赤。評価の基準は学校の規定が先です。<br><a class="dl" href="templates/ルーブリック.xlsx" download>ダウンロード(.xlsx)</a></div>
-<div class="card"><b>成績換算と評定</b><br>テスト・提出物・取り組みの割合を決め、素点を入れると、換算の合計と評定、評定ごとの人数が出ます。境目の数字は架空なので、学校の規定に合わせて直してください。<br><a class="dl" href="templates/成績換算と評定.xlsx" download>ダウンロード(.xlsx)</a></div>
-<div class="card"><b>手順チェックリスト(引き継ぎ)</b><br>仕事の手順・注意点・置き場所を書き、終わったら ○。進み具合が出ます。次の担当者に渡す形にも使えます。<br><a class="dl" href="templates/手順チェックリスト.xlsx" download>ダウンロード(.xlsx)</a></div>
-<div class="card"><b>面談の準備と記録</b><br>準備シートで事実・聞きたいこと・資料を整え、記録シートに「話したこと(事実)」と「気づき(意見)」を分けて短く残します。次にやることは期限を過ぎると赤。氏名は書かず、番号や記号で。<br><a class="dl" href="templates/面談の準備と記録.xlsx" download>ダウンロード(.xlsx)</a></div>
-<div class="card"><b>連絡文の定型文集</b><br>よく書く連絡文の型を、毎回変える所だけ【 】で囲んで残します。下書きを貼ると、【 】の消し忘れを見つけます。宛先は最後に入れる確認つき。<br><a class="dl" href="templates/連絡文の定型文集.xlsx" download>ダウンロード(.xlsx)</a></div>
-<div class="card"><b>週次レビュー(金曜15分)</b><br>振り返る・見通す・決めておく、の3つを15分で。積み残しの件数と、月曜の最初にやることを週ごとに残します。<br><a class="dl" href="templates/週次レビュー.xlsx" download>ダウンロード(.xlsx)</a></div>
-<div class="card"><b>名簿から座席表・班・係の一覧</b><br>名前を書くのは名簿だけ。席・班・係の数字を直すと、座席表と班・係の一覧が自動で変わります。席の重複も知らせます。中の名前は架空です。<br><a class="dl" href="templates/名簿から座席表と一覧.xlsx" download>ダウンロード(.xlsx)</a></div>
-<div class="card"><b>差し込み印刷の一覧</b><br>Wordの差し込み印刷で使う一覧(組・番号・氏名・面談日・時間)。時間の列は文字列にしてあります。<br><a class="dl" href="templates/差し込み印刷の一覧.xlsx" download>ダウンロード(.xlsx)</a></div>
-<div class="card"><b>小テストの結果の集計</b><br>正しい答えと、番号ごとの答えを入れると、採点・合計・問題ごとの正答率が出ます。正答率50%未満の問題は薄い赤。<br><a class="dl" href="templates/小テストの結果の集計.xlsx" download>ダウンロード(.xlsx)</a></div>
-<div class="card"><b>問題バンク</b><br>1問1行で問題をためて、クラスの列に ○ を付けると、そのクラスのテストに問題が並び、問題数と合計点も出ます。<br><a class="dl" href="templates/問題バンク.xlsx" download>ダウンロード(.xlsx)</a></div>
-<div class="card"><b>所見のための記録</b><br>日付・番号・観点・場面・できごとを1行ずつ。番号ごと・観点ごとの件数が出て、記録が0件の番号は薄い赤。氏名は書きません。<br><a class="dl" href="templates/所見のための記録.xlsx" download>ダウンロード(.xlsx)</a></div>
-<div class="card"><b>定期テストの出題表</b><br>範囲×観点で配点を入れると、合計と、配点と授業の時間の割合が比べられます。AIに設問案を頼むときの型つき。<br><a class="dl" href="templates/定期テストの出題表.xlsx" download>ダウンロード(.xlsx)</a></div>
-<div class="card"><b>課題ごとのAIのルール</b><br>課題ごとに、AIを使わない/条件つき/自由を決めて表にします。番号を入れると生徒に伝える文が並び、生徒用の「使ったときの記録」もつきます。<br><a class="dl" href="templates/課題ごとのAIのルール.xlsx" download>ダウンロード(.xlsx)</a></div>
-<div class="card"><b>議事録の型</b><br>議題ごとに 決まったこと・理由・担当・期限 を残します。期限を過ぎて済でない項目は赤、「要確認」は黄色。AIで整理するときの頼み方つき。<br><a class="dl" href="templates/議事録の型.xlsx" download>ダウンロード(.xlsx)</a></div>
-<div class="card"><b>授業の振り返り</b><br>ねらいへの届き具合(○△×)・つまずいた所・次に直すことを1行で。クラスごとに○△×の数をまとめます。<br><a class="dl" href="templates/授業の振り返り.xlsx" download>ダウンロード(.xlsx)</a></div>
-<div class="card"><b>学期末の仕事の前倒し</b><br>仕事・締切・かかる時間・着手する日を書き出すと、締切が近い仕事や、残りの時間の合計が分かります。<br><a class="dl" href="templates/学期末の仕事の前倒し.xlsx" download>ダウンロード(.xlsx)</a></div>
-<div class="card"><b>頼まれごとの優先順位</b><br>重要・急ぎに ○ を付けると、すぐやる/日程に置く/短く済ます・頼む/見直す に自動で分けます。確認の型つき。<br><a class="dl" href="templates/頼まれごとの優先順位.xlsx" download>ダウンロード(.xlsx)</a></div>
-<details><summary>Chromebookでの使い方</summary>
-<p class="note">ダウンロードしたファイルは「ファイル」アプリの「ダウンロード」に入ります。Googleドライブの「新規」→「ファイルのアップロード」で入れて、ファイルを右クリック(またはひらいたあと上の「アプリで開く」)から「Googleスプレッドシート」を選んでください。開いたあと、「ファイル」→「Googleスプレッドシートとして保存」にしておくと、あとで編集しやすくなります。</p></details>
-<h2>Wordとスライドの型</h2>
-<p class="note">【　】の所を書き換えて使います。中身はすべてダミーです。</p>
-<div class="card"><b>差し込み印刷のお知らせ(文面)</b><br>個人面談のお知らせの文面に、氏名・面談日・時間の差し込み項目が入っています。上の「差し込み印刷の一覧」とつないで使います(Wordの「差し込み文書」→「宛先の選択」)。日付は「7月20日」の形で出ます。<br><a class="dl" href="templates/差し込み印刷のお知らせ(文面).docx" download>ダウンロード(docx)</a></div>
-<div class="card"><b>授業プリントの型</b><br>単元名・日付・組・番号・氏名の欄、めあて、活動(番号つき)、ふりかえりの枠。見出しはスタイルで、白黒で印刷しても分かります。「名前を付けて保存」で Word テンプレートにして使い回せます。<br><a class="dl" href="templates/授業プリントの型.docx" download>ダウンロード(docx)</a></div>
-<div class="card"><b>Wordのスタイル見本</b><br>見出し1・見出し2・目次・ページ番号を設定した見本(校外学習のしおり、架空)。見出しを書き換えたら、目次を右クリックして「フィールド更新」を選ぶと、目次も新しくなります。<br><a class="dl" href="templates/Wordのスタイル見本.docx" download>ダウンロード(docx)</a></div>
-<div class="card"><b>学級通信の型</b><br>号数・日付・発行者、今月のひとこと、予定・お願い、学級の様子 の1枚の型。【　】の所を書き換えて使います。<br><a class="dl" href="templates/学級通信の型.docx" download>ダウンロード(docx)</a></div>
-<div class="card"><b>授業スライドの型</b><br>表紙・めあて・見出しと本文・まとめとふりかえり の4つのレイアウト。色は3つ、文字は教室の後ろから読める大きさ、スライド番号つき。Googleドライブにアップロードすると Googleスライドで開けます。<br><a class="dl" href="templates/授業スライドの型.pptx" download>ダウンロード(pptx)</a></div>
-<h2>授業で使うカード素材(ロイロノートなど)</h2>
-<p class="note">授業でそのまま使える枠のカード画像です。ロイロノートなど、画像を取り込めるアプリで使えます(特定のアプリの公式素材ではありません)。画像の枠の上に、文字カードを重ねて書いてもらう使い方を想定しています。文字や名前は入っていません。</p>
-<div class="grid"><figure><a href="roilo/4x3/01_めあてとふりかえり.png" download><img loading="lazy" src="roilo/4x3/01_めあてとふりかえり.png" alt="めあてとふりかえりのカード"></a><figcaption>めあてとふりかえり</figcaption></figure><figure><a href="roilo/4x3/02_話し合いの役割.png" download><img loading="lazy" src="roilo/4x3/02_話し合いの役割.png" alt="話し合いの役割のカード"></a><figcaption>話し合いの役割</figcaption></figure><figure><a href="roilo/4x3/03_発表の型.png" download><img loading="lazy" src="roilo/4x3/03_発表の型.png" alt="発表の型のカード"></a><figcaption>発表の型</figcaption></figure><figure><a href="roilo/4x3/04_出す前の確認.png" download><img loading="lazy" src="roilo/4x3/04_出す前の確認.png" alt="出す前の確認のカード"></a><figcaption>出す前の確認</figcaption></figure><figure><a href="roilo/4x3/05_AIを使ったときの記録.png" download><img loading="lazy" src="roilo/4x3/05_AIを使ったときの記録.png" alt="AIを使ったときの記録のカード"></a><figcaption>AIを使ったときの記録</figcaption></figure><figure><a href="roilo/4x3/06_授業の流れ.png" download><img loading="lazy" src="roilo/4x3/06_授業の流れ.png" alt="授業の流れのカード"></a><figcaption>授業の流れ</figcaption></figure></div>
-<p><a class="dl" href="roilo/授業カード素材_4x3.zip" download>6枚まとめて(4:3)</a> <a class="dl" href="roilo/授業カード素材_16x9.zip" download>6枚まとめて(16:9)</a></p>
-<details><summary>使い方と注意</summary><p class="note">① zipをダウンロードして開き、使いたい画像を取り込みます(ロイロノートなら、写真・画像として取り込む操作です。画面の名前は版によって違うことがあります)。② 画像の枠に合わせて、生徒が文字カードなどを置きます。③ 4:3と16:9で、どちらが画面に合うかは端末で試して選んでください。<br>「AIを使ったときの記録」は、AIの利用が認められた課題だけで使ってください。学校の決まりが先です。</p></details>
-<p class="note">使う前に、学校・教育委員会の決まりを確認してください。無料で使えます(無保証)。</p>
-<p class="note"><a href="privacy.html">プライバシーポリシー</a> ・ <a href="contact.html">お問い合わせ</a></p>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#101815);--ink:light-dark(#17211d,#eef2ec);--sub:light-dark(#4c5a54,#b3c0b8);
+--line:light-dark(#d5dcd7,#33423b);--soft:light-dark(#f3f5f1,#1a2521);
+--board:light-dark(#6e2233,#4a1723);--chalk:#f7f5ea;--chalk2:#ecd2d6;
+--red:light-dark(#c62f22,#ff8a7c);--link:light-dark(#8a2239,#ffb0bd);
+--memo:light-dark(#ffe58a,#3b3412);--memoink:light-dark(#2c2503,#fff0b8);--dark:#17211d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "BIZ UDPGothic","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip}
+h1,h2,h3,.maru{font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","BIZ UDPGothic",sans-serif;font-weight:900;line-height:1.25;margin:0;text-wrap:balance}
+h2{font-size:clamp(24px,4vw,32px)}h3{font-size:18px}
+p{margin:0}a{color:var(--link)}button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}
+[hidden]{display:none!important}
+/* header */
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+header .w{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 20px;align-items:center;padding-block:10px}
+.name{font:900 21px/1 "Zen Maru Gothic",sans-serif;color:var(--ink);text-decoration:none;min-height:44px;display:flex;align-items:center}
+.find{display:flex;border:2px solid var(--ink);border-radius:10px;background:var(--bg);max-width:620px;width:100%;justify-self:center}
+.find input{flex:1;border:0;background:none;padding:9px 12px;font-size:16px;min-height:44px;outline:0}
+.find:focus-within{outline:3px solid var(--red);outline-offset:1px}
+.find button{padding:0 14px;min-height:44px;font-size:15px;white-space:nowrap}
+#tolist{background:var(--ink);color:var(--bg);border-radius:0 7px 7px 0;font-weight:700}
+.later{min-height:44px;padding:0 14px;border-radius:10px;background:#ffe58a;color:#2c2503;font-weight:700;text-decoration:none;display:flex;align-items:center;gap:6px;white-space:nowrap}
+/* hero */
+.hero{background:var(--board);color:var(--chalk);padding:44px 0 52px}
+.hero .w{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px 56px;align-items:center}
+.hero h1{font-size:clamp(34px,4.6vw,54px);line-height:1.18}
+.hero h1 span{display:inline-block}.hero .lead{font-size:18px;margin:16px 0 26px;max-width:26em}
+.hero .lead2{background:var(--chalk);color:var(--dark)}
+.board{border:9px solid #b9bfc2;border-radius:6px;background:#fbfcfb;padding:14px}
+.board p{font-size:15px;color:#2a3230;margin-bottom:10px}
+.tt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid #1f6b52;border-left:2px solid #1f6b52}
+.mon{color:#17211d;text-align:left;padding:8px 10px;min-height:84px;border:0 solid #1f6b52;border-width:0 2px 2px 0;display:flex;flex-direction:column;gap:2px}.mon b{font:900 22px/1.2 "Zen Maru Gothic",sans-serif}.mon small{font-size:13px}.mon span{font-weight:700;font-size:15px;line-height:1.35}.mon:hover{background:#eef3ef}.mon.cur{background:#ffe58a}.mon[aria-pressed=true]{box-shadow:inset 0 0 0 3px #c62f22}
+section{padding:52px 0}
+.head{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline;justify-content:space-between;margin-bottom:22px}
+.head p{color:var(--sub);font-size:15px}
+/* today */
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.big{display:grid;grid-template-rows:auto 1fr;border-radius:14px;overflow:hidden;background:var(--soft)}
+.pic{color:#1b1b1b;display:flex;align-items:center;justify-content:center;gap:18px;height:128px;position:relative}
+.pic svg{width:68px;height:68px}
+.pic .tag{position:absolute;left:14px;top:12px;font-weight:700;font-size:14px}
+.big .in{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.big .d{font-size:15px;color:var(--sub);flex:1 0 auto;max-width:100%}
+.t{padding:0;text-align:left;font:900 18px/1.35 "Zen Maru Gothic",sans-serif;min-height:30px}
+.t:hover{text-decoration:underline;text-underline-offset:4px}
+.m{font-size:14px;color:var(--sub)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.go{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:9px;background:var(--ink);color:var(--bg);font-weight:700;text-decoration:none;font-size:15px}
+.go.ln{background:none;color:var(--ink);border:1.5px solid var(--ink)}
+.star{min-height:44px;padding:0 12px;border-radius:9px;border:1.5px solid var(--line);font-size:14px;font-weight:700;background:var(--bg)}
+.star[aria-pressed=true]{background:#ffe58a;color:#2c2503;border-color:#d9b935}
+.k{font-size:13px;font-weight:700;border-radius:4px;padding:2px 7px;border:1.5px solid currentColor;white-space:nowrap}
+.k.new{background:var(--red);color:var(--bg);border-color:var(--red)}
+/* scenes */
+.scroll{overflow-x:auto;display:flex;gap:18px;scroll-snap-type:x proximity;padding-bottom:12px}
+.scene{flex:0 0 min(86vw,330px);scroll-snap-align:start;border-top:6px solid var(--ink);padding-top:14px}
+.scene.now{border-color:var(--red)}
+.scene ul{list-style:none;margin:12px 0 0;padding:0}.scene li{border-bottom:1px solid var(--line)}
+.scene li button{display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:center;width:100%;text-align:left;min-height:58px;padding:7px 0}
+.sq{width:36px;height:36px;border-radius:6px;display:grid;place-items:center;color:#1b1b1b;border:1px solid #0002}.sq svg{width:24px;height:24px}
+.scene b{display:block;font-size:16px;line-height:1.35}
+.arrow{display:flex;gap:8px}.arrow button{width:44px;height:44px;border:1.5px solid var(--ink);border-radius:9px;font-size:18px}
+/* memo shelf */
+.memo{background:var(--memo);color:var(--memoink)}.memo .head p,.memo .m{color:inherit}
+.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+.note{background:light-dark(#fffbe6,#ffe58a);color:#2c2503;padding:14px 16px;min-height:120px;display:flex;flex-direction:column;gap:8px;box-shadow:0 3px 8px #0002}
+.note .row{margin-top:auto}.note .go{background:#2c2503;color:#fff}.note .x{min-height:44px;text-decoration:underline;font-size:14px;padding:0 6px}
+.memo .empty{font-size:17px;max-width:34em}
+/* list */
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:3px solid var(--ink)}
+.tabs button{flex:none;min-height:48px;padding:0 16px;font-weight:700;border-radius:9px 9px 0 0;font-size:16px}
+.tabs [aria-selected=true]{background:var(--ink);color:var(--bg)}.tabs small{font-size:14px;font-weight:400;margin-left:4px}
+.fac{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:10px 12px;padding:18px 0 6px;align-items:start}
+.fac>b{font-size:14px;line-height:44px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 13px;border-radius:9px;border:1.5px solid var(--line);font-size:15px;background:var(--bg)}
+.chip small{color:var(--sub);font-size:13px;margin-left:5px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.chip[aria-pressed=true] small{color:inherit}
+.chip[disabled]{opacity:.45;cursor:default}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin:14px 0 20px}
+.bar label{white-space:nowrap;display:flex;gap:9px;align-items:center;min-height:44px}.bar input{width:22px;height:22px;accent-color:var(--board)}
+.say{background:var(--soft);border-radius:10px;padding:14px 18px;margin-bottom:18px}.say ul{margin:6px 0 10px;padding-left:1.3em}
+.grp{margin:30px 0 14px;font-size:20px}.grp small{font:400 15px "BIZ UDPGothic",sans-serif;color:var(--sub);margin-left:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(272px,1fr));gap:18px}
+.card{border:1.5px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;background:var(--bg)}
+.card .pic{height:74px;justify-content:space-between;padding:0 14px}.card .pic svg{width:42px;height:42px}
+.card .pic span{font:900 16px "Zen Maru Gothic",sans-serif}
+.card .in{padding:13px 15px 15px;display:flex;flex-direction:column;gap:7px;flex:1;align-items:flex-start}
+.card .d{font-size:15px;flex:1 0 auto;max-width:100%}.card .row:last-child{margin-top:5px}
+.rows .grid{display:block}.rows .card{border-width:0 0 1px;border-radius:0;display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;padding:12px 0}
+.rows .pic{align-self:start;height:44px;width:44px;padding:0;justify-content:center;border-radius:7px}.rows .pic span{display:none}.rows .pic svg{width:28px;height:28px}
+.rows .in{padding:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 18px;align-items:center;width:100%}.rows .d,.rows .bd{display:none}.rows .t,.rows .m{grid-column:1}.rows .row:last-child{grid-column:2;grid-row:1/3;margin:0}
+.zero{padding:22px 0;font-size:17px}
+/* 画面の画像と使い方 */
+.card .pic.shot{height:150px;padding:0;display:block;width:100%;border-bottom:1.5px solid var(--line);background:#fff}
+.shot img{width:100%;height:100%;object-fit:cover;object-position:left top;display:block}
+.rows .pic.shot{width:44px;height:44px;border:1px solid var(--line)}
+.dbody>.guide{display:grid;gap:12px;width:100%;justify-items:start}
+.zoom{padding:0;border:1.5px solid var(--line);border-radius:8px;overflow:auto;width:100%;background:#fff;display:block;cursor:zoom-in}
+.zoom img{display:block;width:100%;height:auto;max-height:52vh;object-fit:contain}
+.zoom[aria-pressed=true]{cursor:zoom-out}.zoom[aria-pressed=true] img{width:220%;max-width:none;max-height:none}
+.dbody dl.io{margin:0}.guide h4{margin:4px 0 0;font-size:17px}.guide ol{margin:0;padding-left:1.4em}.guide li{margin-bottom:8px}
+.lead3{color:var(--chalk);border:1.5px solid var(--chalk);background:none;margin:8px 0 0}@media(min-width:641px){.lead3{margin:0 0 0 8px}}
+/* forms */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px 56px}
+.new{list-style:none;padding:0;margin:0}.new li{border-bottom:1px solid var(--line)}
+.new button.r{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;width:100%;text-align:left;min-height:52px;align-items:center;padding:6px 0}
+.new time{color:var(--sub);font-size:14px}
+ol.how{padding-left:1.4em;margin:14px 0 20px}ol.how li{margin-bottom:10px}
+footer{background:var(--board);color:var(--chalk);padding:48px 0 60px}
+footer a{color:#fff;min-height:44px;display:inline-flex;align-items:center}footer h2{margin-bottom:14px}footer ul{padding-left:1.2em;margin:0}footer li{margin-bottom:8px}
+/* dialog */
+dialog{border:0;border-radius:16px;padding:0;width:min(820px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink);overflow:auto}
+dialog::backdrop{background:#0b1411b3}
+.dtop{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 10px 10px 22px;position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:2}
+.dgrid{display:grid;grid-template-columns:230px minmax(0,1fr)}
+.dgrid .pic{height:100%;min-height:190px;flex-direction:column}.dgrid .pic svg{width:96px;height:96px}.dgrid .pic span{font:900 19px "Zen Maru Gothic",sans-serif}
+.dbody{padding:22px;display:grid;gap:14px;justify-items:start}
+.dbody dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:0;font-size:15px}.dbody dt{color:var(--sub)}.dbody dd{margin:0}
+.app{padding:22px;display:grid;gap:16px}
+.q{font:900 clamp(30px,7vw,46px)/1.2 "Zen Maru Gothic",sans-serif}
+.app input,.app select{min-height:46px;padding:0 12px;border:2px solid var(--ink);border-radius:9px;background:var(--bg);font-size:16px}
+.prow input{width:100%}.app .ans{font-size:22px;width:100%;max-width:340px}
+.res{min-height:30px;font-size:17px;font-weight:700}.ok{color:var(--link)}.ng{color:var(--red)}
+.ch{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:520px}.ch button{min-height:56px;border:2px solid var(--ink);border-radius:10px;font-size:20px}
+.ch .hit{background:#93d49a;color:#111}.ch .miss{background:#f39a90;color:#111}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 92px 44px;gap:8px;align-items:center}
+.app label{display:grid;gap:4px;font-size:14px;color:var(--sub)}.app label input{color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid var(--line);padding:9px 8px 9px 0;text-align:left;vertical-align:top}th{white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--dark);color:#fff;padding:12px 20px;border-radius:10px;z-index:60;width:max-content;max-width:calc(100vw - 32px)}
+@media(max-width:860px){.hero .w,.two{grid-template-columns:minmax(0,1fr)}.hero{padding:30px 0 36px}.three{grid-template-columns:minmax(0,1fr)}.big{grid-template-columns:104px minmax(0,1fr);grid-template-rows:none}.big .pic{height:100%;flex-direction:column}.big .pic svg{width:48px;height:48px}.big .pic .tag{position:static;font-size:13px}.board{padding:10px 8px 12px;border-width:7px}.tt{grid-template-columns:repeat(3,minmax(0,1fr))}.mon{padding:7px 8px}section{padding:40px 0}}
+@media(max-width:640px){header .w{grid-template-columns:minmax(0,1fr) auto}.find{grid-row:2;grid-column:1/3}html{scroll-padding-top:136px}.w{padding:0 16px}.dgrid{grid-template-columns:minmax(0,1fr)}.dgrid .pic{min-height:104px;height:104px;flex-direction:row}.dgrid .pic svg{width:56px;height:56px}
+.fac{grid-template-columns:minmax(0,1fr);gap:2px}.fac>b{line-height:28px}.fac .chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:2px 16px 8px}.fac .chip{flex:none}.tabs{margin:0 -16px;padding:0 16px}.tabs button{padding:0 12px}
+.card .pic{height:46px}.card .pic svg{width:30px;height:30px}.rows .in{grid-template-columns:minmax(0,1fr)}.rows .row:last-child{grid-column:1;grid-row:auto;margin-top:6px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style></head><body id="top">
+<header><div class="w">
+<a class="name" href="#top">あきこま</a>
+<form class="find" id="find" role="search"><input id="q" type="search" autocomplete="off" aria-label="道具をさがす" placeholder="さがす（ひらがなでも）"><button type="button" id="clear" hidden>けす</button><button id="tolist">さがす</button></form>
+<a class="later" href="#atode">あとで<span id="n0">0</span></a>
+</div></header>
+<main>
+<div class="hero"><div class="w">
+<div><h1><span>中学校の先生の、</span><span>授業と校務の</span><span>道具箱</span></h1>
+<p class="lead"><span id="ca"></span>個の道具を、月ごとの仕事からも、ことばからも探せます。入れた内容は、この端末の中だけで処理され、送信されません。</p>
+<a class="go lead2" href="#sagasu">全部の道具を見る</a><a class="go lead3" id="chlink" target="_blank" rel="noopener">▶ 使い方の動画（ひげだるまチャンネル）</a></div>
+<div class="board"><p id="bhint"></p><div class="tt" id="tt"></div></div>
+</div></div>
+
+<section><div class="w"><div class="head"><h2>今日の3つ</h2><p id="tdate"></p></div><div class="three" id="three"></div></div></section>
+
+<section style="padding-top:8px"><div class="w"><div class="head"><h2>こんなときに</h2><div class="arrow"><button data-sc="-1" aria-label="前の場面">←</button><button data-sc="1" aria-label="次の場面">→</button></div></div><div class="scroll" id="scenes" tabindex="0" aria-label="場面ごとの道具"></div></div></section>
+
+<section class="memo" id="atode"><div class="w"><div class="head"><h2>あとで使う</h2><p>この端末のこのブラウザにだけ残ります。ログインはいりません。</p></div><div id="shelf"></div><div id="often"></div></div></section>
+
+<section id="sagasu"><div class="w"><div class="head"><h2 id="lh">道具をさがす</h2><p id="lc" role="status"></p></div>
+<div class="chips" id="words" style="margin-bottom:22px"></div>
+<div id="nav"><div class="tabs" role="tablist" id="tabs"></div><div class="fac" id="fac"></div></div>
+<div class="bar"><label><input type="checkbox" id="only">開くだけで使えるものだけ</label><div class="chips" id="view"><button class="chip" data-view="card">カードで見る</button><button class="chip" data-view="rows">一覧で見る</button></div></div>
+<div id="say"></div><div id="list"></div></div></section>
+
+<section style="background:var(--soft)"><div class="w two">
+<div><div class="head"><h2>新しく入った道具</h2></div><ul class="new" id="new"></ul></div>
+<div><div class="head"><h2>学校で開けないとき</h2></div><p>同じことができる別の形を用意している道具があります。</p>
+<ol class="how"><li>道具のくわしい画面で<b>「ほかの形」</b>を開きます。開くだけの道具には表計算の形、表計算には開くだけの形があります。</li><li>それでも開けないときは、道具の名前とリンクをコピーして、学校の端末を管理する担当の先生に渡し、開けるようにできるかを聞きます。</li><li>学校の端末にファイルを保存してよいかは、学校と教育委員会の決まりに合わせます。</li></ol>
+<details style="margin-bottom:16px"><summary style="cursor:pointer;font-weight:700;min-height:44px">Chromebookでファイルを使うには</summary><p>ダウンロードしたファイルは「ファイル」アプリの「ダウンロード」に入ります。Googleドライブの「新規」→「ファイルのアップロード」で入れて、ファイルを右クリック(またはひらいたあと上の「アプリで開く」)から「Googleスプレッドシート」を選んでください。開いたあと、「ファイル」→「Googleスプレッドシートとして保存」にしておくと、あとで編集しやすくなります。</p></details>
+<button class="go ln" id="alts">ほかの形がある道具を見る</button></div></div></section>
+</main>
+<footer><div class="w two"><div><h2>使う前に</h2><ul><li>生徒の名前や点数などの個人情報は、学校の決まりに従って扱ってください。開くだけの道具は、出席番号だけで使えるものを中心にしています。</li><li>無料で使えますが、結果は保証できません。授業や成績に使う前に、必ず先生が動きと数字を確かめてください。</li><li>使う前に、学校・教育委員会の決まりを確認してください。</li></ul></div>
+<div><h2>作っている人</h2><p>ひげだるま工房が、中学校の先生の仕事に向けて作っています。</p><p style="margin-top:14px">使い方は、YouTubeの「ひげだるま」チャンネルでも紹介しています。</p><a id="chlink2" target="_blank" rel="noopener">▶ ひげだるまチャンネルを開く</a><p style="margin-top:14px"><a href="privacy.html">プライバシーポリシー</a>　<a href="contact.html">お問い合わせ</a></p><p style="margin-top:14px"><a href="#top">いちばん上へもどる</a></p></div></div></footer>
+<dialog id="dlg" aria-labelledby="dt"><div class="dtop"><h3 id="dt"></h3><button class="go ln" id="close">とじる</button></div><div id="db"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="data.js"></script><script src="main.js"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "48f911a4bcf34507b0b9ab2b1f347e6b"}'></script><!-- End Cloudflare Web Analytics -->
 </body></html>
