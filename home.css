@@ -1,4 +1,4 @@
-/* あきこま トップページ。書体は fonts/ の BIZ UDPゴシック(400と700だけ)。
+/* あきこま トップ・プライバシーポリシー・お問い合わせ。書体は fonts/ の BIZ UDPゴシック(400と700だけ)。
    太字=見出し・道具の名前・数字・主なボタン / 普通=説明・補足・メニュー・選択肢 */
 :root{color-scheme:light dark;
 --key:#00523f;--key2:#0b6a53;--keyt:light-dark(#00523f,#7fd3b8);
@@ -97,10 +97,12 @@ dialog{border:0;border-radius:var(--r);padding:0;width:min(900px,calc(100vw - 24
 .zoom{overflow:auto;width:100%;background:var(--soft);padding:20px;cursor:zoom-in}.zoom img{width:100%;height:auto;max-height:52vh;object-fit:contain}.zoom[aria-pressed=true]{cursor:zoom-out}.zoom[aria-pressed=true] img{width:220%;max-width:none;max-height:none}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 24px}dt{color:var(--sub)}.guide ol{padding-left:1.4em}.guide li{margin-bottom:6px}.dbody b{font-weight:400;color:var(--sub)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:var(--r);padding:12px 22px;font-size:var(--s1);z-index:60;width:max-content;max-width:calc(100vw - 32px)}
+/* 文章のページ */
+.doc{max-width:none;padding:44px var(--pad) var(--gap)}.doc>*{max-width:46em}.doc h1{font-size:32px;margin-bottom:20px}.doc h2{font-size:20px;margin:36px 0 6px}.doc p+p{margin-top:10px}
 @media(max-width:1199px){.te{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto;gap:0 16px}.te h3{grid-row:1}.te p{grid-row:2}.te .lv{grid-row:1/3}.te .row{grid-row:3;grid-column:1/3;margin-top:10px}.naka{gap:0 40px}}
 @media(max-width:959px){.top{grid-template-columns:1fr;padding-top:28px}.naka,#b-gakkyu{grid-template-columns:minmax(0,1fr)}#b-gakkyu{grid-template-columns:1fr 1fr}.koumu .txt{grid-template-columns:1fr 1fr}.scene{grid-template-columns:1fr}.scene ul{grid-template-columns:1fr 1fr}.yr{display:flex;overflow-x:auto;margin-inline:calc(var(--pad)*-1);padding-inline:calc(var(--pad) - 10px)}.mon{flex:0 0 108px}.td{grid-template-columns:140px minmax(0,1fr)}.td .row{grid-column:2}}
 @media(max-width:720px){:root{--hd:56px;--s4:24px;--gap:56px;--pad:20px}nav.g a:not(.later){display:none}
-.top{padding-top:16px;gap:14px}.top h1{font-size:34px}.top p{margin-top:4px;font-size:var(--s1);line-height:1.7}.find input{height:50px}#tolist{padding:0 16px}.words{flex-wrap:nowrap;overflow-x:auto;margin:0 calc(var(--pad)*-1);padding:2px var(--pad) 0}.words button{min-height:44px;flex:none}
+.doc{padding-top:24px}.doc h1{font-size:24px}.top{padding-top:16px;gap:14px}.top h1{font-size:34px}.top p{margin-top:4px;font-size:var(--s1);line-height:1.7}.find input{height:50px}#tolist{padding:0 16px}.words{flex-wrap:nowrap;overflow-x:auto;margin:0 calc(var(--pad)*-1);padding:2px var(--pad) 0}.words button{min-height:44px;flex:none}
 .jugyo{padding-top:18px}#b-jugyo{grid-template-columns:minmax(0,1fr)}.jugyo .head{margin-bottom:4px}.timer{padding:16px 20px 20px}.timer .lv{font-size:min(28vw,150px);padding:10px 0 14px}.timer .row .go:first-child{flex:1}.te{padding:16px 0}.te .row .go{flex:1;width:auto}
 #b-gakkyu{grid-template-columns:minmax(0,1fr);gap:36px 0}#b-gakkyu .txt{grid-column:1;margin:0}.koumu .txt{grid-template-columns:minmax(0,1fr);padding:6px 20px}.koumu .txt .t{padding:10px 0}
 .two{grid-template-columns:minmax(0,1fr)}.fac{grid-template-columns:minmax(0,1fr);gap:0}.fac>b{line-height:32px}.fac .chips{flex-wrap:nowrap;overflow-x:auto;margin:0 calc(var(--pad)*-1);padding:2px var(--pad) 6px}.chip{flex:none}.tabs{gap:22px;margin:0 calc(var(--pad)*-1);padding:0 var(--pad)}
