@@ -75,8 +75,8 @@ tabs:[{id:'jugyo',n:'授業とテスト',f:x=>x.c.some(c=>JU.includes(c)),scenes
  {id:'koumu',n:'学級と校務',f:x=>x.c.some(c=>KO.includes(c)),scenes:KO,group:true},
  {id:'shien',n:'特別支援',f:x=>!!x.sh,why:'sh',say:'<p class="say">見通しをもちやすくする、手順を区切る、大きく見せる、の3つを目安に選んでいます。合うかどうかは生徒によって違うので、本人と確かめながら使ってください。</p>'}],
 subTab:'jugyo',sceneTab:c=>JU.includes(c)&&c!=='成績・評価'?'jugyo':'koumu',
-hint:'仕事を押すと、そのとき使う道具が出ます（1年の流れは見本）。',
-board:mo=>YEAR.map(([n,t,c,w])=>`<button class="mon${n===mo?' cur':''}" ${c?`data-scene="${c}"`:`data-word="${w}"`}><b>${n}<small>月${n===mo?'・今月':''}</small></b><span>${t}</span></button>`).join(''),
+board:(mo,on)=>YEAR.map(([n,t])=>`<button class="mon" data-mo="${n}" aria-pressed="${n===on}"><b>${n}月</b>${t}${n===mo?'<small>今月</small>':''}</button>`).join(''),
+koma:['timer','seiseki','sekigae','tsushin','shimei','shoken','teishutsu','mendanwari','tokuten','shutsudai','okikae','hanwake','zansu','weekly'],
 today:[['授業に',['pair','timer','shimei','happyo','furikaeri','yakuwari','cards']],['学級に',['hanwake','toban','sekigae','teishutsu','zaseki','tsushin']],['校務に',['zendaoshi','shoken','weekly','renraku','okikae','tanomare','gijiroku','akiko']]],
 shelf:mo=>[[...(mo===12||mo===1?['冬休みと3学期のはじめに',['zendaoshi','sekigae','weekly','tangen']]:mo<=3?['学年末の時期に',['seiseki','shoken','tejun','shutsudai']]:mo<=5?['新しい学級が始まる時期に',['meibo','toban','tsushin','tangen']]:mo<=8?['夏休みと面談の時期に',['mendan','sashi','tangen','zendaoshi']]:['行事と中間テストの時期に',['gyoji','booklet','shutsudai','hanwake']]),1],['50分の授業の中で',['timer','shimei','pair','happyo']],['定期テストを作る、採点する',['shutsudai','bank','saiten','shotest']],['成績と所見の時期に',['seiseki','rubric','shoken','teishutsuhyo']],['席・班・当番を決めるとき',['sekigae','hanwake','yakuwari','toban']],['三者面談と連絡に',['mendan','sashi','renraku','tsushin']],['仕事をためないために',['tanomare','weekly','checklist','akiko']]],
 words:['新しい道具','定期テスト','三者面談','席替え','提出物','所見','修学旅行','生成AI','英語','会議']};
