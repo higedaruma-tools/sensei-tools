@@ -1,0 +1,27 @@
+/* 道具の紹介画像(img/)を撮り直し、data.js の大きさ(w・h)も直す。使い方: node tools-src/shots.js [道具のid ...] */
+const {chromium}=require(process.env.HOME+'/node_modules/playwright'),fs=require('fs'),path=require('path');process.chdir(path.join(__dirname,'..'));
+const c=(...s)=>async p=>{for(const x of s)await p.click(x)};
+const sample=c('#sample');
+// id:[フォルダ, 操作, 切り出しの始まり, 終わり, 高さの上限]
+const T={
+timer:['jugyo-timer',async p=>{await p.clock.install();await p.reload();await c('text="5分"','#start')(p);await p.clock.runFor(48000)}],
+stopwatch:['stopwatch',async p=>{await p.clock.install();await p.reload();await p.fill('.row input:not([type=checkbox])','3').catch(()=>{});await p.click('#start');for(const t of [12370,11900,13050]){await p.clock.runFor(t);await p.click('#lap')}await p.clock.runFor(4230)}],
+shimei:['shimei',c('#pick','#pick','#pick')],pair:['pair',c('#go')],happyo:['happyo',c('#go','.it >> nth=0','.it >> nth=1')],yakuwari:['yakuwari',c('#go')],
+tokuten:['tokuten',async p=>{const s=[12,9,15,8,11,10];for(let i=0;i<6;i++){const t=p.locator('.t:has(> .score)').nth(i);for(let k=0;k<(s[i]/10|0);k++)await t.locator('text="+10"').click();for(let k=0;k<(s[i]%10/5|0);k++)await t.locator('text="+5"').click();for(let k=0;k<s[i]%5;k++)await t.locator('text="+1"').click()}}],
+kuji:['kuji',c('#draw','#draw','#draw','#draw','#draw')],saiten:['saiten-goukei',c('#demo')],sekigae:['sekigae',c('#shuffle','.seat >> nth=2','.seat >> nth=9')],
+maeseki:['maeseki',c('#sample','#go'),'#verdict','#seats'],zaseki:['zaseki',sample,'#stage','#stage'],hanwake:['hanwake',c('#go')],
+hansuu:['hansuu',async p=>{await p.locator('input[type=number]').first().fill('34');await p.keyboard.press('Tab')}],
+katayori:['katayori',c('#sample','#go'),'#verdict','.mwrap'],toban:['toban',c('#go')],
+teishutsu:['teishutsu',async p=>{for(let n=1;n<=30;n++)if(n%4||n===24)await p.click(`#grid button >> nth=${n-1}`)}],
+bunrei:['ai-bunrei',c('[data-a=ex] >> nth=0'),'#list section','#list section'],
+okikae:['kojin-jouhou-okikae',async p=>{await p.click('#sample');await p.locator('main section textarea').nth(1).fill('鈴木 花子さんと佐藤さんが、昼休みに言い合いになりました。連絡先は 090-0000-0000 です。');await p.click('#go')},'main section >> nth=1','#copy'],
+booklet:['booklet-maker',async p=>{},'h1','.tip'],haifu:['haifu',async p=>{},'#result','#pack'],akiko:['akiko',sample,'#edith','#list'],nagare:['nagare',sample],
+zansu:['zansu',sample,'h2 >> nth=0','#res',1400],mendanwari:['mendan',sample,'h2:has-text("面談の時間割り")','#res'],shukin:['shukin',sample,'h2:has-text("番号を押して")','#res'],gyakusan:['gyakusan',sample,'h2:has-text("準備の仕事")','#res',1250]};
+(async()=>{const b=await chromium.launch({channel:'chrome',args:['--lang=ja-JP'],env:{...process.env,LANG:'ja_JP.UTF-8',LANGUAGE:'ja'}});const only=process.argv.slice(2);let d=fs.readFileSync('data.js','utf8');const q=Object.keys(T).filter(k=>!only.length||only.includes(k)),R={};
+await Promise.all([1,2,3,4].map(async()=>{while(q.length){const id=q.shift(),[dir,act,from='h1',to,max=1000]=T[id];const p=await b.newPage({viewport:{width:900,height:900},deviceScaleFactor:2,locale:'ja-JP'});p.setDefaultTimeout(5000);
+try{await p.goto('file://'+process.cwd()+'/'+dir+'/index.html');await p.evaluate(()=>localStorage.clear());await act(p);await p.addStyleTag({content:'.ak-bar{visibility:hidden}'});await p.evaluate(()=>{document.activeElement.blur();scrollTo(0,0)});await p.mouse.move(0,0);await p.waitForTimeout(150);
+for(const [q,k] of [[from,'previousElementSibling'],[to,'nextElementSibling']])if(to)await p.locator(q).first().evaluate((e,k)=>{for(;e&&e!==document.body;e=e.parentElement)for(let n=e[k];n;n=n[k])n.style.visibility='hidden'},k);
+const y0=(await p.locator(from).first().boundingBox()).y;let e=to&&await p.locator(to).first().boundingBox();const end=e?e.y+e.height:await p.evaluate(()=>Math.max(...[...document.querySelectorAll('#app > *')].filter(x=>x.offsetHeight).map(x=>x.getBoundingClientRect().bottom)));
+const y=Math.max(0,Math.round(y0-28)),h=Math.round(Math.min(max,end+28-y));await p.screenshot({path:`img/${id}.png`,fullPage:true,clip:{x:0,y,width:900,height:h}});R[id]=[1800,h*2]}catch(x){console.log('NG',id,x.message.slice(0,200))}await p.close()}}));await b.close();
+for(const [id,[w,h]] of Object.entries(R)){const f=`img/${id}.png`,i=d.search(new RegExp(`"?img"?: ?['"]${f.replace('.','\\.')}['"]`));if(i<0){console.log('NG data',id);continue}d=d.slice(0,i)+d.slice(i).replace(/("?w"?: ?)\d+(, ?"?h"?: ?)\d+/,`$1${w}$2${h}`)}
+fs.writeFileSync('data.js',d);console.log(Object.keys(R).length,'枚')})()
