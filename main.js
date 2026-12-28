@@ -8,10 +8,14 @@ const TAB=k=>CFG.tabs.find(t=>t.id===k),inTab=(x,t)=>TAB(t).f(x);
 let S={tab:CFG.tabs[0].id,g:'',s:'',c:'',only:false,alt:false,view:load('view','rows'),q:'',mo:0};
 let stars=load('star',[]).filter(by),opens=load('open',{});
 const kana=s=>s.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
-const IDX=new Map(ITEMS.map(x=>[x.id,kana([x.n,x.m,x.d,x.y,x.c.join(' '),x.s.join(' ')].join(' '))]));
+const IDX=new Map(ITEMS.map(x=>[x.id,kana([x.n,x.m,x.d,x.y,x.c.join(' '),x.s.join(' '),x.sh?'特別支援':''].join(' '))]));
+/* 言いかえ(data.js の SYN)。打った言葉そのものが左の欄にあるときだけ、右の言葉でも探す */
+const ALT=new Map();SYN.forEach(([from,to])=>from.split(' ').forEach(f=>ALT.set(kana(f),[...(ALT.get(kana(f))||[]),...to.split(' ').map(kana)])));
+/* 合うほど大きい点。名前、ひとこと、それ以外の順。言いかえで当たったものは低め。合わなければ0 */
+const point=(x,w)=>{const n=kana(x.n),m=kana(x.m),t=IDX.get(x.id),at=(a,p)=>n.includes(a)?p[0]:m.includes(a)?p[1]:t.includes(a)?p[2]:0;return Math.max(at(w,[9,6,3]),...(ALT.get(w)||[]).map(a=>at(a,[5,4,2])))};
 const now=new Date(),mo=now.getMonth()+1;
 const isNew=x=>{if(!x.add||x.add<CFG.newFrom&&x.add>CFG.newFrom0)return false;const d=(now-new Date(+x.add.slice(0,4),+x.add.slice(5,7)-1,+x.add.slice(8)))/864e5;return d>=0&&d<=30};
-const say=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(say.h);say.h=setTimeout(()=>$('toast').hidden=true,2600)};
+const say=t=>{($('dlg').open?$('dlg'):document.body).append($('toast'));$('toast').textContent=t;$('toast').hidden=false;clearTimeout(say.h);say.h=setTimeout(()=>$('toast').hidden=true,2600)};
 const go=(id)=>$(id).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 const hash=h=>{try{history.replaceState(null,'',h)}catch{}};
 
@@ -60,7 +64,10 @@ const shelf=()=>{$('n0').textContent=stars.length;
 
 $('words').innerHTML=CFG.words.map(w=>`<button data-word="${w}">${w}</button>`).join('');
 const base=t=>ITEMS.filter(x=>inTab(x,t)&&(!S.only||x.k==='open'||x.k==='in')&&(!S.alt||x.alt));
-const find=q=>{const w=kana(q).split(/\s+/).filter(Boolean);return ITEMS.filter(x=>(!S.only||x.k==='open'||x.k==='in')&&(q==='新しい道具'?isNew(x):w.every(k=>IDX.get(x.id).includes(k))))};
+/* any=true は「言葉のどれか1つでも合う」(全部に合う道具がないときに使う) */
+const find=(q,any)=>{const all=ITEMS.filter(x=>!S.only||x.k==='open'||x.k==='in');if(q==='新しい道具')return all.filter(isNew);
+ const w=kana(q).split(/[\s、,・]+/).filter(Boolean);
+ return all.map(x=>({x,p:w.map(k=>point(x,k))})).filter(r=>r.p.length&&(any?r.p.some(Boolean):r.p.every(Boolean))).map(r=>({x:r.x,s:r.p.reduce((a,b)=>a+b,0)})).sort((a,b)=>b.s-a.s).map(r=>r.x)};
 const list=()=>{
  let L,h='',msg='';const q=S.q.trim(),y=S.mo&&YEAR.find(a=>a[0]===S.mo);board();
  document.body.classList.toggle('found',!!q&&!S.mo);$('nav').hidden=!!q||S.alt||!!S.mo;$('q').value=S.mo?'':S.q;$('clear').hidden=!q||!!S.mo;
@@ -68,7 +75,8 @@ const list=()=>{
  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===S.view));
  $('only').checked=S.only;$('list').className=S.view==='rows'?'rows':'';$('split').className=S.view==='rows'?'split two2':'split';
  if(q){L=find(q);$('lh').textContent=`「${q}」の道具`;
-  msg=L.length&&!S.mo?'<div class="row" style="margin-bottom:16px"><button class="go ln" data-reset>さがすのをやめて全部見る</button></div>':'';
+  let part=false;if(!L.length&&!S.mo){L=find(q,true);part=L.length>0}
+  msg=L.length&&!S.mo?`${part?'<p class="say">全部の言葉に合う道具はありません。一部の言葉に合う道具を出しています。</p>':''}<div class="row" style="margin-bottom:16px"><button class="go ln" data-reset>さがすのをやめて全部見る</button><button class="go ln" data-tell="view">この結果をほかの先生に教える</button></div>`:'';
  }else if(S.alt){L=ITEMS.filter(x=>x.alt&&(!S.only||x.k==='open'||x.k==='in'));$('lh').textContent='ほかの形がある道具';msg='<div class="row" style="margin-bottom:16px"><button class="go ln" data-reset>全部の道具を見る</button></div>'}
  else{$('lh').textContent='道具をさがす';
   const all=base(S.tab),tb=TAB(S.tab),scenes=tb.scenes||[];
@@ -81,10 +89,11 @@ const list=()=>{
   if(S.s&&S.s!=='全教科'){const own=L.filter(x=>x.s.includes(S.s));L=[...own,...L.filter(x=>!x.s.includes(S.s))];
    if(!own.length&&L.length)msg=`<p class="say">${S.s}だけの道具はまだありません。どの教科でも使える道具を出しています。</p>`}
   if(tb.say)msg+=tb.say;
+  msg+='<div class="row" style="margin-bottom:16px"><button class="go ln" data-tell="view">この絞り込みをほかの先生に教える</button></div>';
  }
- if(y){$('lh').textContent=`${S.mo}月、${y[1]}に使う道具`;msg='<div class="row" style="margin-bottom:16px"><button class="go ln" data-reset>全部の道具を見る</button></div>'}
+ if(y){$('lh').textContent=`${S.mo}月、${y[1]}に使う道具`;msg='<div class="row" style="margin-bottom:16px"><button class="go ln" data-reset>全部の道具を見る</button><button class="go ln" data-tell="view">この月の道具をほかの先生に教える</button></div>'}
  $('lc').textContent=`${L.length}個`;const one=S.view==='rows'?line:card,wrap=a=>S.view==='rows'?a.map(one).join(''):`<div class="grid">${a.map(one).join('')}</div>`;
- if(!L.length)h=`<div class="zero"><p>${q?`「${esc(q)}」に合う道具はまだありません。短いことばや、ひらがなでも探せます。`:'この組み合わせの道具はまだありません。'}</p><p style="margin-top:14px"><button class="go" data-reset>条件をけして全部見る</button></p></div>`;
+ if(!L.length)h=`<div class="zero"><p>${q?`「${esc(q)}」に合う道具はまだありません。短いことばや、ひらがなでも探せます。`:'この組み合わせの道具はまだありません。'}</p><p class="row" style="margin-top:14px"><button class="go" data-reset>条件をけして全部見る</button><a class="go ln" href="contact.html">こんな道具がほしい、と伝える</a></p></div>`;
  else if(!q&&!S.s&&!S.c&&!S.g&&!S.alt&&TAB(S.tab).group){const g=TAB(S.tab).scenes,done=new Set();
   h=g.map(c=>{const a=L.filter(x=>x.c.find(k=>g.includes(k))===c&&!done.has(x.id));a.forEach(x=>done.add(x.id));return a.length?`<h3 class="grp">${c}<small>${a.length}件</small></h3>${wrap(a)}`:''}).join('')}
  else h=wrap(L);
@@ -96,11 +105,22 @@ $('chlink').href=$('chlink2').href=CH;
 const reset=()=>{S.q='';$('q').value='';S.s=S.c=S.g='';S.only=S.alt=false;S.mo=0};
 const draw=()=>{list();shelf()};
 
+/* ほかの先生に教える: 今開いているアドレスから作るので、公開先が変わっても直さなくてよい。
+   検索語などは # より後ろに入れる(サーバーや解析には送られない)。QRは端末の中で作る */
+const HERE=()=>location.href.split('#')[0].split('?')[0];
+const shareBox=(title,url)=>{const u=encodeURIComponent(url),t=encodeURIComponent(title);return`<div class="share" data-url="${esc(url)}"><div class="row"><button class="go ln" data-link>リンクをコピー</button><a class="go ln" href="https://social-plugins.line.me/lineit/share?url=${u}" target="_blank" rel="noopener">LINEで送る</a><a class="go ln" href="https://twitter.com/intent/tweet?text=${t}&url=${u}" target="_blank" rel="noopener">Xで送る</a><button class="go ln" data-qr aria-expanded="false">QRコードを表示</button></div><div class="qr" hidden></div><p class="m url">${esc(url)}</p></div>`};
+const viewURL=()=>{const p=new URLSearchParams();if(S.mo)p.set('m',S.mo);else if(S.q.trim())p.set('q',S.q.trim());else{if(S.alt)p.set('alt',1);p.set('t',S.tab);for(const k of ['c','s','g'])if(S[k])p.set(k,S[k])}if(S.only)p.set('only',1);return HERE()+'#v?'+p};
+const openView=h=>{if($('dlg').open)$('dlg').close();const p=new URLSearchParams(h.slice(2)),m=+p.get('m');reset();
+ if(YEAR.some(a=>a[0]===m))month(m);else{if(TAB(p.get('t')))S.tab=p.get('t');for(const k of ['q','c','s','g'])S[k]=p.get(k)||'';S.alt=!!p.get('alt')}
+ S.only=!!p.get('only');list();hash('#sagasu');go('sagasu')};
+const tell=what=>{const site=what==='site';$('dt').textContent=site?'あきこまをほかの先生に教える':'この一覧をほかの先生に教える';
+ $('db').innerHTML=`<div class="dbody">${site?'':`<p>開くと、${esc($('lh').textContent)}(${esc($('lc').textContent)})が同じ条件で表示されます。</p>`}${shareBox(site?'あきこま｜中学校の先生の、授業と校務の道具箱':'あきこま：'+$('lh').textContent,site?HERE():viewURL())}</div>`;
+ shown='';if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0};
 const save1=x=>x.k==='dl'?`<a class="go" href="${esc(x.u)}" target="_blank" rel="noopener" data-cnt="${x.id}">このファイルを保存する</a>`:goB(x);
 const guide=x=>{const g=x.gd;return`<div class="guide"><button class="zoom" data-zoom aria-pressed="false"><img src="${g.img}" alt="${esc(g.alt)}" width="${g.w}" height="${g.h}"></button>${g.steps?`<p class="m">画像を押すと大きくなります。中身は架空の例です。</p><dl class="io"><dt>入れるもの</dt><dd>${esc(g.in)}</dd><dt>できること</dt><dd>${esc(g.out)}</dd></dl><h4>使い方</h4><ol>${g.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:`<p class="m">使い方は、下の「動画を見る」で説明しています。</p>`}<div class="row">${save1(x)}${vidB(x)}${starB(x)}</div>${x.v?`<p class="m">動画：第${x.v.no}回 ${esc(x.v.t)}（<a href="${CH}" target="_blank" rel="noopener">ひげだるまチャンネル</a>）</p>`:''}</div>`};
 const detail=x=>{const alt=[...(x.alt||[]).map(([t,id])=>`<button class="go ln" data-open="${id}">${esc(t)}</button>`),...(x.alt2||[]).map(([t,u])=>`<a class="go ln" href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`)].join('');
  $('dt').textContent=x.n;
- const rest=`<p class="m">学年：${x.g?'中'+x.g.join('、中'):'中1〜中3'}　場面：${x.c.join('、')}　教科：${x.s.join('、')}</p>${alt?`<div><b>ほかの形</b><div class="row" style="margin-top:6px">${alt}</div></div>`:''}${x.u?`<button class="star" data-copy="${x.id}">名前とリンクをコピー</button>`:''}`;
+ const rest=`<p class="m">学年：${x.g?'中'+x.g.join('、中'):'中1〜中3'}　場面：${x.c.join('、')}　教科：${x.s.join('、')}</p>${alt?`<div><b>ほかの形</b><div class="row" style="margin-top:6px">${alt}</div></div>`:''}${x.u?`<button class="star" data-copy="${x.id}">名前とリンクをコピー</button>`:''}<div><b>ほかの先生に教える</b>${shareBox('あきこま：'+x.n,HERE()+'#i-'+x.id)}</div>`;
  $('db').innerHTML=`<div class="dbody"><p>${esc(x.d)}</p>${guide(x)}${rest}</div>`;
  show('i-'+x.id)};
 let shown='';
@@ -120,6 +140,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b
  else if(d.open)detail(by(d.open));
  else if('zoom' in d){const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);b.scrollLeft=0}
  else if(d.run)run(d.run);
+ else if(d.tell)tell(d.tell);
+ else if('link' in d)copy(b.closest('.share').dataset.url,'リンクをコピーしました');
+ else if('qr' in d){const s=b.closest('.share'),q=s.querySelector('.qr');q.hidden=!q.hidden;if(!q.hidden){q.innerHTML=qrSvg(s.dataset.url)||'<p class="m">このリンクは長いため、QRコードにできません。「リンクをコピー」を使ってください。</p>';q.scrollIntoView({block:'nearest'})}b.setAttribute('aria-expanded',!q.hidden);b.textContent=q.hidden?'QRコードを表示':'QRコードを閉じる'}
  else if(d.cnt)count(d.cnt);
  else if(d.sub){reset();S.tab=CFG.subTab;S.s=d.sub;list();go('sagasu')}
  else if(d.scene){reset();S.tab=CFG.sceneTab(d.scene);S.c=d.scene;list();go('sagasu')}
@@ -141,7 +164,7 @@ $('find').onsubmit=e=>{e.preventDefault();$('q').blur();go('sagasu')};
 addEventListener('keydown',e=>{if(e.key==='/'&&!$('dlg').open&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}});
 const pk=e=>{const r=e.target.closest('.li');if(r&&r.dataset.i!==$('pv').dataset.i)pv(r.dataset.i)};
 $('list').addEventListener('pointerover',pk);$('list').addEventListener('focusin',pk);
-const route=()=>{const h=location.hash.slice(1);if(h.startsWith('i-')&&h!==shown&&by(h.slice(2)))detail(by(h.slice(2)))};
+const route=()=>{const h=location.hash.slice(1);if(h.startsWith('v?'))return openView(h);if(h.startsWith('i-')&&h!==shown&&by(h.slice(2)))detail(by(h.slice(2)))};
 addEventListener('hashchange',route);
 const start=d=>{if(d&&d.S&&TAB(d.S.tab)){S={...S,...d.S};$('q').value=S.q}else S.mo=mo,S.q='',(y=>y[2]?(S.tab=CFG.sceneTab(y[2]),S.c=y[2]):S.q=y[3])(YEAR.find(a=>a[0]===mo));koma();three();news();draw();route()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S}));hot?.ready?hot.ready(start):start(hot?.data??{});
