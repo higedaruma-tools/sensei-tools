@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>フラッシュカードツール</title>
+<!--ak-font--><link rel="preload" href="../fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/num.woff2" as="font" type="font/woff2" crossorigin><!--/ak-font--><style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;color:#000;background:#fff}
+#app{max-width:900px;margin:0 auto;padding:16px}
+h1{font-size:1.2rem;margin:0 0 6px}
+h2{font-size:1.05rem;margin:18px 0 6px}
+.badge{display:inline-block;font-size:.8rem;color:#1b6e3c;background:#e6f4ea;border:1px solid #bfe0c8;border-radius:999px;padding:2px 10px;margin-left:8px;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:10px 0}
+button,select,textarea{font:inherit;font-size:1.05rem}
+button{font-weight:700;padding:10px 18px;border:1px solid #00523f;background:#fff;color:#00523f;border-radius:10px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+select{padding:7px;border:1px solid #7d8884;border-radius:8px}
+textarea{width:100%;min-height:10em;padding:8px;border:1px solid #7d8884;border-radius:8px}
+.note{color:#56615d;font-size:.9rem;margin:4px 0}
+#msg:empty{display:none}#msg{color:#b3261e;font-weight:700}
+/*ak*/
+/* 道具の共通デザイン。直すときは tools-src/tool.css を直して python3 tools-src/apply.py
+   書体は fonts/ の BIZ UDPゴシック(400と700だけ)。太字=見出し・主なボタン・数字と結果 / 普通=説明・ラベル・ほかのボタン
+   フォントは開いたときに決まった3つだけを読む。入力した文字で通信が起きる作り(unicode-range の分割)にはしない */
+@font-face{font-family:"Akikoma UDP";font-weight:400;font-display:swap;src:url(../fonts/regular-core.woff2) format("woff2")}
+@font-face{font-family:"Akikoma UDP";font-weight:700;font-display:swap;src:url(../fonts/bold-core.woff2) format("woff2")}
+@font-face{font-family:"Akikoma Num";font-weight:700;font-display:swap;src:url(../fonts/num.woff2) format("woff2")}
+body{font-family:"Akikoma UDP","BIZ UDPGothic","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif}
+.ak-bar{display:none}
+@media screen{
+:root{--key:#00523f;--key2:#0b6a53;--tint:#dcebe6;--ink:#1c211f;--sub:#56615d;--line:#dde2e0;--edge:#8b9692;--soft:#f4f6f5;--r:6px;--num:"Akikoma Num","Akikoma UDP",monospace;--pad:max(20px,calc((100vw - 1040px)/2));color-scheme:light}
+html{-webkit-text-size-adjust:100%}
+body{background:#fff;color:var(--ink);line-height:1.7}
+:focus-visible{outline:3px solid var(--key);outline-offset:2px}
+.ak-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;padding:0 var(--pad);border-bottom:1px solid var(--line)}
+.ak-bar a{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);text-decoration:none;font-weight:400;font-size:14px}.ak-bar a:first-child{font-weight:700;font-size:18px}.ak-bar a:hover{color:var(--key);text-decoration:underline;text-underline-offset:5px}.ak-bar a:first-child:hover{text-decoration:none}.ak-bar svg{width:20px;height:20px;fill:var(--key)}
+:fullscreen .ak-bar{display:none}
+#app{max-width:none;padding:clamp(20px,3vw,36px) var(--pad) 72px}
+h1,body>header h1{font-size:clamp(24px,3vw,32px);font-weight:700;line-height:1.45;margin:0 0 6px}
+h1 .badge{display:block;margin:2px 0 0}
+.badge{background:none;border:0;padding:0;border-radius:0;color:var(--key);font-size:14px;font-weight:400;line-height:1.7}
+h2{font-size:20px;font-weight:700;line-height:1.5;margin-top:32px;margin-bottom:8px}
+.note,.legend{font-size:14px;line-height:1.75;color:var(--sub);max-width:52em}
+.row{gap:10px 14px;margin:14px 0}
+button{border:1px solid var(--edge);color:var(--ink);background:#fff;border-radius:var(--r);font-weight:400}
+button:hover:not(:disabled){border-color:var(--key);box-shadow:inset 0 0 0 1px var(--key)}
+#sbar button,.row button,.btns button,button.main,#tabs button,#app>button{border-radius:var(--r);padding:9px 18px;min-height:46px;font-size:16px}
+button.main,.tab.on{background:var(--key);border-color:var(--key);color:#fff;font-weight:700}button.main:hover:not(:disabled){background:var(--key2)}
+button.stop{background:#b3261e;border-color:#b3261e}
+button.on{background:var(--key);border-color:var(--key);color:#fff}
+input,select,textarea{border-color:var(--edge);border-radius:var(--r);background-color:#fff;color:var(--ink)}
+.row input:not([type=checkbox]):not([type=radio]),.row select{min-height:46px;padding:8px 12px}
+input[type=checkbox],input[type=radio]{accent-color:var(--key);width:18px;height:18px;vertical-align:-3px}
+textarea{padding:12px 14px}
+th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-color:var(--soft)}
+/* 一番見たい結果は、緑の面に白い文字 */
+#big:has(>.t),.plan,#now,#today,#stage:has(>#big),#disp{background:var(--key);border:0;border-radius:var(--r);color:#fff;padding:26px 24px;margin:20px 0}
+#big>.t,.plan>.t,#now .t,#today .t{color:#fff;font-size:16px;font-weight:400}
+#big>.v,#today .v,#now .v{font-family:var(--num);font-size:clamp(48px,9vw,112px);line-height:1.15}.plan>.v{font-size:clamp(24px,3.4vw,40px);line-height:1.4}
+.plan .chip,#stage .chip{color:var(--ink)}#stage #count{color:#fff}
+#stage>#big{font-family:var(--num);color:#fff;font-size:clamp(110px,26vw,300px)}#stage>#big.done{color:#fff;font-size:clamp(28px,6vw,56px)}
+/* 結果のまとまりは、上の線で区切る */
+#res:has(#head),#res:has(#big){border:0;border-top:2px solid var(--key);border-radius:0;padding:18px 0 0;margin-top:16px}#head{font-size:clamp(24px,3.4vw,40px);line-height:1.4}#res>#big{font-size:clamp(40px,7vw,84px);line-height:1.2}
+#verdict,#left{border-radius:var(--r);padding:18px 22px}#verdict{font-size:clamp(20px,2.6vw,28px)}#app a,main a{color:var(--key)}
+#left .v{word-break:normal;overflow-wrap:anywhere;font-size:clamp(26px,3.6vw,44px)}
+/* 番号や班の並び */
+.p,.g,.it,.d:not(td),.c:not(td):not(th),.l,.t:has(>.score):not(.top){background:var(--soft);border-color:transparent;border-radius:var(--r)}
+.t .score{font-family:var(--num)}
+.g .chip,.seat .chip{background:#fff;border-color:transparent}
+.seat{border-radius:4px}
+}
+/*/ak*/
+/*ak-own*/
+#play{background:#fff;margin-top:20px;scroll-margin-top:8px}
+#card{display:flex;align-items:center;justify-content:center;width:100%;height:min(52vh,420px);min-height:240px;padding:20px;overflow:hidden;background:#00523f;border:0;border-radius:8px;color:#fff;cursor:pointer}
+#card:hover:not(:disabled){box-shadow:none}
+#card.back{background:#fff;border:6px solid #00523f;color:#000}
+/* 入れた言葉はどんな漢字も来るので、同梱フォント(字が限られる)を使わず端末の書体でそろえる */
+#word{font-family:"BIZ UDPGothic","Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif;font-weight:700;line-height:1.35;text-align:center;max-width:100%}
+.info{display:flex;justify-content:space-between;gap:12px;color:#56615d;margin:0 0 6px}
+#play .row{justify-content:center}
+#play:fullscreen{overflow:auto;padding:2vh 24px;margin:0;display:flex;flex-direction:column;justify-content:flex-start}
+#play:fullscreen #card{flex:1;height:auto;min-height:40vh}
+#play:fullscreen .row{margin:1vh 0}
+#play:fullscreen .note{display:none}
+@media print{.row,textarea,.badge,#play{display:none}}
+</style></head><body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
+<div id="app">
+  <h1>フラッシュカードツール<span class="badge">この端末の中だけで動作・通信なし</span></h1>
+  <p class="note">単語や用語を貼り付けると、大きく映してめくれるカードになります。1行が1枚です。表と裏は、タブ(表計算から貼ったとき)、「=」、カンマのどれかで区切ります。式や文に「=」やカンマが入るときは、表計算から貼ってください。</p>
+  <textarea id="src" aria-label="カードにする言葉" placeholder="apple,りんご&#10;water,水"></textarea>
+  <div class="row">
+    <button id="start" type="button" class="main">カードを作る</button>
+    <button id="sample" type="button">例を入れる</button>
+    <button id="clear" type="button">全部消す</button>
+  </div>
+  <p id="msg" role="status"></p>
+  <div id="play" hidden>
+    <div class="info"><span id="pos"></span><span id="side"></span></div>
+    <button id="card" type="button" aria-live="polite"><span id="word"></span></button>
+    <div class="row">
+      <button id="prev" type="button">前へ</button>
+      <button id="flip" type="button" class="main">めくる</button>
+      <button id="next" type="button">次へ</button>
+      <button id="mark" type="button" aria-pressed="false">もう一度の印</button>
+    </div>
+    <div class="row">
+      <button id="shuffle" type="button">順番をまぜる</button>
+      <button id="again" type="button" disabled>印を付けた0枚だけ</button>
+      <button id="all" type="button">全部に戻す</button>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="rev"> 裏から出す</label>
+      <label>時間 <select id="sec"><option value="2">2秒</option><option value="3" selected>3秒</option><option value="5">5秒</option><option value="8">8秒</option></select></label>
+      <button id="auto" type="button">自動でめくる</button>
+      <button id="full" type="button">全画面</button>
+    </div>
+    <p class="note">キーボードでは、スペースでめくる、左右の矢印で前と次に進めます。</p>
+  </div>
+  <p class="note">入れた言葉は保存されません。ページを閉じたり読み込み直したりすると消えるので、元の一覧は手元に残してください。名前などの個人情報は入れないでください。</p>
+</div>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var MAX=200, all=[], list=[], i=0, back=false, timer=0;
+  function split(line){
+    var m=line.indexOf('\t');
+    if(m<0)m=line.search(/[=＝]/);
+    if(m<0)m=line.search(/[,，](?=\s*[^\x00-\x7f\s])/);   /* 後ろが日本語のカンマを先に選ぶ(英文の中のカンマで切らない) */
+    if(m<0)m=line.search(/[,，]/);
+    return m<0?{a:line.trim(),b:''}:{a:line.slice(0,m).trim(),b:line.slice(m+1).trim()};
+  }
+  function parse(text){return text.split(/\r?\n/).map(split).filter(function(c){return c.a||c.b}).map(function(c){if(!c.a){c.a=c.b;c.b=''}return c})}
+  function fit(){
+    var card=$('card'),w=$('word'),s=Math.min(Math.round(card.clientHeight*0.4),Math.round(card.clientWidth/6));
+    w.style.overflowWrap='normal'; w.style.fontSize=s+'px';   /* 単語の途中で折らずに、入る大きさまで小さくする */
+    function over(){return w.offsetHeight>card.clientHeight-40||w.scrollWidth>w.clientWidth+1}
+    while(s>18&&over()){s-=2;w.style.fontSize=s+'px'}
+    if(over())w.style.overflowWrap='anywhere';
+  }
+  function showingBack(c){return c.b!==''&&($('rev').checked?!back:back)}
+  function draw(){
+    var c=list[i],b=showingBack(c);
+    $('word').textContent=b?c.b:c.a; $('side').textContent=b?'裏':'表'; $('pos').textContent=(i+1)+' / '+list.length;
+    $('card').classList.toggle('back',b);
+    $('prev').disabled=i===0; $('next').disabled=i===list.length-1;
+    $('mark').classList.toggle('on',!!c.m); $('mark').setAttribute('aria-pressed',!!c.m); $('mark').textContent=c.m?'印を付けた':'もう一度の印';
+    var n=all.filter(function(x){return x.m}).length; $('again').textContent='印を付けた'+n+'枚だけ'; $('again').disabled=!n;
+    fit();
+  }
+  function stop(){clearInterval(timer);timer=0;$('auto').textContent='自動でめくる'}
+  function show(cards){stop();list=cards;i=0;back=false;draw()}
+  function flip(){back=!back;draw()}
+  function move(d){var n=i+d;if(n<0||n>=list.length)return;i=n;back=false;draw()}
+  function byHand(f){return function(){stop();f()}}
+  $('start').onclick=function(){
+    var c=parse($('src').value);
+    if(!c.length){$('msg').textContent='言葉を1行以上入れてください。';return}
+    $('msg').textContent=c.length>MAX?'カードは'+MAX+'枚までです。先頭の'+MAX+'枚を使います。':'';
+    all=c.slice(0,MAX); $('play').hidden=false; show(all.slice());
+    $('play').scrollIntoView();
+    $('card').focus({preventScroll:true});
+  };
+  $('sample').onclick=function(){
+    if($('src').value.trim()&&!confirm('今の内容を、例で上書きします。よろしいですか？'))return;
+    $('src').value=['water,水','umbrella,かさ','breakfast,朝ごはん','morning,朝','practice,練習する','difficult,難しい','tomorrow,明日','How are you?,元気ですか'].join('\n');
+  };
+  $('clear').onclick=function(){
+    if($('src').value.trim()&&!confirm('入れた内容を全部消します。よろしいですか？'))return;
+    stop();$('src').value='';$('msg').textContent='';$('play').hidden=true;all=[];list=[];
+  };
+  $('card').onclick=$('flip').onclick=byHand(flip);
+  $('prev').onclick=byHand(function(){move(-1)});
+  $('next').onclick=byHand(function(){move(1)});
+  $('mark').onclick=function(){list[i].m=!list[i].m;draw()};
+  $('again').onclick=function(){show(all.filter(function(x){return x.m}))};
+  $('all').onclick=function(){show(all.slice())};
+  $('shuffle').onclick=function(){
+    var a=list.slice();for(var k=a.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1)),t=a[k];a[k]=a[j];a[j]=t}
+    show(a);
+  };
+  $('rev').onchange=function(){back=false;draw()};
+  $('sec').onchange=stop;
+  $('auto').onclick=function(){
+    if(timer){stop();return}
+    this.textContent='止める';
+    timer=setInterval(function(){
+      var c=list[i];
+      if(!back&&c.b!==''){flip();return}
+      if(i<list.length-1){move(1);return}
+      stop();
+    },+$('sec').value*1000);
+  };
+  if(!$('play').requestFullscreen)$('full').hidden=true;
+  $('full').onclick=function(){
+    if(document.fullscreenElement){document.exitFullscreen();return}
+    $('play').requestFullscreen();
+  };
+  document.addEventListener('fullscreenchange',function(){if(list.length)fit()});
+  /* マウスや指で押した後はカードに戻す(続けてスペースで、めくれるように)。キーボード操作の位置は変えない */
+  $('play').addEventListener('click',function(e){if(e.detail&&e.target.closest('.row button'))$('card').focus({preventScroll:true})});
+  addEventListener('resize',function(){if(list.length)fit()});
+  addEventListener('keydown',function(e){
+    if($('play').hidden||/TEXTAREA|SELECT/.test(e.target.tagName)||e.target.tagName==='INPUT'&&e.target.type!=='checkbox')return;
+    if(e.key===' '){if(/BUTTON|INPUT/.test(e.target.tagName))return;e.preventDefault();stop();flip()}
+    else if(e.key==='ArrowRight'){stop();move(1)}
+    else if(e.key==='ArrowLeft'){stop();move(-1)}
+  });
+})();
+</script>
+</body></html>
