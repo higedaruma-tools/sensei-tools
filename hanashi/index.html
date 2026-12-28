@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>朝の会・帰りの会の話のたね</title>
+<!--ak-font--><link rel="preload" href="../fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/num.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22-4%20-4%2032%2032%22%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M-4-4h32v32H-4z%22/%3E%3Cpath%20fill%3D%22%2300523f%22%20d%3D%22M0%200h7v7H0zM8.5%200h7v7h-7zM17%200h7v7h-7zM0%208.5h7v7H0zM17%208.5h7v7h-7zM0%2017h7v7H0zM8.5%2017h7v7h-7zM17%2017h7v7h-7z%22/%3E%3C/svg%3E" type="image/svg+xml"><!--/ak-font--><style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;color:#000;background:#fff}
+#app{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:1.2rem;margin:0 0 6px}
+.badge{display:inline-block;font-size:.8rem}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:12px 0}
+select{font:inherit;font-size:1rem;padding:8px;border:1px solid #7d8884;border-radius:8px}
+button{font:inherit;font-size:1.05rem;padding:10px 18px;border:1px solid #00523f;background:#fff;color:#00523f;border-radius:10px;cursor:pointer}
+button.main{background:#00523f;color:#fff}
+.note{color:#56615d;font-size:.9rem;margin:6px 0}
+#talk{border-top:2px solid #00523f;padding-top:14px;margin-top:14px}
+#talk h2{font-size:clamp(22px,3vw,30px);margin:0 0 8px}
+#open{font-size:1.1rem;line-height:1.9;margin:0;max-width:36em;word-break:auto-phrase}
+#stage{margin:18px 0;padding:28px 20px;border-radius:8px;background:#00523f;color:#fff;text-align:center;display:flex;flex-direction:column;justify-content:center;min-height:180px}
+#q{font-size:clamp(24px,4vw,44px);font-weight:700;line-height:1.5;margin:0;text-wrap:balance;word-break:auto-phrase}
+#stage:fullscreen{border-radius:0}#stage:fullscreen #q{font-size:8vh}
+/*ak*/
+/* 道具の共通デザイン。直すときは tools-src/tool.css を直して python3 tools-src/apply.py
+   書体は fonts/ の BIZ UDPゴシック(400と700だけ)。太字=見出し・主なボタン・数字と結果 / 普通=説明・ラベル・ほかのボタン
+   フォントは開いたときに決まった3つだけを読む。入力した文字で通信が起きる作り(unicode-range の分割)にはしない */
+@font-face{font-family:"Akikoma UDP";font-weight:400;font-display:swap;src:url(../fonts/regular-core.woff2) format("woff2")}
+@font-face{font-family:"Akikoma UDP";font-weight:700;font-display:swap;src:url(../fonts/bold-core.woff2) format("woff2")}
+@font-face{font-family:"Akikoma Num";font-weight:700;font-display:swap;src:url(../fonts/num.woff2) format("woff2")}
+body{font-family:"Akikoma UDP","BIZ UDPGothic","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif}
+.ak-bar{display:none}
+@media screen{
+:root{--key:#00523f;--key2:#0b6a53;--tint:#dcebe6;--ink:#1c211f;--sub:#56615d;--line:#dde2e0;--edge:#8b9692;--soft:#f4f6f5;--r:6px;--num:"Akikoma Num","Akikoma UDP",monospace;--pad:max(20px,calc((100vw - 1040px)/2));color-scheme:light}
+html{-webkit-text-size-adjust:100%}
+body{background:#fff;color:var(--ink);line-height:1.7}
+:focus-visible{outline:3px solid var(--key);outline-offset:2px}
+.ak-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;padding:0 var(--pad);border-bottom:1px solid var(--line)}
+.ak-bar a{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);text-decoration:none;font-weight:400;font-size:14px}.ak-bar a:first-child{font-weight:700;font-size:18px}.ak-bar a:hover{color:var(--key);text-decoration:underline;text-underline-offset:5px}.ak-bar a:first-child:hover{text-decoration:none}.ak-bar svg{width:20px;height:20px;fill:var(--key)}
+:fullscreen .ak-bar{display:none}
+#app{max-width:none;padding:clamp(20px,3vw,36px) var(--pad) 72px}
+h1,body>header h1{font-size:clamp(24px,3vw,32px);font-weight:700;line-height:1.45;margin:0 0 6px}
+h1 .badge{display:block;margin:2px 0 0}
+.badge{background:none;border:0;padding:0;border-radius:0;color:var(--key);font-size:14px;font-weight:400;line-height:1.7}
+h2{font-size:20px;font-weight:700;line-height:1.5;margin-top:32px;margin-bottom:8px}
+.note,.legend{font-size:14px;line-height:1.75;color:var(--sub);max-width:52em}
+.row{gap:10px 14px;margin:14px 0}
+button{border:1px solid var(--edge);color:var(--ink);background:#fff;border-radius:var(--r);font-weight:400}
+button:hover:not(:disabled){border-color:var(--key);box-shadow:inset 0 0 0 1px var(--key)}
+#sbar button,.row button,.btns button,button.main,#tabs button,#app>button{border-radius:var(--r);padding:9px 18px;min-height:46px;font-size:16px}
+button.main,.tab.on{background:var(--key);border-color:var(--key);color:#fff;font-weight:700}button.main:hover:not(:disabled){background:var(--key2)}
+button.stop{background:#b3261e;border-color:#b3261e}
+button.on{background:var(--key);border-color:var(--key);color:#fff}
+input,select,textarea{border-color:var(--edge);border-radius:var(--r);background-color:#fff;color:var(--ink)}
+.row input:not([type=checkbox]):not([type=radio]),.row select{min-height:46px;padding:8px 12px}
+input[type=checkbox],input[type=radio]{accent-color:var(--key);width:18px;height:18px;vertical-align:-3px}
+textarea{padding:12px 14px}
+th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-color:var(--soft)}
+/* 一番見たい結果は、緑の面に白い文字 */
+#big:has(>.t),.plan,#now,#today,#stage:has(>#big),#disp{background:var(--key);border:0;border-radius:var(--r);color:#fff;padding:26px 24px;margin:20px 0}
+#big>.t,.plan>.t,#now .t,#today .t{color:#fff;font-size:16px;font-weight:400}
+#big>.v,#today .v,#now .v{font-family:var(--num);font-size:clamp(48px,9vw,112px);line-height:1.15}.plan>.v{font-size:clamp(24px,3.4vw,40px);line-height:1.4}
+.plan .chip,#stage .chip{color:var(--ink)}#stage #count{color:#fff}
+#stage>#big{font-family:var(--num);color:#fff;font-size:clamp(110px,26vw,300px)}#stage>#big.done{color:#fff;font-size:clamp(28px,6vw,56px)}
+/* 結果のまとまりは、上の線で区切る */
+#res:has(#head),#res:has(#big){border:0;border-top:2px solid var(--key);border-radius:0;padding:18px 0 0;margin-top:16px}#head{font-size:clamp(24px,3.4vw,40px);line-height:1.4}#res>#big{font-size:clamp(40px,7vw,84px);line-height:1.2}
+#verdict,#left{border-radius:var(--r);padding:18px 22px}#verdict{font-size:clamp(20px,2.6vw,28px)}#app a,main a{color:var(--key)}
+#left .v{word-break:normal;overflow-wrap:anywhere;font-size:clamp(26px,3.6vw,44px)}
+/* 番号や班の並び */
+.p,.g,.it,.d:not(td),.c:not(td):not(th),.l,.t:has(>.score):not(.top){background:var(--soft);border-color:transparent;border-radius:var(--r)}
+.t .score{font-family:var(--num)}
+.g .chip,.seat .chip{background:#fff;border-color:transparent}
+.seat{border-radius:4px}
+}
+/*/ak*/
+</style></head><body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
+<div id="app">
+  <h1>朝の会・帰りの会の話のたね<span class="badge">この端末の中だけで動作・通信なし</span></h1>
+  <p class="note">話の出だしと、生徒に投げかける問いを1つずつ出します。言葉は自分の学級に合わせて言いかえてください。</p>
+  <div class="row">
+    <label>場面 <select id="cat" autocomplete="off"></select></label>
+    <button id="next" type="button" class="main">次の話</button>
+    <button id="full" type="button">問いを全画面で映す</button>
+  </div>
+  <p id="rest" class="note" role="status"></p>
+  <div id="talk"><h2 id="title"></h2><p id="open"></p></div>
+  <div id="stage"><p id="q"></p></div>
+</div>
+<script>
+"use strict";
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var DATA={
+  '学期のはじめ':[
+    ['最初の一週間','新しい生活は、最初の一週間でやり方が決まることがよくあります。大きな目標より、毎日できる小さなことを1つ決めてみましょう。','明日から毎日できることは何ですか。'],
+    ['名前を呼ぶ','あいさつに名前を足すだけで、相手に向けた言葉になります。まだ話したことがない人にも、まずはあいさつから始められます。','今日、あいさつしてみたい人はいますか。'],
+    ['去年の自分','新しい学期は、やり直しやすい時期です。前にうまくいかなかったことも、やり方を少し変えれば違う結果になります。','やり方を変えてみたいことは何ですか。'],
+    ['聞いていい','分からないことを聞くのは、早いほど楽です。時間がたつほど聞きにくくなります。','今、聞いておきたいことはありますか。'],
+    ['席のまわり','学級で過ごす時間は長いです。まわりの人が気持ちよく過ごせる工夫は、自分も助けてくれます。','となりの人が助かることは、何だと思いますか。']],
+  '友だち・学級':[
+    ['聞き方','話を聞くとき、顔を向ける、うなずく、最後まで聞く。この3つで、話す人の安心は大きく変わります。','この3つのうち、自分がいちばん苦手なのはどれですか。'],
+    ['ありがとう','やってもらったことは、時間がたつと当たり前に見えてきます。気づいた人が言葉にすると、学級の空気が変わります。','今週、ありがとうを言いそびれたことはありますか。'],
+    ['ちがう意見','意見がちがうのは、仲が悪いこととは別です。ちがいが出るから、よりよい考えが見つかります。','意見がちがったとき、最初に何と言いますか。'],
+    ['伝わり方','短い文字だけの言葉は、送った人の思いと違って受け取られることがあります。大事な話ほど、顔を見て話すと安全です。','送る前に読み返したほうがよいのは、どんなときですか。'],
+    ['ひとりの人','グループで決めるとき、黙っている人にも考えがあります。一言聞くだけで、話し合いが広がります。','話し合いで、まだ話していない人にどう声をかけますか。'],
+    ['手を貸す','困っている人を見ても、声をかけるのは少し勇気がいります。「手伝おうか」の一言なら、断ることもできます。','最近、声をかけてもらって助かったことは何ですか。']],
+  '学習・時間':[
+    ['始めるまで','勉強でいちばん大変なのは、始めるまでということがあります。「1問だけ」と決めると、始めやすくなります。','今日、最初の5分で何をしますか。'],
+    ['まちがい','まちがいは、次に覚えることを教えてくれます。丸をつけて終わりにせず、1問だけ理由を考えてみましょう。','最近のまちがいから分かったことは何ですか。'],
+    ['忘れもの','忘れものは、気合いより置き場所と順番で減らせます。かばんに入れる時間を決めるのも方法です。','明日の準備は、いつ、どこでしますか。'],
+    ['説明してみる','分かったつもりでも、人に説明すると止まることがあります。止まった所が、もう一度見る所です。','今日の授業で、人に説明できることは何ですか。'],
+    ['休み方','集中は長く続きません。休むときは、何分休むかを先に決めると戻りやすくなります。','自分に合う休み方は何ですか。']],
+  '行事・挑戦':[
+    ['準備の人','行事は、当日に目立つ人だけでできているわけではありません。準備や片づけをする人がいて成り立ちます。','今度の行事で、自分が支えられる仕事は何ですか。'],
+    ['うまくいかない練習','練習がうまくいかない日は、直す所が見えた日でもあります。責めるより、次に試すことを出し合いましょう。','次の練習で1つ試すなら、何にしますか。'],
+    ['手を挙げる','やったことのない役を引き受けると、失敗するかもしれません。それでも、やった人にしか分からないことが残ります。','少し迷っているけれど、やってみたいことは何ですか。'],
+    ['終わったあと','行事が終わった直後は、感じたことをいちばんよく覚えています。短くても書いておくと、次に使えます。','次の自分に伝えたいことは何ですか。']],
+  '健康・生活':[
+    ['寝る前','寝る時間は、次の日の調子に関わります。寝る前にやめることを1つ決めるのも方法です。','寝る前の30分は、何をしていますか。'],
+    ['調子が悪い日','いつも元気でいる必要はありません。調子が悪いと言えることも、大事な力です。','つらいとき、だれになら話せそうですか。'],
+    ['身のまわり','机の中やロッカーが整っていると、探す時間が減ります。全部でなくても、1か所で十分です。','今日、1か所だけ片づけるなら、どこですか。'],
+    ['帰り道','帰り道は、気がゆるみやすい時間です。話に夢中になると、まわりが見えにくくなります。','通学路で、気をつける場所はどこですか。']],
+  '学年末・進路':[
+    ['できるようになったこと','1年の間に、できるようになったことがあるはずです。小さいことほど、忘れてしまいます。','4月の自分にはできなかったことは何ですか。'],
+    ['迷う時間','進路に迷うのは、真剣に考えているからです。1人で抱えず、調べることと聞くことを分けてみましょう。','今、調べれば分かることは何ですか。'],
+    ['残りの日','この学級で過ごす日は、数えられるほどになってきます。特別なことより、いつも通りを丁寧にするのもよい過ごし方です。','残りの日で、やっておきたいことは何ですか。'],
+    ['次の人へ','自分たちが使った教室や道具は、次の人が使います。来たときより少しよくして渡せたら十分です。','次に使う人のために、何ができますか。'],
+    ['自分の言葉','面接や作文では、立派な言葉より、自分に起きたことのほうが伝わります。','自分が変わったと思う出来事は何ですか。']]
+  };
+  var names=Object.keys(DATA),deck=[],size=0;
+  [['all','全部']].concat(names.map(function(n){return [n,n]})).forEach(function(o){$('cat').append(new Option(o[1],o[0]))});
+  function fill(){
+    var c=$('cat').value;deck=[];
+    (c==='all'?names:[c]).forEach(function(n){deck=deck.concat(DATA[n])});
+    size=deck.length;
+    for(var i=deck.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=deck[i];deck[i]=deck[j];deck[j]=t}
+  }
+  function next(){
+    if(!deck.length)fill();
+    var x=deck.pop();
+    $('title').textContent=x[0];$('open').textContent=x[1];$('q').textContent=x[2];
+    $('rest').textContent=deck.length?'残り'+deck.length+'個(全'+size+'個)':'これで一巡です。';
+  }
+  $('cat').onchange=function(){fill();next()};
+  $('next').onclick=next;
+  $('full').onclick=function(){if($('stage').requestFullscreen)$('stage').requestFullscreen()};
+  fill();next();
+})();
+</script>
+</body></html>

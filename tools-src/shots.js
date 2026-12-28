@@ -4,6 +4,9 @@ const c=(...s)=>async p=>{for(const x of s)await p.click(x)};
 const sample=c('#sample');
 // id:[フォルダ, 操作, 切り出しの始まり, 終わり, 高さの上限]
 const T={
+countdown:['countdown',async p=>{await p.clock.setFixedTime(new Date('2027-01-12T08:30:00+09:00'));await p.reload();await p.fill('#off','2/11\n2/23')},'h1','#stage',1100],
+hanashi:['hanashi',async p=>{},'h1','#stage',1100],
+shiori:['shiori',async p=>{await p.click('#sample')},'#preview','.page >> nth=1',1100],
 kurasugae:['kurasugae',async p=>{await p.click('#sample');await p.click('#make');await p.waitForSelector('#res:not([hidden])')},'#res','#classes',1100],
 taisen:['taisen',async p=>{await p.click('#sample');await p.selectOption('#kind','cup');await p.click('#make')},'h1','#res',1100],mensetsu:['mensetsu',async p=>{await p.clock.install();await p.reload();await p.click('#next');await p.clock.runFor(23000)},'h1','.row:has(#next)'],
 pdfmatome:['pdf-matome',c('#sample','#go'),'h1','#out'],qr:['qr',c('#sample'),'h1','#view'],
