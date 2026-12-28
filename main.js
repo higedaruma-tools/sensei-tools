@@ -77,7 +77,7 @@ const list=()=>{
  if(q){L=find(q);$('lh').textContent=`「${q}」の道具`;
   let part=false;if(!L.length&&!S.mo){L=find(q,true);part=L.length>0}
   msg=L.length&&!S.mo?`${part?'<p class="say">全部の言葉に合う道具はありません。一部の言葉に合う道具を出しています。</p>':''}<div class="row" style="margin-bottom:16px"><button class="go ln" data-reset>さがすのをやめて全部見る</button><button class="go ln" data-tell="view">この結果をほかの先生に教える</button></div>`:'';
- }else if(S.alt){L=ITEMS.filter(x=>x.alt&&(!S.only||x.k==='open'||x.k==='in'));$('lh').textContent='ほかの形がある道具';msg='<div class="row" style="margin-bottom:16px"><button class="go ln" data-reset>全部の道具を見る</button></div>'}
+ }else if(S.alt){L=ITEMS.filter(x=>x.alt&&(!S.only||x.k==='open'||x.k==='in'));$('lh').textContent='ほかの形がある道具';msg='<div class="row" style="margin-bottom:16px"><button class="go ln" data-reset>全部の道具を見る</button><button class="go ln" data-tell="view">この一覧をほかの先生に教える</button></div>'}
  else{$('lh').textContent='道具をさがす';
   const all=base(S.tab),tb=TAB(S.tab),scenes=tb.scenes||[];
   $('tabs').innerHTML=CFG.tabs.map(({id:k,n})=>`<button role="tab" id="tab-${k}" aria-selected="${k===S.tab}" data-tab="${k}">${n}<small>${base(k).length}</small></button>`).join('');
@@ -87,7 +87,7 @@ const list=()=>{
   $('fac').innerHTML=(!tb.grade?'':`<b>学年</b><div class="chips">${['',1,2,3].map(g=>`<button class="chip" data-g="${g}" aria-pressed="${S.g==g}">${g?'中'+g:'すべて'}<small>${cg(g)}</small></button>`).join('')}</div>`)+(sj.length?`<b>教科</b><div class="chips"><button class="chip" data-s="" aria-pressed="${!S.s}">すべて<small>${cj('')}</small></button>${sj.map(n=>`<button class="chip" data-s="${n}" aria-pressed="${S.s===n}">${n}<small>${cj(n)}</small></button>`).join('')}</div>`:'')+(scenes.length?`<b>場面</b><div class="chips"><button class="chip" data-c="" aria-pressed="${!S.c}">すべて<small>${cs('')}</small></button>${scenes.map(n=>`<button class="chip" data-c="${n}" aria-pressed="${S.c===n}">${n}<small>${cs(n)}</small></button>`).join('')}</div>`:'');
   L=all.filter(x=>hasS(x)&&hasC(x)&&hasG(x));
   if(S.s&&S.s!=='全教科'){const own=L.filter(x=>x.s.includes(S.s));L=[...own,...L.filter(x=>!x.s.includes(S.s))];
-   if(!own.length&&L.length)msg=`<p class="say">${S.s}だけの道具はまだありません。どの教科でも使える道具を出しています。</p>`}
+   if(!own.length&&L.length)msg=`<p class="say">${esc(S.s)}だけの道具はまだありません。どの教科でも使える道具を出しています。</p>`}
   if(tb.say)msg+=tb.say;
   msg+='<div class="row" style="margin-bottom:16px"><button class="go ln" data-tell="view">この絞り込みをほかの先生に教える</button></div>';
  }
@@ -111,7 +111,9 @@ const HERE=()=>location.href.split('#')[0].split('?')[0];
 const shareBox=(title,url)=>{const u=encodeURIComponent(url),t=encodeURIComponent(title);return`<div class="share" data-url="${esc(url)}"><div class="row"><button class="go ln" data-link>リンクをコピー</button><a class="go ln" href="https://social-plugins.line.me/lineit/share?url=${u}" target="_blank" rel="noopener">LINEで送る</a><a class="go ln" href="https://twitter.com/intent/tweet?text=${t}&url=${u}" target="_blank" rel="noopener">Xで送る</a><button class="go ln" data-qr aria-expanded="false">QRコードを表示</button></div><div class="qr" hidden></div><p class="m url">${esc(url)}</p></div>`};
 const viewURL=()=>{const p=new URLSearchParams();if(S.mo)p.set('m',S.mo);else if(S.q.trim())p.set('q',S.q.trim());else{if(S.alt)p.set('alt',1);p.set('t',S.tab);for(const k of ['c','s','g'])if(S[k])p.set(k,S[k])}if(S.only)p.set('only',1);return HERE()+'#v?'+p};
 const openView=h=>{if($('dlg').open)$('dlg').close();const p=new URLSearchParams(h.slice(2)),m=+p.get('m');reset();
- if(YEAR.some(a=>a[0]===m))month(m);else{if(TAB(p.get('t')))S.tab=p.get('t');for(const k of ['q','c','s','g'])S[k]=p.get(k)||'';S.alt=!!p.get('alt')}
+ if(YEAR.some(a=>a[0]===m))month(m);else{/* URLは誰でも作れるので、知っている値だけを受け取る(そのまま画面に出さない) */
+  if(TAB(p.get('t')))S.tab=p.get('t');const ok=(k,f)=>{const v=p.get(k)||'';return v&&f(v)?v:''};
+  S.q=p.get('q')||'';S.c=ok('c',v=>ITEMS.some(x=>x.c.includes(v)));S.s=ok('s',v=>SUBJ.some(a=>a[0]===v));S.g=ok('g',v=>['1','2','3'].includes(v));S.alt=!!p.get('alt')}
  S.only=!!p.get('only');list();hash('#sagasu');go('sagasu')};
 const tell=what=>{const site=what==='site';$('dt').textContent=site?'あきこまをほかの先生に教える':'この一覧をほかの先生に教える';
  $('db').innerHTML=`<div class="dbody">${site?'':`<p>開くと、${esc($('lh').textContent)}(${esc($('lc').textContent)})が同じ条件で表示されます。</p>`}${shareBox(site?'あきこま｜中学校の先生の、授業と校務の道具箱':'あきこま：'+$('lh').textContent,site?HERE():viewURL())}</div>`;
