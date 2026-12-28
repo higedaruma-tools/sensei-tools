@@ -23,6 +23,5 @@ for f in sorted(glob.glob('*/index.html')):
     s = re.sub(r'<div class="ak-bar">.*?</div>', '', s, flags=re.S)
     s = re.sub(r'(</head>\s*<body>)', lambda b: b.group(1) + BAR, s, count=1)
     s = re.sub(r'<!--ak-font-->.*?<!--/ak-font-->', '', s, flags=re.S)
-    if "default-src 'none'" not in s:   # 個人情報の置き換えは CSP でフォントも止まる
-        s = s.replace('<style>', FONT + '<style>', 1)
+    s = s.replace('<style>', FONT + '<style>', 1)   # 個人情報の置き換えは CSP に font-src 'self' を入れてある
     open(f, 'w', encoding='utf-8', newline='').write(s)
