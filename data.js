@@ -64,6 +64,7 @@ const ITEMS=[
 {id:'gijiroku',n:'議事録の型',m:'決定・担当・期限',d:'議題ごとに、決まったこと、理由、担当、期限を残します。期限を過ぎた項目は赤くなります。',y:'ぎじろく かいぎ 会議 学年会 がくねんかい 教科会',c:['校務'],s:['全教科'],k:'dl',i:'doc',u:T('議事録の型.xlsx'),v:V(30,'e_IgKq4KZvs','会議の議事録'),add:'2026-12-26'},
 {id:'checklist',n:'1日のチェックリスト',m:'あと何個かが出る',d:'済んだら○。できた数と残りの数が出ます。翌日は○を消すだけです。',y:'ちぇっく りすと やること todo',c:['校務'],s:['全教科'],k:'dl',i:'check',u:T('1日のチェックリスト.xlsx'),v:V(24,'btr9kXAwhlE','1日のチェックリスト'),add:'2026-12-24',sh:'やることを1つずつ消せる'},
 {id:'tejun',n:'手順チェックリスト',m:'引き継ぎに',d:'仕事の手順、注意点、置き場所を書き、終わったら○をつけます。次の担当者に渡す形にも使えます。',y:'てじゅん ひきつぎ 引き継ぎ 年度末 ねんどまつ 校務分掌 ぶんしょう',c:['校務'],s:['全教科'],k:'dl',i:'check',u:T('手順チェックリスト.xlsx'),v:V(12,'7ExmM2YGtrw','引き継ぎチェックリスト'),add:'2026-12-24',sh:'手順を区切って示せる'},
+{id:'hikitsugi',n:'校務の引き継ぎ書',m:'年度末に',d:'分掌の1年分の仕事を、4月から3月まで月ごとに書いて次の担当者に渡します。困ったことや、終わっていないことの欄もあります。',y:'こうむ ひきつぎしょ 引き継ぎ書 引継 分掌 ぶんしょう 年度末 ねんどまつ 異動 いどう',c:['校務'],s:['全教科'],k:'dl',i:'doc',u:T('校務の引き継ぎ書.xlsx'),add:'2026-12-28'},
 {id:'weekly',n:'週次レビュー',m:'金曜の15分',d:'振り返る、見通す、決めておくの3つを15分で。月曜の最初にやることを残します。',y:'しゅうじ ふりかえり 振り返り 週案 しゅうあん',c:['校務'],s:['全教科'],k:'dl',i:'cal',u:T('週次レビュー.xlsx'),v:V(34,'D6cLiP6MO5g','週次レビュー'),add:'2026-12-24'},
 {id:'zendaoshi',n:'学期末の仕事の前倒し',m:'着手する日を決める',d:'仕事、締切、かかる時間を書き出すと、締切が近い仕事と残りの時間の合計が分かります。',y:'がっきまつ しめきり 締切 成績処理 せいせきしょり',c:['校務','成績・評価'],s:['全教科'],k:'dl',i:'cal',u:T('学期末の仕事の前倒し.xlsx'),v:V(37,'t_zRo_OBB4U','学期末の前倒し'),add:'2026-12-26'},
 {id:'tanomare',n:'頼まれごとの優先順位',m:'4つに分ける',d:'重要と急ぎに○をつけると、すぐやる、日程に置く、短く済ます・頼む、見直すに分かれます。',y:'たのまれごと ゆうせん 優先順位 仕事',c:['校務'],s:['全教科'],k:'dl',i:'list',u:T('頼まれごとの優先順位.xlsx'),v:V(38,'52F2_7U1bQY','頼まれごと'),add:'2026-12-26'},
@@ -95,7 +96,7 @@ subTab:'jugyo',sceneTab:c=>JU.includes(c)&&c!=='成績・評価'?'jugyo':'koumu'
 board:(mo,on)=>YEAR.map(([n,t])=>`<button class="mon" data-mo="${n}" aria-pressed="${n===on}"><b>${n}月</b>${t}${n===mo?'<small>今月</small>':''}</button>`).join(''),
 koma:{jugyo:['timer','shimei','hanwake','tokuten'],gakkyu:['sekigae','teishutsu','tsushin'],tesuto:['shutsudai','seiseki','shoken'],koumu:['mendanwari','zansu','okikae','weekly']},
 today:[['授業に',['pair','timer','shimei','happyo','furikaeri','yakuwari','cards']],['学級に',['hanwake','toban','sekigae','teishutsu','zaseki','tsushin']],['校務に',['zendaoshi','shoken','weekly','renraku','okikae','tanomare','gijiroku','akiko']]],
-shelf:mo=>[[...(mo===12||mo===1?['冬休みと3学期のはじめに',['zendaoshi','sekigae','weekly','mensetsu']]:mo<=3?['学年末の時期に',['seiseki','shoken','tejun','shutsudai']]:mo<=5?['新しい学級が始まる時期に',['meibo','toban','tsushin','tangen']]:mo<=8?['夏休みと面談の時期に',['mendan','sashi','tangen','zendaoshi']]:['行事と中間テストの時期に',['gyoji','booklet','shutsudai','hanwake']]),1],['50分の授業の中で',['timer','shimei','pair','happyo']],['定期テストを作る、採点する',['shutsudai','bank','saiten','shotest']],['成績と所見の時期に',['seiseki','rubric','shoken','teishutsuhyo']],['席・班・当番を決めるとき',['sekigae','hanwake','yakuwari','toban']],['三者面談と連絡に',['mendan','sashi','renraku','tsushin']],['仕事をためないために',['tanomare','weekly','checklist','akiko']]],
+shelf:mo=>[[...(mo===12||mo===1?['冬休みと3学期のはじめに',['zendaoshi','sekigae','weekly','mensetsu']]:mo<=3?['学年末の時期に',['seiseki','shoken','hikitsugi','tejun']]:mo<=5?['新しい学級が始まる時期に',['meibo','toban','tsushin','tangen']]:mo<=8?['夏休みと面談の時期に',['mendan','sashi','tangen','zendaoshi']]:['行事と中間テストの時期に',['gyoji','booklet','shutsudai','hanwake']]),1],['50分の授業の中で',['timer','shimei','pair','happyo']],['定期テストを作る、採点する',['shutsudai','bank','saiten','shotest']],['成績と所見の時期に',['seiseki','rubric','shoken','teishutsuhyo']],['席・班・当番を決めるとき',['sekigae','hanwake','yakuwari','toban']],['三者面談と連絡に',['mendan','sashi','renraku','tsushin']],['仕事をためないために',['tanomare','weekly','checklist','akiko']]],
 words:['新しい道具','定期テスト','三者面談','席替え','提出物','所見','修学旅行','生成AI','英語','会議']};
 
 /* 画像と使い方。img:画面 alt:画像の説明 in:入れるもの out:できること steps:使い方 */
@@ -145,7 +146,7 @@ Object.assign(GUIDE,{ "cards": { "in": "使いたいカードの画像", "out": 
 ], "img": "img/gijiroku.png", "w": 2061, "h": 495, "alt": "議事録の型の画面の例"
 }, "checklist": { "in": "毎日のやること", "out": "できた数と、あと何個かが自動で出ます", "steps": [ "B列に、毎日のやることを書きます。", "済んだらC列に○を入れます。", "翌日は○を消して、くり返し使います。"
 ], "img": "img/checklist.png", "w": 1203, "h": 813, "alt": "1日のチェックリストの画面の例"
-}, "tejun": { "in": "手順(いつ・やること・注意点・どこにあるか)", "out": "進み具合が%で出て、引き継ぎにも使えます", "steps": [ "仕事の名前と手順を書きます。", "終わった手順に○を入れます。", "次の年の担当者に渡すときは、○を消して渡します。"
+}, "hikitsugi": { "img": "img/hikitsugi.png", "w": 1589, "h": 1111, "alt": "図書の係の例で、4月からの仕事、始める時期、相手、ファイルの置き場所、注意点を書いた引き継ぎ書", "in": "分掌の仕事(月、やること、相手、置き場所、注意点)", "out": "1年の流れがわかる引き継ぎ書。A4横で印刷できます", "steps": ["保存したファイルを開き、「記入例」のシートで書き方を見ます。","「引き継ぎ書」のシートに、4月から3月まで仕事を書きます。","下の欄に、困ったことと、終わっていないことを書きます。","生徒の氏名やパスワードは書かず、共有フォルダに置いて次の担当者に伝えます。"] }, "tejun": { "in": "手順(いつ・やること・注意点・どこにあるか)", "out": "進み具合が%で出て、引き継ぎにも使えます", "steps": [ "仕事の名前と手順を書きます。", "終わった手順に○を入れます。", "次の年の担当者に渡すときは、○を消して渡します。"
 ], "img": "img/tejun.png", "w": 2139, "h": 886, "alt": "手順チェックリストの画面の例"
 }, "weekly": { "in": "できたこと、積み残し、来週の山場", "out": "週ごとの積み残しの合計と平均が分かります", "steps": [ "金曜に15分だけ時間を取ります。", "「15分の使い方」の順に、1行で書きます。", "月曜の最初にやることを3つ決めて終わります。"
 ], "img": "img/weekly.png", "w": 2295, "h": 350, "alt": "週次レビューの画面の例"
