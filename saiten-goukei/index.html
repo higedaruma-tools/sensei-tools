@@ -240,9 +240,13 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
   });
   $("clear").addEventListener("click",function(){if(hasData()&&!confirm("入っている点数を全部消します。よろしいですか？"))return;vals=[];buildGrid()});
   $("pasteBtn").addEventListener("click",function(){
-    var k=nq(),lines=$("pasteBox").value.split(/\r?\n/).filter(function(l){return l.trim()!==""});
+    var k=nq(),lines=$("pasteBox").value.split(/\r?\n/);
+    function blank(l){return l.trim()===""}
+    while(lines.length&&blank(lines[lines.length-1]))lines.pop();
     if(!lines.length)return;
-    var withNo=lines.every(function(l){return l.split(/\t|,/).length===k+1});
+    var withNo=lines.every(function(l){return blank(l)||l.split(/\t|,/).length===k+1});
+    /* 番号なしは行の位置が番号になるので、空の行(欠席)も残す */
+    if(withNo)lines=lines.filter(function(l){return !blank(l)});
     var newVals=[],maxNo=0,err="";
     lines.forEach(function(l,idx){
       if(err)return;
