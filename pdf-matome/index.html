@@ -104,7 +104,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     <div id="out"></div>
   </div>
   <p class="note">「使うページ」は、空なら全部です。「1-3,5」のように入れると、その順に並びます。写真はA4の1ページになります。</p>
-  <p class="note">しおり(目次)や記入欄は、引き継がれないことがあります。パスワードがかかったPDFは使えません。できたPDFは、開いてページを確かめてから配ってください。</p>
+  <p class="note">しおり(目次)や記入欄は、引き継がれないことがあります。パスワードがかかったPDFは使えません。できたPDFは、開いてページを確かめてから配ってください。個人情報を含むファイルから取り出したときは、ほかの人の情報が残っていないかも確かめてください。</p>
 </div>
 <script>
 "use strict";
@@ -162,14 +162,75 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     }
     return out;
   }
+  /* 元のファイルごとにまとめて写す(1ページずつ写すと、書体や画像がページ数だけ重複する)。
+     同じページを2回使うときは、2回目を別に写す */
   async function build(list){
-    var doc=await PDFLib.PDFDocument.create(),cache=new Map();
-    for(var x of list){
-      var page=(await doc.copyPages(x.it.doc,[x.p]))[0];
-      if(x.it.turn)page.setRotation(PDFLib.degrees((page.getRotation().angle+x.it.turn)%360));
-      doc.addPage(page);
+    var doc=await PDFLib.PDFDocument.create(),groups=new Map(),out=[];
+    list.forEach(function(x,i){
+      var g=groups.get(x.it)||[];groups.set(x.it,g);
+      var k=0;while(g[k]&&g[k].some(function(y){return y.p===x.p}))k++;
+      (g[k]=g[k]||[]).push({p:x.p,i:i});
+    });
+    for(var entry of groups)for(var batch of entry[1]){
+      var copied=await doc.copyPages(entry[0].doc,batch.map(function(y){return y.p}));
+      batch.forEach(function(y,j){out[y.i]={page:copied[j],turn:entry[0].turn}});
     }
+    out.forEach(function(o){
+      if(o.turn)o.page.setRotation(PDFLib.degrees((o.page.getRotation().angle+o.turn)%360));
+      doc.addPage(o.page);
+    });
+    doc.getPages().forEach(function(p){tidy(doc,p.node)});
+    prune(doc);
     return doc.save();
+  }
+  var N=function(s){return PDFLib.PDFName.of(s)};
+  /* 別のページや別の人の記入欄につながる道を切る。Webへのリンクと、記入欄の見た目は残す */
+  function tidy(doc,page){
+    var L=PDFLib,c=doc.context;
+    ['B','AA'].forEach(function(k){page.delete(N(k))});
+    var annots=page.lookup(N('Annots'));
+    if(annots instanceof L.PDFArray)for(var i=annots.size()-1;i>=0;i--){
+      var a=c.lookup(annots.get(i));
+      if(!(a instanceof L.PDFDict))continue;
+      ['P','Parent','IRT','Popup','Dest','AA','PA'].forEach(function(k){a.delete(N(k))});
+      var act=a.lookup(N('A')),web=act instanceof L.PDFDict&&act.lookup(N('S'))===N('URI');
+      if(web)act.delete(N('Next'));else a.delete(N('A'));
+      if(!web&&a.lookup(N('Subtype'))===N('Link'))annots.remove(i);
+    }
+    ownImages(doc,page);
+  }
+  /* 画像の一覧を全ページで共有するPDFがあるので、このページで使う画像だけを残す。読み取れないときは変えない */
+  function ownImages(doc,page){
+    var L=PDFLib,c=doc.context;
+    try{
+      var res=page.lookup(N('Resources')),xo=res&&res.lookup(N('XObject'));
+      if(!(xo instanceof L.PDFDict))return;
+      var con=page.lookup(N('Contents')),parts=con instanceof L.PDFArray?con.asArray().map(function(r){return c.lookup(r)}):con?[con]:[];
+      var text=parts.map(function(st){return new TextDecoder('latin1').decode(L.decodePDFRawStream(st).decode())}).join('\n');
+      var used=new Set((text.match(/\/[^\s\/<>\[\]()]+(?=\s+Do\b)/g)||[]).map(function(m){return N(m.slice(1))}));
+      for(var u of used){var form=c.lookup(xo.get(u));if(form&&form.dict&&form.dict.lookup(N('Subtype'))===N('Form')&&!form.dict.get(N('Resources')))return}
+      var keep=c.obj({});xo.keys().forEach(function(k){if(used.has(k))keep.set(k,xo.get(k))});
+      var copy=c.obj({});res.keys().forEach(function(k){copy.set(k,res.get(k))});copy.set(N('XObject'),keep);
+      page.set(N('Resources'),copy);
+    }catch(e){}
+  }
+  /* 選んだページからたどれないものは、ファイルに書き出さない */
+  function prune(doc){
+    var L=PDFLib,c=doc.context,keep=new Set(doc.getPages().map(function(p){return p.ref})),seen=new Set();
+    function walk(o){
+      if(o instanceof L.PDFRef){
+        var t=c.lookup(o);
+        if(t instanceof L.PDFPageLeaf&&!keep.has(o))return false;
+        if(!seen.has(o)){seen.add(o);walk(t)}
+        return true;
+      }
+      if(o instanceof L.PDFDict)o.entries().forEach(function(e){if(!walk(e[1]))o.delete(e[0])});
+      else if(o instanceof L.PDFArray){for(var i=0;i<o.size();i++)if(!walk(o.get(i)))o.set(i,L.PDFNull)}
+      else if(o&&o.dict)walk(o.dict);
+      return true;
+    }
+    walk(c.trailerInfo.Root);walk(c.trailerInfo.Info);
+    c.enumerateIndirectObjects().forEach(function(e){if(!seen.has(e[0]))c.delete(e[0])});
   }
   function link(bytes,file,text){
     var u=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));urls.push(u);
@@ -216,6 +277,8 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     add(files);
   };
   $('make').addEventListener('input',reset);
+  /* 数の欄に触れたら「分ける」を選ぶ */
+  $('every').onfocus=$('every').oninput=function(){document.querySelector('input[name=how][value=split]').checked=true};
   $('go').onclick=make;
 })();
 </script>

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """道具のページ全部に、共通の色・共通CSS・上の帯を入れる(何度実行しても同じ結果になる)。
 CSS を外部ファイルにしないのは CSP を守るため。フォントだけは fonts/ を、開いたときに先に全部読む(入力とは無関係)。"""
-import glob, os, re
+import glob, os, re, urllib.parse
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 CSS = open('tools-src/tool.css', encoding='utf-8').read().strip()
 # 飾りの青・生成りだけを置き換える。警告の赤、注意の黄、maeseki の青など意味のある色は残す
@@ -24,4 +24,7 @@ for f in sorted(glob.glob('*/index.html')):
     s = re.sub(r'(</head>\s*<body>)', lambda b: b.group(1) + BAR, s, count=1)
     s = re.sub(r'<!--ak-font-->.*?<!--/ak-font-->', '', s, flags=re.S)
     s = s.replace('<style>', FONT + '<style>', 1)   # 個人情報の置き換えは CSP に font-src 'self' を入れてある
+    if "default-src 'none'" in s:   # 同じサイトの画像も読まない CSP のページは、アイコンをページに埋め込む
+        uri = 'data:image/svg+xml,' + urllib.parse.quote(open('favicon.svg', encoding='utf-8').read().strip())
+        s = s.replace('href="../favicon.svg"', f'href="{uri}"').replace('<link rel="apple-touch-icon" href="../apple-touch-icon.png">', '')
     open(f, 'w', encoding='utf-8', newline='').write(s)
