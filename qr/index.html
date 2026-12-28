@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>QRコード作成</title>
+<!--ak-font--><link rel="preload" href="../fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/num.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><!--/ak-font--><style>
+*{box-sizing:border-box}
+body{margin:0;color:#000;background:#fff;line-height:1.7}
+#app{padding:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:10px 0}
+button,select,input,textarea{font:inherit}
+button{cursor:pointer}button:disabled{opacity:.4;cursor:default}
+input,select,textarea{border:1px solid #7d8884;border-radius:6px;padding:8px}
+#msg:empty{display:none}#msg{color:#b3261e;font-weight:700}
+textarea{width:100%;min-height:5em}#title{width:min(100%,30em)}
+#view{margin:20px 0;text-align:center;background:#fff}#view svg{width:min(360px,100%);height:auto}#cap{font-size:clamp(20px,3vw,28px);font-weight:700;margin:0 0 8px;overflow-wrap:anywhere}#url{margin:8px 0 0;overflow-wrap:anywhere;font-size:14px}
+#view:fullscreen{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:3vh 4vw;margin:0}#view:fullscreen svg{width:min(70vh,90vw)}#view:fullscreen #cap{font-size:6vh}#view:fullscreen #url{font-size:3vh}
+#sheet{display:none}
+@media print{.ak-bar,#app{display:none}#sheet{display:grid;gap:8mm;text-align:center}#sheet div{break-inside:avoid}#sheet p{margin:2mm 0;overflow-wrap:anywhere}#sheet .u{font-size:8pt}
+#sheet.n1 svg{width:140mm}#sheet.n4{grid-template-columns:1fr 1fr}#sheet.n4 svg{width:70mm}#sheet.n8{grid-template-columns:1fr 1fr}#sheet.n8 svg{width:42mm}#sheet.n8 p{margin:0;font-size:10pt}#sheet.n8 .u{font-size:7pt}@page{margin:12mm}}
+/*ak*/
+/* 道具の共通デザイン。直すときは tools-src/tool.css を直して python3 tools-src/apply.py
+   書体は fonts/ の BIZ UDPゴシック(400と700だけ)。太字=見出し・主なボタン・数字と結果 / 普通=説明・ラベル・ほかのボタン
+   フォントは開いたときに決まった3つだけを読む。入力した文字で通信が起きる作り(unicode-range の分割)にはしない */
+@font-face{font-family:"Akikoma UDP";font-weight:400;font-display:swap;src:url(../fonts/regular-core.woff2) format("woff2")}
+@font-face{font-family:"Akikoma UDP";font-weight:700;font-display:swap;src:url(../fonts/bold-core.woff2) format("woff2")}
+@font-face{font-family:"Akikoma Num";font-weight:700;font-display:swap;src:url(../fonts/num.woff2) format("woff2")}
+body{font-family:"Akikoma UDP","BIZ UDPGothic","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif}
+.ak-bar{display:none}
+@media screen{
+:root{--key:#00523f;--key2:#0b6a53;--tint:#dcebe6;--ink:#1c211f;--sub:#56615d;--line:#dde2e0;--edge:#8b9692;--soft:#f4f6f5;--r:6px;--num:"Akikoma Num","Akikoma UDP",monospace;--pad:max(20px,calc((100vw - 1040px)/2));color-scheme:light}
+html{-webkit-text-size-adjust:100%}
+body{background:#fff;color:var(--ink);line-height:1.7}
+:focus-visible{outline:3px solid var(--key);outline-offset:2px}
+.ak-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;padding:0 var(--pad);border-bottom:1px solid var(--line)}
+.ak-bar a{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);text-decoration:none;font-weight:400;font-size:14px}.ak-bar a:first-child{font-weight:700;font-size:18px}.ak-bar a:hover{color:var(--key);text-decoration:underline;text-underline-offset:5px}.ak-bar a:first-child:hover{text-decoration:none}.ak-bar svg{width:20px;height:20px;fill:var(--key)}
+:fullscreen .ak-bar{display:none}
+#app{max-width:none;padding:clamp(20px,3vw,36px) var(--pad) 72px}
+h1,body>header h1{font-size:clamp(24px,3vw,32px);font-weight:700;line-height:1.45;margin:0 0 6px}
+h1 .badge{display:block;margin:2px 0 0}
+.badge{background:none;border:0;padding:0;border-radius:0;color:var(--key);font-size:14px;font-weight:400;line-height:1.7}
+h2{font-size:20px;font-weight:700;line-height:1.5;margin-top:32px;margin-bottom:8px}
+.note,.legend{font-size:14px;line-height:1.75;color:var(--sub);max-width:52em}
+.row{gap:10px 14px;margin:14px 0}
+button{border:1px solid var(--edge);color:var(--ink);background:#fff;border-radius:var(--r);font-weight:400}
+button:hover:not(:disabled){border-color:var(--key);box-shadow:inset 0 0 0 1px var(--key)}
+#sbar button,.row button,.btns button,button.main,#tabs button,#app>button{border-radius:var(--r);padding:9px 18px;min-height:46px;font-size:16px}
+button.main,.tab.on{background:var(--key);border-color:var(--key);color:#fff;font-weight:700}button.main:hover:not(:disabled){background:var(--key2)}
+button.stop{background:#b3261e;border-color:#b3261e}
+button.on{background:var(--key);border-color:var(--key);color:#fff}
+input,select,textarea{border-color:var(--edge);border-radius:var(--r);background-color:#fff;color:var(--ink)}
+.row input:not([type=checkbox]):not([type=radio]),.row select{min-height:46px;padding:8px 12px}
+input[type=checkbox],input[type=radio]{accent-color:var(--key);width:18px;height:18px;vertical-align:-3px}
+textarea{padding:12px 14px}
+th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-color:var(--soft)}
+/* 一番見たい結果は、緑の面に白い文字 */
+#big:has(>.t),.plan,#now,#today,#stage:has(>#big),#disp{background:var(--key);border:0;border-radius:var(--r);color:#fff;padding:26px 24px;margin:20px 0}
+#big>.t,.plan>.t,#now .t,#today .t{color:#fff;font-size:16px;font-weight:400}
+#big>.v,#today .v,#now .v{font-family:var(--num);font-size:clamp(48px,9vw,112px);line-height:1.15}.plan>.v{font-size:clamp(24px,3.4vw,40px);line-height:1.4}
+.plan .chip,#stage .chip{color:var(--ink)}#stage #count{color:#fff}
+#stage>#big{font-family:var(--num);color:#fff;font-size:clamp(110px,26vw,300px)}#stage>#big.done{color:#fff;font-size:clamp(28px,6vw,56px)}
+/* 結果のまとまりは、上の線で区切る */
+#res:has(#head),#res:has(#big){border:0;border-top:2px solid var(--key);border-radius:0;padding:18px 0 0;margin-top:16px}#head{font-size:clamp(24px,3.4vw,40px);line-height:1.4}#res>#big{font-size:clamp(40px,7vw,84px);line-height:1.2}
+#verdict,#left{border-radius:var(--r);padding:18px 22px}#verdict{font-size:clamp(20px,2.6vw,28px)}#app a,main a{color:var(--key)}
+#left .v{word-break:normal;overflow-wrap:anywhere;font-size:clamp(26px,3.6vw,44px)}
+/* 番号や班の並び */
+.p,.g,.it,.d:not(td),.c:not(td):not(th),.l,.t:has(>.score):not(.top){background:var(--soft);border-color:transparent;border-radius:var(--r)}
+.t .score{font-family:var(--num)}
+.g .chip,.seat .chip{background:#fff;border-color:transparent}
+.seat{border-radius:4px}
+}
+/*/ak*/
+</style></head><body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
+<div id="app">
+  <h1>QRコード作成<span class="badge">この端末の中だけで動作・通信なし</span></h1>
+  <p class="note">アンケートや資料のアドレスを、教室で映したり、プリントに貼ったりできるQRコードにします。</p>
+  <textarea id="src" aria-label="QRコードにする文字やアドレス" placeholder="https://…"></textarea>
+  <div class="row"><label>見出し(なくてもよい) <input id="title" type="text" maxlength="40" placeholder="授業アンケート"></label><button id="sample" type="button">例を入れる</button><button id="clear" type="button">全部消す</button></div>
+  <p id="msg" role="status"></p>
+  <div id="res" hidden>
+    <div id="view"><p id="cap"></p><div id="code"></div><p id="url"></p></div>
+    <div class="row"><button id="full" type="button" class="main">大きく映す</button><button id="save" type="button">画像を保存</button></div>
+    <div class="row"><label>1枚に <select id="num"><option value="1">1つ</option><option value="4">4つ</option><option value="8">8つ</option></select></label><button id="print" type="button">印刷する</button></div>
+    <p class="note">配る前に、スマホやタブレットで1回読み取って、正しいページが開くか確かめてください。</p>
+  </div>
+  <p class="note">入れた内容は保存されず、どこにも送られません。長さは、英数字で213文字(日本語なら約70文字)までです。名前などの個人情報は入れないでください。</p>
+</div>
+<div id="sheet"></div>
+<script>
+/* QRコードを端末の中だけで作る(外部との通信なし)。バイトモード・訂正レベルM・型番1〜10(213バイトまで)。
+   qrMatrix(文字列) は 0/1 の2次元配列、入りきらなければ null */
+const qrMatrix=text=>{
+ const data=[...new TextEncoder().encode(text)];
+ const SPEC=[[10,1,16],[16,1,28],[26,1,44],[18,2,32],[24,2,43],[16,4,27],[18,4,31],[22,2,38,2,39],[22,3,36,2,37],[26,4,43,1,44]];
+ const ALIGN=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
+ const cap=s=>s[1]*s[2]+(s[3]||0)*(s[4]||0);
+ const v=SPEC.findIndex((s,i)=>4+(i<9?8:16)+data.length*8<=cap(s)*8)+1;
+ if(!v)return null;
+ const [ec,n1,d1,n2=0,d2=0]=SPEC[v-1],total=cap(SPEC[v-1]);
+ const bits=[],put=(x,n)=>{for(let i=n-1;i>=0;i--)bits.push(x>>>i&1)};
+ put(4,4);put(data.length,v<10?8:16);data.forEach(b=>put(b,8));
+ put(0,Math.min(4,total*8-bits.length));while(bits.length%8)bits.push(0);
+ for(let i=0;bits.length<total*8;i++)put(i%2?17:236,8);
+ const words=[];for(let i=0;i<bits.length;i+=8)words.push(parseInt(bits.slice(i,i+8).join(''),2));
+ const mul=(a,b)=>{let r=0;for(let i=7;i>=0;i--){r=(r<<1)^((r>>>7)*285);r^=((b>>>i)&1)*a}return r};
+ let gen=[1],root=1;
+ for(let i=0;i<ec;i++){const next=[...gen,0];gen.forEach((c,j)=>next[j+1]^=mul(c,root));gen=next;root=mul(root,2)}
+ const rs=block=>{const r=Array(ec).fill(0);for(const b of block){const f=b^r.shift();r.push(0);for(let j=0;j<ec;j++)r[j]^=mul(gen[j+1],f)}return r};
+ const blocks=[];let p=0;for(let i=0;i<n1+n2;i++){const n=i<n1?d1:d2;blocks.push(words.slice(p,p+=n))}
+ const ecs=blocks.map(rs),out=[];
+ for(let i=0;i<Math.max(d1,d2);i++)blocks.forEach(b=>i<b.length&&out.push(b[i]));
+ for(let i=0;i<ec;i++)ecs.forEach(e=>out.push(e[i]));
+ const size=17+v*4,M=Array.from({length:size},()=>Array(size).fill(0)),F=M.map(r=>[...r]);
+ const set=(x,y,d)=>{if(x<0||y<0||x>=size||y>=size)return;M[y][x]=d?1:0;F[y][x]=1};
+ for(let i=0;i<size;i++){set(6,i,i%2===0);set(i,6,i%2===0)}
+ for(const [cx,cy] of [[3,3],[size-4,3],[3,size-4]])for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const d=Math.max(Math.abs(dx),Math.abs(dy));set(cx+dx,cy+dy,d!==2&&d!==4)}
+ const al=ALIGN[v-1],last=al.length-1;
+ al.forEach((y,j)=>al.forEach((x,i)=>{if((i===0&&j===0)||(i===0&&j===last)||(i===last&&j===0))return;
+  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)set(x+dx,y+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1)}));
+ const bch=(x,poly,len)=>{let r=x;for(let i=0;i<len;i++)r=(r<<1)^((r>>>(len-1))*poly);return (x<<len)|r};
+ const format=mask=>{const f=bch(mask,0x537,10)^0x5412,b=i=>f>>>i&1; /* 訂正レベルMの番号は0 */
+  for(let i=0;i<6;i++)set(8,i,b(i));set(8,7,b(6));set(8,8,b(7));set(7,8,b(8));for(let i=9;i<15;i++)set(14-i,8,b(i));
+  for(let i=0;i<8;i++)set(size-1-i,8,b(i));for(let i=8;i<15;i++)set(8,size-15+i,b(i));set(8,size-8,1)};
+ format(0);
+ if(v>=7){const f=bch(v,0x1F25,12);for(let i=0;i<18;i++){const a=size-11+i%3,c=i/3|0;set(a,c,f>>>i&1);set(c,a,f>>>i&1)}}
+ let k=0;
+ for(let right=size-1;right>=1;right-=2){if(right===6)right=5;
+  for(let n=0;n<size;n++)for(let j=0;j<2;j++){const x=right-j,y=(right+1)&2?n:size-1-n;
+   if(!F[y][x]){M[y][x]=k<out.length*8?out[k>>>3]>>>(7-(k&7))&1:0;k++}}}
+ const MASK=[(x,y)=>(x+y)%2,(x,y)=>y%2,x=>x%3,(x,y)=>(x+y)%3,(x,y)=>((x/3|0)+(y/2|0))%2,(x,y)=>x*y%2+x*y%3,(x,y)=>(x*y%2+x*y%3)%2,(x,y)=>((x+y)%2+x*y%3)%2];
+ const flip=m=>{for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(!F[y][x]&&!MASK[m](x,y))M[y][x]^=1};
+ const score=()=>{let s=0,dark=0;const cols=M[0].map((_,x)=>M.map(r=>r[x]));
+  for(const line of [...M,...cols]){const t=line.join('');for(const run of t.match(/0+|1+/g))if(run.length>4)s+=run.length-2;s+=40*(t.match(/(?=10111010000|00001011101)/g)||[]).length}
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){dark+=M[y][x];if(x&&y&&M[y][x]===M[y][x-1]&&M[y][x]===M[y-1][x]&&M[y][x]===M[y-1][x-1])s+=3}
+  return s+10*Math.floor(Math.abs(dark*20-size*size*10)/(size*size))};
+ let best=0,low=1/0;for(let m=0;m<8;m++){flip(m);format(m);const s=score();if(s<low){low=s;best=m}flip(m)}
+ flip(best);format(best);return M};
+/* 余白4マスつきのSVG */
+const qrSvg=text=>{const m=qrMatrix(text);if(!m)return'';const n=m.length+8;
+ return `<svg viewBox="0 0 ${n} ${n}" role="img" aria-label="QRコード" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h${n}v${n}H0z"/><path fill="#000" d="${m.map((r,y)=>r.map((c,x)=>c?`M${x+4} ${y+4}h1v1h-1z`:'').join('')).join('')}"/></svg>`};
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  function draw(){
+    var t=$('src').value.trim(),svg=t?qrSvg(t):'';
+    $('msg').textContent=t&&!svg?'長すぎてQRコードにできません。短いアドレスにするか、文字を減らしてください。':'';
+    $('res').hidden=!svg;$('sheet').textContent='';
+    if(!svg)return;
+    $('code').innerHTML=svg;$('cap').textContent=$('title').value.trim();$('url').textContent=t;
+  }
+  $('src').oninput=$('title').oninput=draw;
+  $('sample').onclick=function(){if($('src').value.trim()&&!confirm('今の内容を、例で上書きします。よろしいですか？'))return;$('src').value='https://higedaruma-kobo.com/';$('title').value='あきこま';draw()};
+  $('clear').onclick=function(){if($('src').value.trim()&&!confirm('入れた内容を全部消します。よろしいですか？'))return;$('src').value=$('title').value='';draw()};
+  if(!$('view').requestFullscreen)$('full').hidden=true;
+  $('full').onclick=function(){$('view').requestFullscreen()};
+  $('view').onclick=function(){if(document.fullscreenElement)document.exitFullscreen()};
+  $('save').onclick=function(){
+    var m=qrMatrix($('src').value.trim()),k=16,c=document.createElement('canvas'),g=c.getContext('2d');
+    c.width=c.height=(m.length+8)*k;g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#000';
+    m.forEach(function(r,y){r.forEach(function(v,x){if(v)g.fillRect((x+4)*k,(y+4)*k,k,k)})});
+    var a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='QRコード.png';a.click();
+  };
+  /* 印刷の直前に、選んだ数だけ並べる(メニューから印刷しても同じになる) */
+  function sheet(){
+    var n=+$('num').value,s=$('sheet');s.textContent='';s.className='n'+n;
+    if($('res').hidden)return;
+    for(var i=0;i<n;i++){
+      var d=document.createElement('div');d.innerHTML=$('code').innerHTML;
+      var h=document.createElement('p');h.textContent=$('title').value.trim();d.prepend(h);
+      var u=document.createElement('p');u.className='u';u.textContent=$('src').value.trim();d.append(u);s.append(d);
+    }
+  }
+  addEventListener('beforeprint',sheet);
+  $('print').onclick=function(){sheet();print()};
+})();
+</script>
+</body></html>

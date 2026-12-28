@@ -4,6 +4,7 @@ const c=(...s)=>async p=>{for(const x of s)await p.click(x)};
 const sample=c('#sample');
 // id:[フォルダ, 操作, 切り出しの始まり, 終わり, 高さの上限]
 const T={
+pdfmatome:['pdf-matome',c('#sample','#go'),'h1','#out'],qr:['qr',c('#sample'),'h1','#view'],
 timer:['jugyo-timer',async p=>{await p.clock.install();await p.reload();await c('text="5分"','#start')(p);await p.clock.runFor(48000)}],
 stopwatch:['stopwatch',async p=>{await p.clock.install();await p.reload();await p.fill('.row input:not([type=checkbox])','3').catch(()=>{});await p.click('#start');for(const t of [12370,11900,13050]){await p.clock.runFor(t);await p.click('#lap')}await p.clock.runFor(4230)}],
 shimei:['shimei',c('#pick','#pick','#pick')],pair:['pair',c('#go')],happyo:['happyo',c('#go','.it >> nth=0','.it >> nth=1')],yakuwari:['yakuwari',c('#go')],

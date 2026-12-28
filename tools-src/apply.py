@@ -11,7 +11,7 @@ MAP = {'#1d5fa8': '#00523f', '#fbfaf6': '#fff', '#222': '#000', '#1f2933': '#000
        '#8fb8e8': '#00523f', '#8aa4c8': '#56615d', '#5c7aa6': '#56615d', '#2e5e3e': '#00523f', '#2f5d46': '#00523f', '#2a7': '#00523f', '#4a8': '#00523f', '#f3faf6': '#f0f3f2', '#d9f3e5': '#d9e9e3'}
 BAR = ('<div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a>'
        '<a href="../#sagasu">ほかの道具</a></div>')
-FONT = '<!--ak-font-->' + ''.join(f'<link rel="preload" href="../fonts/{n}.woff2" as="font" type="font/woff2" crossorigin>' for n in ('regular-core', 'bold-core', 'num')) + '<!--/ak-font-->'
+FONT = '<!--ak-font-->' + ''.join(f'<link rel="preload" href="../fonts/{n}.woff2" as="font" type="font/woff2" crossorigin>' for n in ('regular-core', 'bold-core', 'num')) + '<link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><!--/ak-font-->'
 for f in sorted(glob.glob('*/index.html')):
     s = open(f, encoding='utf-8', newline='').read()
     m = re.search(r'<style>(.*?)</style>', s, re.S)
