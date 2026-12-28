@@ -85,7 +85,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 }
 /*/ak*/
 /*ak-own*/@media print{.ak-bar,.note,.warn,h1 .badge,#list,#apart,h2.in,.row,#msg,#out{display:none!important}#app{padding:0}#res{margin:0}.wide{overflow:visible}table{font-size:9pt}th,td{padding:1px 5px}
-#classes{display:grid;grid-template-columns:repeat(var(--cols),1fr);align-items:start;gap:6px}.cls h3{font-size:10pt}#classes button{min-height:0;margin:0;padding:0 2px;line-height:1.35;border:0;border-bottom:1px solid #ccc;border-radius:0;font-size:9pt;background:#fff;color:#000;break-inside:avoid}#classes button b{font-size:9pt}#classes button small{font-size:7.5pt;color:#000}#classes button.bad{border:2px solid #000}#cstart{break-before:page}}
+#classes{display:grid;grid-template-columns:repeat(var(--cols),1fr);align-items:start;gap:6px}.cls h3{font-size:10pt}#classes button{min-height:0;margin:0;padding:0 2px;line-height:1.35;border:0;border-bottom:1px solid #ccc;border-radius:0;font-size:9pt;background:#fff;color:#000;break-inside:avoid}#classes button b{font-size:9pt}#classes button small{font-size:7.5pt;color:#000}#classes button.bad{border:2px solid #000}#cstart{break-before:page}.cls{break-inside:avoid}}
 </style></head><body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
 <div id="app">
   <h1>クラス替えの下書き(番号で)<span class="badge">入力した内容は送信も保存もされません</span></h1>
@@ -230,12 +230,12 @@ var Kurasu=(function(){
   "use strict";
   var $=function(id){return document.getElementById(id)};
   function el(tag,text,cls){var e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
-  var S=null,cls=null,sel=null,past=[],edited=false,job=0,seed=Date.now()%1000000;
+  var S=null,cls=null,sel=null,past=[],edited=false,stale=false,job=0,seed=Date.now()%1000000;
   for(var i=2;i<=12;i++)$('k').append(new Option(i,i));$('k').value=4;
   if(location.protocol==='file:'){$('savenote').hidden=true;document.querySelectorAll('.ak-bar a').forEach(function(a){a.href='https://higedaruma-kobo.com/'})}
 
   function stop(){job++;$('make').disabled=$('again').disabled=false}
-  function hide(){$('res').hidden=true;S=cls=sel=null;past=[];edited=false;$('out').value='';$('out').style.display='none';$('done').textContent='';$('table').textContent='';$('classes').textContent=''}
+  function hide(){$('res').hidden=true;S=cls=sel=null;past=[];edited=false;stale=false;$('out').value='';$('out').style.display='none';$('done').textContent='';$('table').textContent='';$('classes').textContent=''}
   function fail(list){hide();$('msg').textContent=list.slice(0,8).join('\n')+(list.length>8?'\nほかに'+(list.length-8)+'件あります。':'')}
   function make(){
     stop();$('msg').textContent='';
@@ -287,8 +287,9 @@ var Kurasu=(function(){
 
     var bad=violations(),mark={};
     bad.forEach(function(p){mark[p[0]]=mark[p[1]]=true});
-    $('viol').textContent=bad.length?'同じ組にしない番号が、同じ組になっています: '+bad.map(function(p){return S.students[p[0]].no+'と'+S.students[p[1]].no}).join('、'):'「同じ組にしない」は、すべて守られています。';
-    $('viol').style.color=bad.length?'#b3261e':'';$('viol').style.fontWeight=bad.length?'700':'';
+    var say=bad.length?'同じ組にしない番号が、同じ組になっています: '+bad.map(function(p){return S.students[p[0]].no+'と'+S.students[p[1]].no}).join('、'):'「同じ組にしない」は、すべて守られています。';
+    if(stale)say='入力を変えました。この結果には、まだ反映されていません。「下書きを作る」を押してください。'+(bad.length?' '+say:'');
+    $('viol').textContent=say;$('viol').style.color=bad.length||stale?'#b3261e':'';$('viol').style.fontWeight=bad.length||stale?'700':'';
 
     var box=$('classes');box.textContent='';box.style.setProperty('--cols',K<=6?K:Math.ceil(K/2));
     groups.forEach(function(g,c){
@@ -302,6 +303,7 @@ var Kurasu=(function(){
     });
     $('undo').disabled=!past.length;$('out').value='';$('out').style.display='none';$('res').hidden=false;
   }
+  ['list','apart','k'].forEach(function(id){$(id).addEventListener('input',function(){if(S&&!stale){stale=true;draw()}})});
   $('classes').onclick=function(e){
     var b=e.target.closest('button');if(!b)return;var i=Number(b.dataset.i);
     $('done').textContent='';
