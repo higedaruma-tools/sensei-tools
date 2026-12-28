@@ -10,24 +10,30 @@ h1{font-size:1.2rem;margin:0 0 6px}
 .badge{display:inline-block;font-size:.8rem}
 .row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:12px 0}
 .f{display:block;margin:12px 0;font-weight:700}
-.f input,.f textarea{display:block;width:100%;font:inherit;font-weight:400;font-size:1rem;padding:8px;border:1px solid #7d8884;border-radius:8px;line-height:1.5}
+.f input,.f textarea,.f select{display:block;width:100%;font:inherit;font-weight:400;font-size:1rem;padding:8px;border:1px solid #7d8884;border-radius:8px;line-height:1.5}
 button,.file{font:inherit;font-size:1.05rem;padding:10px 18px;border:1px solid #00523f;background:#fff;color:#00523f;border-radius:10px;cursor:pointer}
 button.main{background:#00523f;color:#fff}
 .note{color:#56615d;font-size:.9rem;margin:6px 0}
 #preview{border-top:2px solid #00523f;margin-top:20px}
+#look summary{cursor:pointer;font-weight:700;padding:10px 0;color:#00523f}
 .page{border:1px solid #d4dad8;padding:24px;margin:16px 0;background:#fff;color:#000;overflow-wrap:anywhere}
-.page h2{font-size:1.3rem;border-bottom:2px solid #000;padding-bottom:4px;margin:0 0 14px}
+.page h2{font-size:1.3em;border-bottom:2px solid #000;padding-bottom:4px;margin:0 0 14px}
 .page p+h2,.page div+h2,.page table+h2,.page ul+h2{margin-top:28px}
 .cover{text-align:center;min-height:420px;display:flex;flex-direction:column;justify-content:center;gap:18px}
-.cover .t{font-size:2.2rem;font-weight:700;line-height:1.4}
-.cover .who{margin-top:60px;font-size:1.1rem}
+.cover .t{font-size:2.2em;font-weight:700;line-height:1.4}
+.cover .who{margin-top:40px;font-size:1.1em}
+.cover .art{display:block;margin:0 auto;max-width:70%;max-height:70mm}
+.cover svg.art{width:320px;fill:none;stroke:#000;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+#preview[data-size="s"] .page{font-size:14px}#preview[data-size="l"] .page{font-size:19px}
+.page .sign td{height:3.2em}
+.page .lines+p{margin-top:24px}
 .page table{width:100%;border-collapse:collapse}
 .page th:first-child{width:10em}
 .page td,.page th{border:1px solid #000;padding:7px 8px;text-align:left;vertical-align:top}
 .page ul{list-style:none;padding:0;margin:0}
 .page li{padding:7px 0;border-bottom:1px solid #999;display:flex;gap:10px;align-items:center}
 .box{flex:0 0 18px;height:18px;border:1.5px solid #000}
-.lines div{height:34px;border-bottom:1px solid #999}
+.lines div{height:2.1em;border-bottom:1px solid #999}
 .pre{white-space:pre-wrap;line-height:1.9;margin:0}
 /*ak*/
 /* 道具の共通デザイン。直すときは tools-src/tool.css を直して python3 tools-src/apply.py
@@ -81,17 +87,29 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 .seat{border-radius:4px}
 }
 /*/ak*/
-/*ak-own*/@media print{.ak-bar,#app>h1,#app>.note,#app>.f,#app>.row,#msg{display:none!important}#app{padding:0}#preview{border:0;margin:0}.page{border:0;padding:0;margin:0;break-after:page}.page:last-child{break-after:auto}.cover{min-height:200mm}.page h2{break-after:avoid}.page tr,.page li{break-inside:avoid}}
+/*ak-own*/@media print{.ak-bar,#app>h1,#app>.note,#app>.f,#app>.row,#app>details,#msg{display:none!important}#app{padding:0}#preview{border:0;margin:0}.page{border:0;padding:0;margin:0;break-after:page}.page:last-child{break-after:auto}.cover{min-height:200mm}.page h2{break-after:avoid}.page tr,.page li{break-inside:avoid}}
 </style></head><body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
 <div id="app">
   <h1>行事のしおり作り<span class="badge">この端末の中だけで動作・通信なし</span></h1>
-  <p class="note">行事の名前と予定を入れると、表紙・日程・持ち物・約束・ふり返りのしおりができます。空の欄のページは出ません。生徒の氏名や連絡先は入れないでください。</p>
+  <p class="note">行事の名前と予定を入れると、表紙・日程・持ち物・約束・班と係・ふり返り・メモのしおりができます。空の欄のページは出ません。生徒の氏名や連絡先は入れないでください。</p>
   <label class="f">行事の名前<input id="name" maxlength="40" autocomplete="off"></label>
   <label class="f">日付と行き先<input id="when" maxlength="60" autocomplete="off"></label>
   <label class="f">めあて<textarea id="aim" rows="2" autocomplete="off"></textarea></label>
   <label class="f">日程(1行に「時刻 することと場所」)<textarea id="plan" rows="7" autocomplete="off"></textarea></label>
   <label class="f">持ち物(1行に1つ)<textarea id="items" rows="5" autocomplete="off"></textarea></label>
+  <div class="row" id="cand"><span class="note">押すと持ち物に足します:</span></div>
   <label class="f">約束(1行に1つ)<textarea id="rules" rows="4" autocomplete="off"></textarea></label>
+  <label class="f">係(1行に「係の名前 仕事」)<textarea id="kakari" rows="4" autocomplete="off"></textarea></label>
+  <div class="row"><label><input id="han" type="checkbox"> 自分の班を書く欄を入れる</label></div>
+  <details id="look"><summary>表紙・文字の大きさ・メモのページ(ここを押すと開きます)</summary>
+  <label class="f">学校名(空でもかまいません)<input id="school" maxlength="30" autocomplete="off"></label>
+  <label class="f">学年・組(空なら書き込む欄になります)<input id="cls" maxlength="20" autocomplete="off"></label>
+  <label class="f">表紙の絵<select id="art" autocomplete="off"><option value="none">なし</option><option value="bus">バス</option><option value="train">電車</option><option value="mountain">山</option><option value="museum">建物(博物館など)</option><option value="img">自分の画像を使う</option></select></label>
+  <div class="row"><label class="file">画像を選ぶ<input id="pic" type="file" accept="image/png,image/jpeg" hidden></label><span class="note">人の顔が写った写真は使わないでください。</span></div>
+  <label class="f">文字の大きさ<select id="size" autocomplete="off"><option value="s">小さめ</option><option value="m" selected>ふつう</option><option value="l">大きめ</option></select></label>
+  <label class="f">メモのページ<select id="memo" autocomplete="off"><option value="0">なし</option><option value="1">1ページ</option><option value="2">2ページ</option></select></label>
+  <label class="f">メモの行の広さ<select id="gap" autocomplete="off"><option value="12">広い</option><option value="9" selected>ふつう</option><option value="7">せまい</option></select></label>
+  </details>
   <div class="row">
     <button id="print" type="button" class="main">印刷する</button>
     <button id="sample" type="button">例を入れる</button>
@@ -107,14 +125,29 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 "use strict";
 (function(){
   var $=function(id){return document.getElementById(id)},IDS=['name','when','aim','plan','items','rules'];
+  // 後から足した欄。前に保存したファイルにはないので、なくても読み込む
+  var TEXT=['school','cls','kakari'],PICK={art:['none','bus','train','mountain','museum','img'],size:['m','s','l'],memo:['0','1','2'],gap:['9','12','7']},picture='';
+  var ART={
+    bus:'<rect x="30" y="25" width="180" height="85" rx="14"/><path d="M30 70h180M45 40h32v30H45zM87 40h32v30H87zM129 40h32v30h-32zM171 40h27v55h-27zM40 90h14"/><circle fill="#fff" cx="70" cy="112" r="14"/><circle fill="#fff" cx="165" cy="112" r="14"/><path d="M8 127h224"/>',
+    train:'<path d="M20 105V45q0-18 18-18h150q34 8 34 52v26z"/><path d="M38 45h34v26H38zM84 45h34v26H84zM130 45h34v26h-34zM176 45h14q17 6 19 26h-33zM20 88h202"/><circle fill="#fff" cx="55" cy="112" r="9"/><circle fill="#fff" cx="85" cy="112" r="9"/><circle fill="#fff" cx="160" cy="112" r="9"/><circle fill="#fff" cx="190" cy="112" r="9"/><path d="M8 124h224M30 124l-8 12M70 124l-8 12M110 124l-8 12M150 124l-8 12M190 124l-8 12"/>',
+    mountain:'<path d="M10 122L85 32l35 42 28-30 82 78z"/><path d="M68 52l12 10 9-9 13 12M134 59l10 8 8-7 11 9"/><circle cx="196" cy="30" r="14"/><path d="M38 122v-14M38 108l-12 0 12-22 12 22z"/>',
+    museum:'<path d="M25 48L120 12l95 36zM35 48v10h170V48M45 58v52M65 58v52M95 58v52M115 58v52M145 58v52M165 58v52M195 58v52M30 110h180v10H30zM15 120h210v10H15z"/><circle cx="120" cy="34" r="6"/>'
+  };
+  var CAND=['弁当','水筒','筆記用具','しおり','ハンカチ','ティッシュ','雨具','ぼうし','タオル','着がえ','洗面用具','ごみ袋','レジャーシート','常備薬'];
   function el(tag,text,cls){var e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
   function lines(id){return $(id).value.split(/\n/).map(function(s){return s.trim()}).filter(Boolean)}
   function page(title){var d=el('section',undefined,'page');if(title)d.append(el('h2',title));$('preview').append(d);return d}
   function blank(n){var d=el('div',undefined,'lines');for(var i=0;i<n;i++)d.append(el('div'));return d}
   function draw(){
     var box=$('preview');box.textContent='';
+    box.dataset.size=$('size').value;
     var c=page();c.classList.add('cover');
-    c.append(el('div',$('name').value.trim()||'行事の名前','t'),el('div',$('when').value.trim()),el('div','　　年　　組　　番　名前','who'));
+    if($('school').value.trim())c.append(el('div',$('school').value.trim()));
+    c.append(el('div',$('name').value.trim()||'行事の名前','t'),el('div',$('when').value.trim()));
+    var art=$('art').value;
+    if(ART[art]){var v=document.createElementNS('http://www.w3.org/2000/svg','svg');v.setAttribute('viewBox','0 0 240 140');v.setAttribute('class','art');v.setAttribute('aria-hidden','true');v.innerHTML=ART[art];c.append(v)}
+    else if(art==='img'&&picture){var im=el('img',undefined,'art');im.src=picture;im.alt='表紙の画像';c.append(im)}
+    c.append(el('div',($('cls').value.trim()||'　　年　　組')+'　　番　名前','who'));
     if($('aim').value.trim()){var a=page('めあて');a.append(el('p',$('aim').value.trim(),'pre'),el('h2','自分のめあて'),blank(5))}
     var plan=lines('plan'),first=box.children.length>1?box.lastChild:null;
     if(plan.length){
@@ -127,25 +160,62 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
       var list=lines(k[0]);if(!list.length)return;
       var ul=el('ul');list.forEach(function(x){var li=el('li');li.append(el('span',undefined,'box'),el('span',x));ul.append(li)});if(bag)bag.append(el('h2',k[1]),ul);else{bag=page(k[1]);bag.append(ul)}
     });
+    var jobs=lines('kakari'),han=$('han').checked;
+    if(jobs.length||han){
+      var hp=page('班と係');
+      if(han){var mine=el('table',undefined,'sign');['班','自分の係','班の人'].forEach(function(x){var tr=el('tr');tr.append(el('th',x),el('td'));mine.append(tr)});hp.append(mine)}
+      if(jobs.length){
+        var jt=el('table',undefined,'sign'),jh=el('tr');jh.append(el('th','係'),el('th','仕事'),el('th','担当'));jt.append(jh);
+        jobs.forEach(function(l){var m=l.match(/^([^\s　]+)[\s　]*(.*)$/),tr=el('tr');tr.append(el('td',m[1]),el('td',m[2]),el('td'));jt.append(tr)});
+        if(han)hp.append(el('h2','みんなの係'));hp.append(jt);
+      }
+    }
     var r=page('ふり返り');r.append(el('p','心に残ったこと','pre'),blank(7),el('p','これからの生活に生かしたいこと','pre'),blank(7));
+    var gap=+$('gap').value;
+    for(var n=0;n<+$('memo').value;n++){var mp=page('メモ'),ls=blank(Math.floor(190/gap));[].forEach.call(ls.children,function(d){d.style.height=gap+'mm'});mp.append(ls)}
   }
-  function set(o){IDS.forEach(function(id){$(id).value=o[id]||''});draw()}
-  function filled(){return IDS.some(function(id){return $(id).value.trim()})}
-  IDS.forEach(function(id){$(id).addEventListener('input',draw)});
+  function set(o){
+    IDS.concat(TEXT).forEach(function(id){$(id).value=o[id]||''});
+    Object.keys(PICK).forEach(function(id){$(id).value=PICK[id].indexOf(o[id])>=0?o[id]:PICK[id][0]});
+    $('han').checked=o.han==='1';
+    picture=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(o.img||'')?o.img:'';
+    draw();
+  }
+  function get(){var o={};IDS.concat(TEXT,Object.keys(PICK)).forEach(function(id){o[id]=$(id).value});o.han=$('han').checked?'1':'';o.img=picture;return o}
+  function filled(){return !!picture||IDS.concat(TEXT).some(function(id){return $(id).value.trim()})}
+  IDS.concat(TEXT,Object.keys(PICK),['han']).forEach(function(id){$(id).addEventListener('input',draw)});
+  CAND.forEach(function(x){
+    var b=el('button',x);b.type='button';$('cand').append(b);
+    b.onclick=function(){var l=lines('items');if(l.indexOf(x)<0){l.push(x);$('items').value=l.join('\n');draw()}};
+  });
+  $('pic').onchange=function(){
+    var f=this.files[0];this.value='';if(!f)return;
+    function ng(){$('msg').textContent='この画像は読み込めませんでした。JPGかPNGを選んでください。'}
+    var r=new FileReader();r.onerror=ng;
+    r.onload=function(){
+      var im=new Image();im.onerror=ng;
+      im.onload=function(){
+        var k=Math.min(1,900/Math.max(im.width,im.height)),cv=el('canvas');cv.width=Math.max(1,Math.round(im.width*k));cv.height=Math.max(1,Math.round(im.height*k));
+        var g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0,cv.width,cv.height);
+        picture=cv.toDataURL('image/jpeg',.85);$('art').value='img';$('msg').textContent='表紙に画像を入れました。';draw();
+      };
+      im.src=r.result;
+    };
+    r.readAsDataURL(f);
+  };
   $('print').onclick=function(){window.print()};
   $('clear').onclick=function(){if(!filled()||confirm('入れた内容をすべて消します。よろしいですか。'))set({})};
   $('sample').onclick=function(){
     if(filled()&&!confirm('今の内容を消して、例を入れます。よろしいですか。'))return;
-    set({name:'校外学習のしおり',when:'10月○日(金) 市内の博物館',aim:'時間を守り、班で協力して調べる。',plan:'8:30 学校の体育館に集合\n8:45 出発\n9:30 博物館に到着、班ごとに見学\n12:00 昼食\n13:30 出発\n14:30 学校に到着、解散',items:'弁当\n水筒\n筆記用具\nしおり\n雨具',rules:'班の人と行動する\n展示物にさわらない\n困ったときは先生に知らせる'});
+    set({school:'○○中学校',cls:'2年3組',art:'museum',kakari:'班長 集合の確認と点呼\n時計係 時間を知らせる\n記録係 見学のメモをまとめる',han:'1',memo:'1',name:'校外学習のしおり',when:'10月○日(金) 市内の博物館',aim:'時間を守り、班で協力して調べる。',plan:'8:30 学校の体育館に集合\n8:45 出発\n9:30 博物館に到着、班ごとに見学\n12:00 昼食\n13:30 出発\n14:30 学校に到着、解散',items:'弁当\n水筒\n筆記用具\nしおり\n雨具',rules:'班の人と行動する\n展示物にさわらない\n困ったときは先生に知らせる'});
   };
   $('save').onclick=function(){
-    var o={};IDS.forEach(function(id){o[id]=$(id).value});
-    var a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'text/plain'}));a.download='しおりの入力.txt';document.body.append(a);a.click();a.remove();
+    var a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(get(),null,1)],{type:'text/plain'}));a.download='しおりの入力.txt';document.body.append(a);a.click();a.remove();
     $('msg').textContent='ダウンロードのフォルダに「しおりの入力.txt」を保存しました。';
   };
   $('load').onchange=function(){
     var f=this.files[0];this.value='';if(!f)return;
-    if(f.size>100000){$('msg').textContent='このページで保存したファイルを選んでください。';return}
+    if(f.size>2000000){$('msg').textContent='このページで保存したファイルを選んでください。';return}
     var r=new FileReader();
     r.onload=function(){
       var o;try{o=JSON.parse(r.result)}catch(e){o=null}
