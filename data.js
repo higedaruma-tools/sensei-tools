@@ -1,4 +1,4 @@
-const B='https://higedaruma-tools.github.io/sensei-tools/';
+const B='https://higedaruma-kobo.com/';
 const CH='https://www.youtube.com/@%E3%81%B2%E3%81%92%E3%81%A0%E3%82%8B%E3%81%BE-t7v';
 const T=f=>B+'templates/'+encodeURIComponent(f);
 const V=(no,id,t)=>({no,u:'https://youtu.be/'+id,t});
