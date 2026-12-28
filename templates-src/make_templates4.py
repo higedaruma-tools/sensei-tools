@@ -83,9 +83,7 @@ def sheet(wb, title, example):
     ws.print_area = f"A1:F{r - 1}"
     ws.page_setup.paperSize = ws.PAPERSIZE_A4
     ws.page_setup.orientation = "landscape"
-    ws.page_setup.fitToWidth = 1
-    ws.page_setup.fitToHeight = 0
-    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.page_setup.scale = 90  # 「ページ数に合わせる」だと手動の改ページが効かないので倍率で指定
     ws.page_margins.left = ws.page_margins.right = 0.4
     ws.page_margins.top = ws.page_margins.bottom = 0.5
 
@@ -98,9 +96,9 @@ def handover_book():
     howto(wb, [
         "校務の引き継ぎ書の使い方",
         "1. 「引き継ぎ書」のシートに、分掌の名前と年度を書きます。書き方は「記入例」のシートを見てください。",
-        "2. 4月から3月まで、やること・始める時期・相手・ファイルの置き場所・注意点を書きます(1か月に2つまで)。",
+        "2. 4月から3月まで、やること・始める時期・相手・ファイルの置き場所・注意点を書きます。1か月に2行あります。足りないときは、その月の2行目を選んで行を挿入します。",
         "3. 下の3つの欄に、困ったこと・変えるとよいこと・終わっていないことを書きます。",
-        "4. 印刷は A4 の横向きで2枚です。共有フォルダに置き、次の担当者が毎年直して使います。",
+        "4. 印刷は A4 の横向きです。印刷の前に、画面のプレビューで切れ目を確かめてください。共有フォルダに置き、次の担当者が毎年直して使います。",
         "※ 生徒の氏名などの個人情報は書かないでください。パスワードは書かず、「誰に聞くか」だけを書きます。",
         "※ 学校で引き継ぎの様式が決まっているときは、その様式を使ってください。",
     ])
