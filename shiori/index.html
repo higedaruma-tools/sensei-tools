@@ -22,10 +22,11 @@ button.main{background:#00523f;color:#fff}
 .cover .t{font-size:2.2rem;font-weight:700;line-height:1.4}
 .cover .who{margin-top:60px;font-size:1.1rem}
 .page table{width:100%;border-collapse:collapse}
+.page th:first-child{width:10em}
 .page td,.page th{border:1px solid #000;padding:7px 8px;text-align:left;vertical-align:top}
 .page ul{list-style:none;padding:0;margin:0}
-.page li{padding:7px 0;border-bottom:1px solid #999;display:flex;gap:10px}
-.box{flex:0 0 18px;height:18px;border:1.5px solid #000;margin-top:4px}
+.page li{padding:7px 0;border-bottom:1px solid #999;display:flex;gap:10px;align-items:center}
+.box{flex:0 0 18px;height:18px;border:1.5px solid #000}
 .lines div{height:34px;border-bottom:1px solid #999}
 .pre{white-space:pre-wrap;line-height:1.9;margin:0}
 /*ak*/
@@ -80,7 +81,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 .seat{border-radius:4px}
 }
 /*/ak*/
-/*ak-own*/@media print{.ak-bar,#app>h1,#app>.note,#app>.f,#app>.row,#msg{display:none!important}#app{padding:0}#preview{border:0;margin:0}.page{border:0;padding:0;margin:0;break-after:page}.page:last-child{break-after:auto}.cover{min-height:250mm}.page tr,.page li{break-inside:avoid}}
+/*ak-own*/@media print{.ak-bar,#app>h1,#app>.note,#app>.f,#app>.row,#msg{display:none!important}#app{padding:0}#preview{border:0;margin:0}.page{border:0;padding:0;margin:0;break-after:page}.page:last-child{break-after:auto}.cover{min-height:200mm}.page h2{break-after:avoid}.page tr,.page li{break-inside:avoid}}
 </style></head><body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
 <div id="app">
   <h1>行事のしおり作り<span class="badge">この端末の中だけで動作・通信なし</span></h1>
@@ -118,7 +119,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     var plan=lines('plan'),first=box.children.length>1?box.lastChild:null;
     if(plan.length){
       var t=el('table'),h=el('tr');h.append(el('th','時刻'),el('th','すること・場所'));t.append(h);
-      plan.forEach(function(l){var m=l.normalize('NFKC').match(/^(\d{1,2}[:時]\d{0,2}分?(?:[〜~\-]\d{1,2}[:時]\d{0,2}分?)?)\s*(.*)$/),tr=el('tr');tr.append(el('td',m?m[1]:''),el('td',m?m[2]:l));t.append(tr)});
+      plan.forEach(function(l){var m=l.match(/^([0-9０-９]{1,2}[:：時][0-9０-９]{0,2}分?(?:[〜～~\-－][0-9０-９]{1,2}[:：時][0-9０-９]{0,2}分?)?)[\s　]*(.*)$/),tr=el('tr');tr.append(el('td',m?m[1]:''),el('td',m?m[2]:l));t.append(tr)});
       if(first)first.append(el('h2','日程'),t);else page('日程').append(t);
     }
     var bag=null;

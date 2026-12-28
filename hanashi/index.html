@@ -74,7 +74,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 </style></head><body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
 <div id="app">
   <h1>朝の会・帰りの会の話のたね<span class="badge">この端末の中だけで動作・通信なし</span></h1>
-  <p class="note">話の出だしと、生徒に投げかける問いを1つずつ出します。言葉は自分の学級に合わせて言いかえてください。</p>
+  <p class="note">話の出だしと、生徒に投げかける問いを1つずつ出します。言葉は自分の学級に合わせて言いかえてください。答えは発表させず、心の中で考えるだけでもかまいません。</p>
   <div class="row">
     <label>場面 <select id="cat" autocomplete="off"></select></label>
     <button id="next" type="button" class="main">次の話</button>
@@ -141,6 +141,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
   }
   $('cat').onchange=function(){fill();next()};
   $('next').onclick=next;
+  if(!$('stage').requestFullscreen)$('full').hidden=true;
   $('full').onclick=function(){if($('stage').requestFullscreen)$('stage').requestFullscreen()};
   fill();next();
 })();

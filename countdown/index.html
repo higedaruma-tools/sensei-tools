@@ -124,7 +124,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
       if(off.list.some(function(r){return r[0]<=r[1]?md>=r[0]&&md<=r[1]:md>=r[0]||md<=r[1]}))continue;
       count++;
     }
-    show(String(count),'日','登校する日の数。カレンダーでは、あと'+days+'日('+(goal.getMonth()+1)+'月'+goal.getDate()+'日)');
+    show(String(count),'日','登校する日の数。カレンダーでは、あと'+days+'日('+(goal.getMonth()+1)+'月'+goal.getDate()+'日)'+(off.list.length?'':'。祝日や長い休みは、まだ除いていません'));
   }
   function defaults(){
     var now=new Date(),y=now.getMonth()>=3?now.getFullYear()+1:now.getFullYear();
@@ -133,6 +133,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     if(h.has('d')){$('name').value=(h.get('n')||'').slice(0,30);$('date').value=h.get('d');$('off').value=(h.get('o')||'').slice(0,1000);$('week').checked=h.get('w')!=='0'}
   }
   ['name','date','week','off'].forEach(function(id){$(id).addEventListener('input',function(){$('done').textContent='';update()})});
+  if(!$('stage').requestFullscreen)$('full').hidden=true;
   $('full').onclick=function(){if($('stage').requestFullscreen)$('stage').requestFullscreen()};
   $('keep').onclick=function(){
     var h=new URLSearchParams({n:$('name').value,d:$('date').value,o:$('off').value,w:$('week').checked?'1':'0'}).toString();
