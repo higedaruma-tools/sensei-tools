@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>対戦表(総当たり・トーナメント)</title>
+<!--ak-font--><link rel="preload" href="../fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/num.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><!--/ak-font--><style>
+*{box-sizing:border-box}
+body{margin:0;color:#000;background:#fff;line-height:1.7}
+#app{padding:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:10px 0}
+button,select,input,textarea{font:inherit}
+button{cursor:pointer}button:disabled{opacity:.4;cursor:default}
+input,select,textarea{border:1px solid #7d8884;border-radius:6px;padding:8px}
+textarea{width:100%;min-height:9em}
+#msg:empty{display:none}#msg{color:#b3261e;font-weight:700}
+input[type=number]{width:5em}
+#res{margin-top:20px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #7d8884;padding:6px 8px;text-align:left}
+.name,#chart text{font-family:"BIZ UDPGothic","Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif}
+#chart{overflow-x:auto}#chart svg{display:block;min-width:560px;width:100%;height:auto;max-width:900px}
+#league th,#league td{text-align:center;height:44px;font-size:13px;padding:4px;overflow-wrap:anywhere}#league th:first-child{text-align:left;min-width:6em}#league .x{background:linear-gradient(to top right,transparent calc(50% - 1px),#7d8884,transparent calc(50% + 1px))}
+.wide{overflow-x:auto}
+@media print{.ak-bar,#form,h1,.note,#msg,#res>.row{display:none}#app{padding:0}#res{margin:0}thead{display:table-header-group}tr{break-inside:avoid}#chart svg{min-width:0}#chart,.wide{overflow:visible}h2{break-after:avoid}#league th,#league td{font-size:9px;padding:2px;height:30px;line-height:1.3}th,td{padding:2px 6px;font-size:9.5pt;line-height:1.35}h2{font-size:13pt;margin:8px 0 4px}@page{margin:12mm}}
+/*ak*/
+/* 道具の共通デザイン。直すときは tools-src/tool.css を直して python3 tools-src/apply.py
+   書体は fonts/ の BIZ UDPゴシック(400と700だけ)。太字=見出し・主なボタン・数字と結果 / 普通=説明・ラベル・ほかのボタン
+   フォントは開いたときに決まった3つだけを読む。入力した文字で通信が起きる作り(unicode-range の分割)にはしない */
+@font-face{font-family:"Akikoma UDP";font-weight:400;font-display:swap;src:url(../fonts/regular-core.woff2) format("woff2")}
+@font-face{font-family:"Akikoma UDP";font-weight:700;font-display:swap;src:url(../fonts/bold-core.woff2) format("woff2")}
+@font-face{font-family:"Akikoma Num";font-weight:700;font-display:swap;src:url(../fonts/num.woff2) format("woff2")}
+body{font-family:"Akikoma UDP","BIZ UDPGothic","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif}
+.ak-bar{display:none}
+@media screen{
+:root{--key:#00523f;--key2:#0b6a53;--tint:#dcebe6;--ink:#1c211f;--sub:#56615d;--line:#dde2e0;--edge:#8b9692;--soft:#f4f6f5;--r:6px;--num:"Akikoma Num","Akikoma UDP",monospace;--pad:max(20px,calc((100vw - 1040px)/2));color-scheme:light}
+html{-webkit-text-size-adjust:100%}
+body{background:#fff;color:var(--ink);line-height:1.7}
+:focus-visible{outline:3px solid var(--key);outline-offset:2px}
+.ak-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;padding:0 var(--pad);border-bottom:1px solid var(--line)}
+.ak-bar a{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);text-decoration:none;font-weight:400;font-size:14px}.ak-bar a:first-child{font-weight:700;font-size:18px}.ak-bar a:hover{color:var(--key);text-decoration:underline;text-underline-offset:5px}.ak-bar a:first-child:hover{text-decoration:none}.ak-bar svg{width:20px;height:20px;fill:var(--key)}
+:fullscreen .ak-bar{display:none}
+#app{max-width:none;padding:clamp(20px,3vw,36px) var(--pad) 72px}
+h1,body>header h1{font-size:clamp(24px,3vw,32px);font-weight:700;line-height:1.45;margin:0 0 6px}
+h1 .badge{display:block;margin:2px 0 0}
+.badge{background:none;border:0;padding:0;border-radius:0;color:var(--key);font-size:14px;font-weight:400;line-height:1.7}
+h2{font-size:20px;font-weight:700;line-height:1.5;margin-top:32px;margin-bottom:8px}
+.note,.legend{font-size:14px;line-height:1.75;color:var(--sub);max-width:52em}
+.row{gap:10px 14px;margin:14px 0}
+button{border:1px solid var(--edge);color:var(--ink);background:#fff;border-radius:var(--r);font-weight:400}
+button:hover:not(:disabled){border-color:var(--key);box-shadow:inset 0 0 0 1px var(--key)}
+#sbar button,.row button,.btns button,button.main,#tabs button,#app>button{border-radius:var(--r);padding:9px 18px;min-height:46px;font-size:16px}
+button.main,.tab.on{background:var(--key);border-color:var(--key);color:#fff;font-weight:700}button.main:hover:not(:disabled){background:var(--key2)}
+button.stop{background:#b3261e;border-color:#b3261e}
+button.on{background:var(--key);border-color:var(--key);color:#fff}
+input,select,textarea{border-color:var(--edge);border-radius:var(--r);background-color:#fff;color:var(--ink)}
+.row input:not([type=checkbox]):not([type=radio]),.row select{min-height:46px;padding:8px 12px}
+input[type=checkbox],input[type=radio]{accent-color:var(--key);width:18px;height:18px;vertical-align:-3px}
+textarea{padding:12px 14px}
+th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-color:var(--soft)}
+/* 一番見たい結果は、緑の面に白い文字 */
+#big:has(>.t),.plan,#now,#today,#stage:has(>#big),#disp{background:var(--key);border:0;border-radius:var(--r);color:#fff;padding:26px 24px;margin:20px 0}
+#big>.t,.plan>.t,#now .t,#today .t{color:#fff;font-size:16px;font-weight:400}
+#big>.v,#today .v,#now .v{font-family:var(--num);font-size:clamp(48px,9vw,112px);line-height:1.15}.plan>.v{font-size:clamp(24px,3.4vw,40px);line-height:1.4}
+.plan .chip,#stage .chip{color:var(--ink)}#stage #count{color:#fff}
+#stage>#big{font-family:var(--num);color:#fff;font-size:clamp(110px,26vw,300px)}#stage>#big.done{color:#fff;font-size:clamp(28px,6vw,56px)}
+/* 結果のまとまりは、上の線で区切る */
+#res:has(#head),#res:has(#big){border:0;border-top:2px solid var(--key);border-radius:0;padding:18px 0 0;margin-top:16px}#head{font-size:clamp(24px,3.4vw,40px);line-height:1.4}#res>#big{font-size:clamp(40px,7vw,84px);line-height:1.2}
+#verdict,#left{border-radius:var(--r);padding:18px 22px}#verdict{font-size:clamp(20px,2.6vw,28px)}#app a,main a{color:var(--key)}
+#left .v{word-break:normal;overflow-wrap:anywhere;font-size:clamp(26px,3.6vw,44px)}
+/* 番号や班の並び */
+.p,.g,.it,.d:not(td),.c:not(td):not(th),.l,.t:has(>.score):not(.top){background:var(--soft);border-color:transparent;border-radius:var(--r)}
+.t .score{font-family:var(--num)}
+.g .chip,.seat .chip{background:#fff;border-color:transparent}
+.seat{border-radius:4px}
+}
+/*/ak*/
+</style></head><body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
+<div id="app">
+  <h1>対戦表(総当たり・トーナメント)<span class="badge">この端末の中だけで動作・通信なし</span></h1>
+  <p class="note">チーム名を入れると、試合の順番と時刻、書き込んで使う表ができます。球技大会や部活動の大会に。</p>
+  <div id="form">
+    <textarea id="teams" aria-label="チーム名(1行に1つ)" placeholder="1組&#10;2組&#10;3組&#10;4組"></textarea>
+    <div class="row">
+      <label>形式 <select id="kind"><option value="league">総当たり</option><option value="cup">トーナメント</option></select></label>
+      <label>コートの数 <select id="courts"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+      <label id="thirdl" hidden><input type="checkbox" id="third"> 3位決定戦を入れる</label>
+    </div>
+    <div class="row">
+      <label>開始 <input type="time" id="start" value="09:00"></label>
+      <label>1試合 <input type="number" id="len" min="1" max="180" value="10"> 分</label>
+      <label>入れかえ <input type="number" id="gap" min="0" max="60" value="3"> 分</label>
+    </div>
+    <div class="row"><button id="make" type="button" class="main">対戦表を作る</button><button id="mix" type="button">順番をまぜる</button><button id="sample" type="button">例を入れる</button><button id="clear" type="button">全部消す</button></div>
+  </div>
+  <p id="msg" role="status"></p>
+  <div id="res" hidden>
+    <div class="row"><button id="print" type="button">印刷する</button></div>
+    <h2 id="h1"></h2><div id="chart"></div><div class="wide" id="leaguewrap"></div>
+    <h2>進行表</h2>
+    <div class="wide"><table><thead><tr><th>開始</th><th>コート</th><th>試合</th><th>対戦</th><th>結果</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </div>
+  <p class="note">トーナメントは、上に書いたチームから順に1回戦が休み(不戦勝)になります。順位の決め方(同点のとき)は、競技の決まりに合わせてください。入れた内容は保存されません。</p>
+</div>
+<script>
+"use strict";
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  function el(tag,text,cls){var e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
+  /* 総当たり: 1つを固定して回す。奇数のときは「休み」を足す */
+  function league(n){
+    var a=[];for(var i=0;i<n;i++)a.push(i);if(n%2)a.push(-1);
+    var list=[],m=a.length;
+    for(var r=0;r<m-1;r++){
+      for(var k=0;k<m/2;k++){var x=a[k],y=a[m-1-k];if(x>=0&&y>=0)list.push({a:x,b:y})}
+      a.splice(1,0,a.pop());
+    }
+    return list;
+  }
+  /* 空いた時間の枠に、同じチームが重ならないように順に入れる */
+  function slotsFor(list,courts){
+    var rest=list.slice(),out=[];
+    while(rest.length){
+      var busy={},slot=[];
+      for(var i=0;i<rest.length&&slot.length<courts;){
+        var g=rest[i];
+        if(busy[g.a]||busy[g.b]){i++;continue}
+        busy[g.a]=busy[g.b]=true;slot.push(g);rest.splice(i,1);
+      }
+      out.push(slot);
+    }
+    return out;
+  }
+  /* トーナメント: 強い順の並び(1と2は決勝まで当たらない)。いない番号が不戦勝になる */
+  function seats(n){var o=[1];while(o.length<n){var s=o.length*2;o=o.reduce(function(r,x){r.push(x,s+1-x);return r},[])}return o}
+  function cup(n){
+    var rounds=[],depth=0;
+    function node(list){
+      if(list.length===1)return list[0]<=n?{team:list[0]-1,h:0}:null;
+      var l=node(list.slice(0,list.length/2)),r=node(list.slice(list.length/2));
+      if(!l)return r;if(!r)return l;
+      var m={l:l,r:r,h:Math.max(l.h,r.h)+1};(rounds[m.h-1]=rounds[m.h-1]||[]).push(m);depth=Math.max(depth,m.h);return m;
+    }
+    var root=node(seats(n)),no=0;
+    rounds.forEach(function(x){x.forEach(function(m){m.no=++no})});
+    return {root:root,rounds:rounds};
+  }
+  function roundName(i,total){var left=total-1-i;return left===0?'決勝':left===1?'準決勝':(i+1)+'回戦'}
+  function time(min){var h=Math.floor(min/60);return (h>=24?'翌':'')+(h%24)+':'+String(min%60).padStart(2,'0')}
+  var NS='http://www.w3.org/2000/svg';
+  function sv(tag,attr,text){var e=document.createElementNS(NS,tag);for(var k in attr)e.setAttribute(k,attr[k]);if(text!==undefined)e.textContent=text;return e}
+  function bracket(t,names){
+    var long=Math.max.apply(null,names.map(function(n){return n.length})),row=44,left=Math.max(110,long*(long>12?12:16)+20),step=110,y=0,w=left+step*(t.rounds.length+1),svg=sv('svg',{viewBox:'0 0 '+w+' '+(names.length*row+10),role:'img','aria-label':'トーナメント表'});
+    function line(d){svg.append(sv('path',{d:d,stroke:'#000','stroke-width':2,fill:'none'}))}
+    function draw(node){
+      if(!node.l){
+        var cy=y*row+row/2;y++;
+        var label=sv('text',{x:left-8,y:cy+5,'text-anchor':'end','font-size':names[node.team].length>12?12:16},names[node.team]);
+        svg.append(label);return {x:left,y:cy};
+      }
+      var a=draw(node.l),b=draw(node.r),x=left+step*node.h,mid=(a.y+b.y)/2;
+      line('M'+a.x+' '+a.y+'H'+x+'V'+b.y+'H'+b.x);
+      svg.append(sv('text',{x:x-6,y:mid+5,'text-anchor':'end','font-size':13},'試合'+node.no));
+      return {x:x,y:mid};
+    }
+    var top=draw(t.root);line('M'+top.x+' '+top.y+'h'+step*0.7);
+    return svg;
+  }
+  function table(names){
+    var t=document.createElement('table');t.id='league';
+    var h=document.createElement('tr');h.append(el('th','チーム'));
+    names.forEach(function(n,i){var c=el('th',String(i+1));c.title=n;h.append(c)});['勝','分','負','順位'].forEach(function(s){h.append(el('th',s))});
+    var head=document.createElement('thead');head.append(h);t.append(head);
+    var body=document.createElement('tbody');
+    names.forEach(function(n,i){
+      var tr=document.createElement('tr');tr.append(el('th',(i+1)+'. '+n,'name'));
+      names.forEach(function(_,j){tr.append(el('td','',i===j?'x':''))});
+      for(var k=0;k<4;k++)tr.append(el('td',''));body.append(tr);
+    });
+    t.append(body);return t;
+  }
+  function read(){return $('teams').value.split(/\r?\n/).map(function(s){return s.trim()}).filter(Boolean)}
+  function hide(){$('res').hidden=true}
+  function make(){
+    hide();
+    var names=read(),kind=$('kind').value,courts=+$('courts').value,len=+$('len').value,gap=+$('gap').value,st=$('start').value.split(':');
+    var max=16,dup=names.filter(function(n,i){return names.indexOf(n)!==i});
+    var err=names.length<2?'チームを2つ以上、1行に1つずつ入れてください。':names.length>max?'チームは'+max+'までです(今は'+names.length+')。':dup.length?'同じ名前があります: '+dup[0]:
+      !(len>=1&&len<=180&&len%1===0)?'1試合の分数は、1〜180で入れてください。':!(gap>=0&&gap<=60&&gap%1===0)?'入れかえの分数は、0〜60で入れてください。':st.length<2?'開始の時刻を入れてください。':'';
+    $('msg').textContent=err;if(err)return;
+    var games=[],label={};
+    if(kind==='league'){
+      slotsFor(league(names.length),courts).forEach(function(s){games.push(s.map(function(g){return {text:names[g.a]+' 対 '+names[g.b]}}))});
+      var no=0;games.forEach(function(s){s.forEach(function(g){g.no=++no})});
+      $('h1').textContent='星取表';$('chart').textContent='';$('leaguewrap').textContent='';$('leaguewrap').append(table(names));
+    }else{
+      var t=cup(names.length),third=$('third').checked&&names.length>=4;
+      var side=function(x){return x.l?'試合'+x.no+'の勝者':names[x.team]};
+      t.rounds.forEach(function(r,i){
+        var list=r.map(function(m){return {no:m.no,text:roundName(i,t.rounds.length)+': '+side(m.l)+' 対 '+side(m.r)}});
+        if(third&&i===t.rounds.length-1)list.unshift({no:'3位',text:'3位決定戦: 試合'+t.root.l.no+'の敗者 対 試合'+t.root.r.no+'の敗者'});
+        /* 前の回が全部終わってから次の回を始める */
+        for(var k=0;k<list.length;k+=courts)games.push(list.slice(k,k+courts));
+      });
+      $('h1').textContent='トーナメント表';$('leaguewrap').textContent='';$('chart').textContent='';$('chart').append(bracket(t,names));
+    }
+    $('rows').textContent='';
+    var at=+st[0]*60+ +st[1],count=0;
+    games.forEach(function(slot){
+      slot.forEach(function(g,c){
+        var tr=document.createElement('tr');
+        [time(at),String(c+1),String(g.no)].forEach(function(x){tr.append(el('td',x))});
+        tr.append(el('td',g.text,'name'),el('td',''));$('rows').append(tr);count++;
+      });
+      at+=len+gap;
+    });
+    $('msg').textContent='';$('res').hidden=false;
+    $('h1').textContent+='('+count+'試合・終わりは'+time(at-gap)+'ごろ)';
+  }
+  $('make').onclick=make;
+  $('form').addEventListener('input',function(){hide();$('thirdl').hidden=$('kind').value!=='cup'});
+  $('mix').onclick=function(){var a=read();for(var k=a.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1)),t=a[k];a[k]=a[j];a[j]=t}$('teams').value=a.join('\n');hide()};
+  $('sample').onclick=function(){if($('teams').value.trim()&&!confirm('今の内容を、例で上書きします。よろしいですか？'))return;$('teams').value='1組\n2組\n3組\n4組\n5組\n6組';hide()};
+  $('clear').onclick=function(){if($('teams').value.trim()&&!confirm('入れた内容を全部消します。よろしいですか？'))return;$('teams').value='';$('msg').textContent='';hide()};
+  $('print').onclick=function(){print()};
+})();
+</script>
+</body></html>
