@@ -1,5 +1,6 @@
 /* 道具の紹介画像(img/)を撮り直し、data.js の大きさ(w・h)も直す。使い方: node tools-src/shots.js [道具のid ...] */
 const {chromium}=require(process.env.HOME+'/node_modules/playwright'),fs=require('fs'),path=require('path');process.chdir(path.join(__dirname,'..'));
+let srv;const http=()=>srv||(srv=new Promise(ok=>{const s=require('http').createServer((q,r)=>{const f=path.join(process.cwd(),decodeURIComponent(q.url.split('?')[0]));fs.readFile(f,(e,b)=>{r.writeHead(e?404:200,{'content-type':{'.html':'text/html; charset=utf-8','.js':'text/javascript'}[path.extname(f)]||'application/octet-stream'});r.end(e?'':b)})});s.listen(0,'127.0.0.1',()=>{s.unref();ok('http://127.0.0.1:'+s.address().port)})}));
 const c=(...s)=>async p=>{for(const x of s)await p.click(x)};
 const sample=c('#sample');
 // id:[フォルダ, 操作, 切り出しの始まり, 終わり, 高さの上限]
@@ -13,7 +14,7 @@ hanashi:['hanashi',async p=>{},'h1','#stage',1100],
 shiori:['shiori',async p=>{await p.click('#sample')},'#preview','.page >> nth=1',1100],
 kurasugae:['kurasugae',async p=>{await p.click('#sample');await p.click('#make');await p.waitForSelector('#res:not([hidden])')},'#res','#classes',1100],
 taisen:['taisen',async p=>{await p.click('#sample');await p.selectOption('#kind','cup');await p.click('#make')},'h1','#res',1100],mensetsu:['mensetsu',async p=>{await p.clock.install();await p.reload();await p.click('#next');await p.clock.runFor(23000)},'h1','.row:has(#next)'],
-pdfmatome:['pdf-matome',c('#sample','#go'),'h1','#out'],qr:['qr',c('#sample'),'h1','#view'],
+pdfmatome:['pdf-matome',async p=>{await p.click('#sample');await p.waitForFunction(()=>document.querySelectorAll('#pages img').length===5)},'#view','#view'],qr:['qr',c('#sample'),'h1','#view'],
 timer:['jugyo-timer',async p=>{await p.clock.install();await p.reload();await p.selectOption('#view','both');await c('text="5分"','#start')(p);await p.clock.runFor(48000)}],
 stopwatch:['stopwatch',async p=>{await p.clock.install();await p.reload();await p.fill('.row input:not([type=checkbox])','3').catch(()=>{});await p.click('#start');for(const t of [12370,11900,13050]){await p.clock.runFor(t);await p.click('#lap')}await p.clock.runFor(4230)}],
 shimei:['shimei',c('#pick','#pick','#pick')],pair:['pair',c('#go')],happyo:['happyo',c('#go','.it >> nth=0','.it >> nth=1')],yakuwari:['yakuwari',c('#go')],
@@ -30,7 +31,7 @@ zansu:['zansu',sample,'h2 >> nth=0','#res',1400],mendanwari:['mendan',sample,'h2
 flash:['flashcard',c('#sample','#start','#next','#next'),'#play','#play']};
 (async()=>{const b=await chromium.launch({channel:'chrome',args:['--lang=ja-JP'],env:{...process.env,LANG:'ja_JP.UTF-8',LANGUAGE:'ja'}});const only=process.argv.slice(2);let d=fs.readFileSync('data.js','utf8');const q=Object.keys(T).filter(k=>!only.length||only.includes(k)),R={};
 await Promise.all([1,2,3,4].map(async()=>{while(q.length){const id=q.shift(),[dir,act,from='h1',to,max=1000]=T[id];const p=await b.newPage({viewport:{width:900,height:900},deviceScaleFactor:2,locale:'ja-JP'});p.setDefaultTimeout(5000);
-try{await p.goto('file://'+process.cwd()+'/'+dir+'/index.html');await p.evaluate(()=>localStorage.clear());await act(p);await p.addStyleTag({content:'.ak-bar{visibility:hidden}'});await p.evaluate(()=>{document.activeElement.blur();scrollTo(0,0)});await p.mouse.move(0,0);await p.evaluate(()=>document.fonts.ready.then(()=>0));await p.waitForTimeout(150);
+try{await p.goto((dir==='pdf-matome'?await http():'file://'+process.cwd())+'/'+dir+'/index.html'); /* pdf.js は file:// では読めない */await p.evaluate(()=>localStorage.clear());await act(p);await p.addStyleTag({content:'.ak-bar{visibility:hidden}'});await p.evaluate(()=>{document.activeElement.blur();scrollTo(0,0)});await p.mouse.move(0,0);await p.evaluate(()=>document.fonts.ready.then(()=>0));await p.waitForTimeout(150);
 for(const [q,k] of [[from,'previousElementSibling'],[to,'nextElementSibling']])if(to)await p.locator(q).first().evaluate((e,k)=>{for(;e&&e!==document.body;e=e.parentElement)for(let n=e[k];n;n=n[k])n.style.visibility='hidden'},k);
 const y0=(await p.locator(from).first().boundingBox()).y;let e=to&&await p.locator(to).first().boundingBox();const end=e?e.y+e.height:await p.evaluate(()=>Math.max(...[...document.querySelectorAll('#app > *')].filter(x=>x.offsetHeight).map(x=>x.getBoundingClientRect().bottom)));
 const y=Math.max(0,Math.round(y0-28)),h=Math.round(Math.min(max,end+28-y));await p.screenshot({path:`img/${id}.png`,fullPage:true,clip:{x:0,y,width:900,height:h}});R[id]=[1800,h*2]}catch(x){console.log('NG',id,x.message.slice(0,200))}await p.close()}}));await b.close();

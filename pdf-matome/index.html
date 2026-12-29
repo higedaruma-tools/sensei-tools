@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline'; worker-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <title>PDFの結合と分割</title>
 <!--ak-font--><link rel="preload" href="../fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/num.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><!--/ak-font--><style>
 *{box-sizing:border-box}
@@ -14,6 +14,12 @@ input,select,textarea{border:1px solid #7d8884;border-radius:6px;padding:8px}
 #drop{border:2px dashed #00523f;border-radius:8px;padding:16px 18px;margin:16px 0;background:#f4f6f5}#drop.over{background:#dcebe6}#drop p{margin:0}
 #list{padding-left:1.4em}#list li{border-top:1px solid #dde2e0;padding:10px 0}.fname{margin:0;font-weight:700;overflow-wrap:anywhere}
 #list input{width:9em}#every{width:5em}
+#pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:0;list-style:none}
+#pages li{border:1px solid #dde2e0;border-radius:6px;padding:8px;cursor:grab}#pages li.over{border-color:#00523f;box-shadow:0 0 0 2px #00523f}
+.thumb{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#f4f6f5;overflow:hidden}
+.thumb img{max-width:100%;max-height:100%;box-shadow:0 0 0 1px #c5cecb}.thumb span{font-size:28px;color:#56615d}
+.cap{margin:6px 0;font-size:13px;line-height:1.5;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ops{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ops button{min-height:44px;padding:4px;font-size:14px}
 a.btn{display:inline-flex;align-items:center;min-height:46px;padding:8px 18px;border:1px solid #00523f;border-radius:6px;text-decoration:none;overflow-wrap:anywhere}
 /*ak*/
 /* 道具の共通デザイン。直すときは tools-src/tool.css を直して python3 tools-src/apply.py
@@ -88,8 +94,8 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 
 </script>
 <div id="app">
-  <h1>PDFの結合と分割<span class="badge">この端末の中だけで動作・通信なし</span></h1>
-  <p class="note">PDFや写真(JPG・PNG)を入れた順に1つのPDFにまとめます。必要なページだけ取り出す、向きを直す、何ページかごとに分けることもできます。</p>
+  <h1>PDFの結合と分割<span class="badge">この端末の中だけで動作・ファイルは送信されません</span></h1>
+  <p class="note">PDFや写真(JPG・PNG)を入れた順に1つのPDFにまとめます。ページの絵を見ながら、並べ替え、取り出し、向きの直し、分割もできます。</p>
   <div id="drop">
     <p>ここにファイルをドラッグして入れるか、下のボタンで選びます。</p>
     <div class="row"><button id="pick" type="button" class="main">ファイルを選ぶ</button><button id="sample" type="button">例を入れる</button><button id="clear" type="button">全部消す</button></div>
@@ -97,19 +103,26 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
   </div>
   <p id="msg" role="status"></p>
   <ol id="list"></ol>
+  <section id="view" hidden>
+    <h2>ページの一覧</h2>
+    <p class="note" id="count"></p>
+    <p class="note">この順でPDFになります。「前へ」「後ろへ」で動かします。パソコンではドラッグでも動かせます。</p>
+    <ol id="pages"></ol>
+    <div class="row"><button id="restore" type="button">最初の並びに戻す</button></div>
+  </section>
   <div id="make" hidden>
     <h2>作り方</h2>
     <div class="row"><label><input type="radio" name="how" value="one" checked> 1つのPDFにまとめる</label><label><input type="radio" name="how" value="split"> <input id="every" type="number" min="1" value="1" aria-label="何ページごとに分けるか">ページごとに分ける</label></div>
     <div class="row"><label>ファイル名 <input id="name" type="text" value="まとめ"></label><button id="go" type="button" class="main">PDFを作る</button></div>
     <div id="out"></div>
   </div>
-  <p class="note">「使うページ」は、空なら全部です。「1-3,5」のように入れると、その順に並びます。写真はA4の1ページになります。</p>
+  <p class="note">「使うページ」は、空なら全部です。「1-3,5」のように入れると、その順に並びます。下の一覧で、1ページずつ直すこともできます。写真はA4の1ページになります。</p>
   <p class="note">しおり(目次)や記入欄は、引き継がれないことがあります。パスワードがかかったPDFは使えません。できたPDFは、開いてページを確かめてから配ってください。個人情報を含むファイルから取り出したときは、ほかの人の情報が残っていないかも確かめてください。</p>
 </div>
 <script>
 "use strict";
 (function(){
-  var $=function(id){return document.getElementById(id)},items=[],urls=[];
+  var $=function(id){return document.getElementById(id)},items=[],order=[],urls=[];
   function el(tag,props,kids){var e=document.createElement(tag);Object.assign(e,props||{});(kids||[]).forEach(function(k){e.append(k)});return e}
   function say(t){$('msg').textContent=t}
   function reset(){urls.forEach(URL.revokeObjectURL);urls=[];$('out').textContent=''}
@@ -130,24 +143,100 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
       try{
         var isPdf=/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name);
         var doc=isPdf?await PDFLib.PDFDocument.load(await f.arrayBuffer()):await fromImage(f);
-        items.push({name:f.name,doc:doc,n:doc.getPageCount(),range:'',turn:0});
+        var it={name:f.name,doc:doc,n:doc.getPageCount(),range:'',turn:0,bad:false,data:isPdf?await f.arrayBuffer():null,thumbs:{},js:null};
+        items.push(it);order=order.concat(pagesOf(it));
       }catch(e){bad.push(f.name+(/encrypt/i.test(String(e&&e.message))?'(パスワードなどで保護されています)':'(読み込めません)'))}
     }
     say(bad.length?'入れられなかったファイル: '+bad.join('、'):'');draw();
   }
+  function pagesOf(it){
+    var ps=pages(it.range,it.n)||pages('',it.n);
+    return ps.map(function(p){return {it:it,p:p,turn:it.turn}});
+  }
+  /* 1つのファイルの分だけ、並びを作り直す(置く場所は、そのファイルの最初のページがあった所) */
+  function refill(it){
+    var at=order.findIndex(function(x){return x.it===it}),rest=order.filter(function(x){return x.it!==it});
+    if(at<0)at=rest.length;
+    rest.splice.apply(rest,[at,0].concat(pagesOf(it)));order=rest;
+  }
   function draw(){
-    $('list').textContent='';$('make').hidden=!items.length;
+    $('list').textContent='';$('make').hidden=$('view').hidden=!items.length;
     items.forEach(function(it,i){
       function btn(t,label,off,fn){var b=el('button',{type:'button',textContent:t,disabled:off,onclick:function(){fn();reset();draw()}});b.setAttribute('aria-label',it.name+'を'+label);return b}
-      function swap(j){var t=items[i];items[i]=items[j];items[j]=t}
-      var range=el('input',{type:'text',value:it.range,placeholder:'全部',oninput:function(){it.range=this.value;reset()}});
-      var turn=el('select',{onchange:function(){it.turn=+this.value;reset()}},[['0','そのまま'],['90','右に90度'],['180','上下を逆に'],['270','左に90度']].map(function(o){return el('option',{value:o[0],textContent:o[1]})}));
+      /* ファイルの順を入れ替えると、ページもファイルごとにまとまる */
+      function swap(j){var t=items[i];items[i]=items[j];items[j]=t;order.sort(function(a,b){return items.indexOf(a.it)-items.indexOf(b.it)})}
+      var range=el('input',{type:'text',value:it.range,placeholder:'全部',onchange:function(){
+        it.range=this.value;it.bad=!pages(it.range,it.n);reset();
+        if(it.bad)say(it.name+'の「使うページ」を確かめてください(1〜'+it.n+'の数字で、例: 1-3,5)。');else{say('');refill(it);drawPages()}
+      }});
+      var turn=el('select',{onchange:function(){it.turn=+this.value;order.forEach(function(x){if(x.it===it)x.turn=it.turn});reset();drawPages()}},[['0','そのまま'],['90','右に90度'],['180','上下を逆に'],['270','左に90度']].map(function(o){return el('option',{value:o[0],textContent:o[1]})}));
       turn.value=String(it.turn);
       $('list').append(el('li',{},[
         el('p',{className:'fname',textContent:it.name+'('+it.n+'ページ)'}),
         el('div',{className:'row'},[el('label',{},['使うページ ',range]),el('label',{},['向き ',turn]),
-          btn('↑','1つ上へ',i===0,function(){swap(i-1)}),btn('↓','1つ下へ',i===items.length-1,function(){swap(i+1)}),btn('外す','外す',false,function(){items.splice(i,1)})])]));
+          btn('↑','1つ上へ',i===0,function(){swap(i-1)}),btn('↓','1つ下へ',i===items.length-1,function(){swap(i+1)}),btn('外す','外す',false,function(){items.splice(i,1);order=order.filter(function(x){return x.it!==it});drop(it);say('')})])]));
     });
+    drawPages();
+  }
+
+  /* ページの絵。pdf.js は、ファイルを入れたときに初めて読み込む。絵が出なくても、PDFは作れる */
+  var lib=null,queue=Promise.resolve(),seen=null,dragFrom=-1;
+  function at(p){return new URL('../pdfjs/'+p,location.href).href}
+  function loadLib(){
+    return lib||(lib=import(at('pdf.min.js')).then(function(m){m.GlobalWorkerOptions.workerSrc=at('pdf.worker.min.js');return m}));
+  }
+  function open(it){
+    return it.js||(it.js=loadLib().then(async function(m){
+      var data=it.data?new Uint8Array(it.data.slice(0)):await it.doc.save();
+      return m.getDocument({data:data,cMapUrl:at('cmaps/'),cMapPacked:true,standardFontDataUrl:at('standard_fonts/'),wasmUrl:at('wasm/'),useWasm:false,isEvalSupported:false}).promise;
+    }));
+  }
+  function drop(it){if(it.js)it.js.then(function(d){d.loadingTask.destroy()},function(){})}
+  function thumb(it,p){
+    return it.thumbs[p]||(it.thumbs[p]=new Promise(function(done,fail){
+      queue=queue.then(async function(){
+        try{
+          var page=await (await open(it)).getPage(p+1),v=page.getViewport({scale:1});
+          v=page.getViewport({scale:300/Math.max(v.width,v.height)});
+          var c=el('canvas',{width:Math.ceil(v.width),height:Math.ceil(v.height)});
+          await page.render({canvas:c,viewport:v}).promise;
+          done(c.toDataURL('image/jpeg',0.8));page.cleanup();
+        }catch(e){fail(e)}
+      });
+    }));
+  }
+  function move(from,to){var x=order.splice(from,1)[0];order.splice(to,0,x)}
+  function drawPages(focus){
+    if(seen)seen.disconnect();
+    seen=new IntersectionObserver(function(list){list.forEach(function(e){
+      if(!e.isIntersecting)return;
+      seen.unobserve(e.target);var x=e.target.page;
+      thumb(x.it,x.p).then(function(src){var img=el('img',{src:src,alt:''});img.style.transform='rotate('+x.turn+'deg)';e.target.textContent='';e.target.append(img)},function(){});
+    })},{rootMargin:'300px'});
+    var box=$('pages');box.textContent='';
+    $('count').textContent='全部で'+order.length+'ページです。';
+    order.forEach(function(x,i){
+      var name=x.it.name+'の'+(x.p+1)+'ページ';
+      function btn(key,t,off,fn){
+        var b=el('button',{type:'button',textContent:t,disabled:off,onclick:function(){var next=fn();reset();drawPages({i:next,key:key})}});
+        b.dataset.key=key;b.setAttribute('aria-label',(i+1)+'番目('+name+')を'+t);return b;
+      }
+      var pic=el('div',{className:'thumb'},[el('span',{textContent:String(x.p+1)})]);pic.page=x;
+      var li=el('li',{draggable:true},[pic,
+        el('p',{className:'cap',textContent:(i+1)+'. p.'+(x.p+1)+' '+x.it.name,title:name}),
+        el('div',{className:'ops'},[
+          btn('prev','前へ',i===0,function(){move(i,i-1);return i-1}),
+          btn('next','後ろへ',i===order.length-1,function(){move(i,i+1);return i+1}),
+          btn('turn','回す',false,function(){x.turn=(x.turn+90)%360;return i}),
+          btn('del','外す',false,function(){order.splice(i,1);return Math.min(i,order.length-1)})])]);
+      li.ondragstart=function(e){dragFrom=i;e.dataTransfer.setData('text/plain',String(i));e.dataTransfer.effectAllowed='move'};
+      li.ondragend=function(){dragFrom=-1};
+      li.ondragover=function(e){if(dragFrom<0)return;e.preventDefault();li.classList.add('over')};
+      li.ondragleave=function(){li.classList.remove('over')};
+      li.ondrop=function(e){if(dragFrom<0)return;e.preventDefault();move(dragFrom,i);dragFrom=-1;reset();drawPages()};
+      box.append(li);seen.observe(pic);
+    });
+    if(focus&&box.children[focus.i]){var t=box.children[focus.i].querySelector('[data-key='+focus.key+']');if(t.disabled)t=box.children[focus.i].querySelector('button:not(:disabled)');t.focus({preventScroll:false})}
   }
   /* 「1-3,5,8-」を [0,1,2,4,7,…] に。全角も読む */
   function pages(text,n){
@@ -173,7 +262,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     });
     for(var entry of groups)for(var batch of entry[1]){
       var copied=await doc.copyPages(entry[0].doc,batch.map(function(y){return y.p}));
-      batch.forEach(function(y,j){out[y.i]={page:copied[j],turn:entry[0].turn}});
+      batch.forEach(function(y,j){out[y.i]={page:copied[j],turn:list[y.i].turn}});
     }
     out.forEach(function(o){
       if(o.turn)o.page.setRotation(PDFLib.degrees((o.page.getRotation().angle+o.turn)%360));
@@ -238,12 +327,9 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
   }
   async function make(){
     reset();say('');
-    var all=[];
-    for(var it of items){
-      var ps=pages(it.range,it.n);
-      if(!ps){say(it.name+'の「使うページ」を確かめてください(1〜'+it.n+'の数字で、例: 1-3,5)。');return}
-      ps.forEach(function(p){all.push({it:it,p:p})});
-    }
+    var all=order.slice(),wrong=items.find(function(it){return it.bad});
+    if(wrong){say(wrong.name+'の「使うページ」を確かめてください(1〜'+wrong.n+'の数字で、例: 1-3,5)。');return}
+    if(!all.length){say('ページがありません。「最初の並びに戻す」を押すか、ファイルを入れてください。');return}
     var every=document.querySelector('input[name=how]:checked').value==='split'?Math.floor(+$('every').value):all.length;
     if(!(every>=1)){say('何ページごとに分けるかは、1以上の数を入れてください。');return}
     var count=Math.ceil(all.length/every);
@@ -266,7 +352,8 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
   $('drop').ondragleave=function(){this.classList.remove('over')};
   $('drop').ondrop=function(e){e.preventDefault();this.classList.remove('over');add([...e.dataTransfer.files])};
   addEventListener('dragover',function(e){e.preventDefault()});addEventListener('drop',function(e){e.preventDefault()});
-  $('clear').onclick=function(){if(items.length&&!confirm('入れたファイルを一覧から全部外します。よろしいですか？'))return;items=[];reset();say('');draw()};
+  $('clear').onclick=function(){if(items.length&&!confirm('入れたファイルを一覧から全部外します。よろしいですか？'))return;items.forEach(drop);items=[];order=[];reset();say('');draw()};
+  $('restore').onclick=function(){order=[].concat.apply([],items.map(pagesOf));reset();drawPages()};
   $('sample').onclick=async function(){
     var files=[];
     for(var s of [['学級通信(例).pdf',2],['行事予定(例).pdf',3]]){
