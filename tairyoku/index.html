@@ -89,7 +89,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
   <h2>クラスの分をまとめて計算する</h2>
   <p class="note">表計算ソフトの表をコピーして貼り付けます。1行に1人分で、列の順は次のとおりです。氏名の列は入れないでください。</p>
   <p id="cols"></p>
-  <p class="note">握力は、左右の平均を出したあとの値を入れます。性別は「男」「女」。上で選んだ学年と持久力の種目で計算します。まだ測っていない欄は空のままにします。</p>
+  <p class="note">握力は、左右の平均を出したあとの値を入れます(小数があるときは四捨五入します)。性別は「男」「女」。上で選んだ学年と持久力の種目で計算します。まだ測っていない欄は空のままにします。</p>
   <textarea id="paste" aria-label="貼り付ける欄"></textarea>
   <div class="row"><button type="button" id="bulk" class="main">まとめて計算する</button><button type="button" id="bulksample">例を入れる</button></div>
   <ul id="errs"></ul>
@@ -158,7 +158,12 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     if(!r.length||!l.length)throw '右と左の両方を入れます';
     return Math.round((Math.max.apply(null,r)+Math.max.apply(null,l))/2);
   }
-  function fmt(k,v){return k==='dash'?(v/10).toFixed(1):k==='dist'?Math.floor(v/60)+"'"+('0'+v%60).slice(-2):String(v)}
+
+  /* まとめて計算の握力は、左右の平均の値。小数は四捨五入 */
+  function average(raw){
+    if(read('grip',raw)===null)return null;
+    return Math.round(parseFloat(norm(raw)));
+  }
 
   /* 1人分 */
   var state={};
@@ -225,7 +230,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
       if(!sex){errs.push(where+': 2列目の性別を「男」か「女」にします。');return}
       var total=0,done=0,pts=ks.map(function(k,i){
         try{
-          var v=read(k,c[i+2]||'');
+          var v=k==='grip'?average(c[i+2]||''):read(k,c[i+2]||''); /* 平均の値は四捨五入 */
           if(v===null)return '';
           var p=point(sex,k,v);total+=p;done++;return p;
         }catch(e){errs.push(where+'の「'+INFO[k][0]+'」: '+(typeof e==='string'?e:'読み取れません'));return ''}
