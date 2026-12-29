@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>体力テストの得点計算</title>
+<!--ak-font--><link rel="preload" href="../fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/num.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><!--/ak-font--><style>
+*{box-sizing:border-box}
+body{margin:0;color:#000;background:#fff;line-height:1.7}
+#app{padding:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:10px 0}
+button,select,input,textarea{font:inherit}
+button{cursor:pointer}
+input,select,textarea{border:1px solid #7d8884;border-radius:6px;padding:8px}
+#items{max-width:46em;border-top:2px solid #00523f}
+.item{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;border-bottom:1px solid #dde2e0;padding:10px 0}
+.item .nm{width:9.5em;font-weight:700}
+.item .in{flex:1;min-width:13em;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.item input{width:6.5em;min-height:46px}
+.item .pt{width:6em;text-align:right;font-weight:700}
+.item .warn{width:100%;color:#b3261e;font-size:14px}.item .warn:empty{display:none}
+textarea{width:100%;min-height:9em}
+.wrap{overflow-x:auto}table{border-collapse:collapse}th,td{border:1px solid #dde2e0;padding:5px 9px;text-align:right;white-space:nowrap}
+#errs{color:#b3261e;font-weight:700;padding-left:1.4em}#errs:empty{display:none}
+/*ak*/
+/* 道具の共通デザイン。直すときは tools-src/tool.css を直して python3 tools-src/apply.py
+   書体は fonts/ の BIZ UDPゴシック(400と700だけ)。太字=見出し・主なボタン・数字と結果 / 普通=説明・ラベル・ほかのボタン
+   フォントは開いたときに決まった3つだけを読む。入力した文字で通信が起きる作り(unicode-range の分割)にはしない */
+@font-face{font-family:"Akikoma UDP";font-weight:400;font-display:swap;src:url(../fonts/regular-core.woff2) format("woff2")}
+@font-face{font-family:"Akikoma UDP";font-weight:700;font-display:swap;src:url(../fonts/bold-core.woff2) format("woff2")}
+@font-face{font-family:"Akikoma Num";font-weight:700;font-display:swap;src:url(../fonts/num.woff2) format("woff2")}
+body{font-family:"Akikoma UDP","BIZ UDPGothic","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif}
+.ak-bar{display:none}
+@media screen{
+:root{--key:#00523f;--key2:#0b6a53;--tint:#dcebe6;--ink:#1c211f;--sub:#56615d;--line:#dde2e0;--edge:#8b9692;--soft:#f4f6f5;--r:6px;--num:"Akikoma Num","Akikoma UDP",monospace;--pad:max(20px,calc((100vw - 1040px)/2));color-scheme:light}
+html{-webkit-text-size-adjust:100%}
+body{background:#fff;color:var(--ink);line-height:1.7}
+:focus-visible{outline:3px solid var(--key);outline-offset:2px}
+.ak-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;padding:0 var(--pad);border-bottom:1px solid var(--line)}
+.ak-bar a{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);text-decoration:none;font-weight:400;font-size:14px}.ak-bar a:first-child{font-weight:700;font-size:18px}.ak-bar a:hover{color:var(--key);text-decoration:underline;text-underline-offset:5px}.ak-bar a:first-child:hover{text-decoration:none}.ak-bar svg{width:20px;height:20px;fill:var(--key)}
+:fullscreen .ak-bar{display:none}
+#app{max-width:none;padding:clamp(20px,3vw,36px) var(--pad) 72px}
+h1,body>header h1{font-size:clamp(24px,3vw,32px);font-weight:700;line-height:1.45;margin:0 0 6px}
+h1 .badge{display:block;margin:2px 0 0}
+.badge{background:none;border:0;padding:0;border-radius:0;color:var(--key);font-size:14px;font-weight:400;line-height:1.7}
+h2{font-size:20px;font-weight:700;line-height:1.5;margin-top:32px;margin-bottom:8px}
+.note,.legend{font-size:14px;line-height:1.75;color:var(--sub);max-width:52em}
+.row{gap:10px 14px;margin:14px 0}
+button{border:1px solid var(--edge);color:var(--ink);background:#fff;border-radius:var(--r);font-weight:400}
+button:hover:not(:disabled){border-color:var(--key);box-shadow:inset 0 0 0 1px var(--key)}
+#sbar button,.row button,.btns button,button.main,#tabs button,#app>button{border-radius:var(--r);padding:9px 18px;min-height:46px;font-size:16px}
+button.main,.tab.on{background:var(--key);border-color:var(--key);color:#fff;font-weight:700}button.main:hover:not(:disabled){background:var(--key2)}
+button.stop{background:#b3261e;border-color:#b3261e}
+button.on{background:var(--key);border-color:var(--key);color:#fff}
+input,select,textarea{border-color:var(--edge);border-radius:var(--r);background-color:#fff;color:var(--ink)}
+.row input:not([type=checkbox]):not([type=radio]),.row select{min-height:46px;padding:8px 12px}
+input[type=checkbox],input[type=radio]{accent-color:var(--key);width:18px;height:18px;vertical-align:-3px}
+textarea{padding:12px 14px}
+th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-color:var(--soft)}
+/* 一番見たい結果は、緑の面に白い文字 */
+#big:has(>.t),.plan,#now,#today,#stage:has(>#big),#disp{background:var(--key);border:0;border-radius:var(--r);color:#fff;padding:26px 24px;margin:20px 0}
+#big>.t,.plan>.t,#now .t,#today .t{color:#fff;font-size:16px;font-weight:400}
+#big>.v,#today .v,#now .v{font-family:var(--num);font-size:clamp(48px,9vw,112px);line-height:1.15}.plan>.v{font-size:clamp(24px,3.4vw,40px);line-height:1.4}
+.plan .chip,#stage .chip{color:var(--ink)}#stage #count{color:#fff}
+#stage>#big{font-family:var(--num);color:#fff;font-size:clamp(110px,26vw,300px)}#stage>#big.done{color:#fff;font-size:clamp(28px,6vw,56px)}
+/* 結果のまとまりは、上の線で区切る */
+#res:has(#head),#res:has(#big){border:0;border-top:2px solid var(--key);border-radius:0;padding:18px 0 0;margin-top:16px}#head{font-size:clamp(24px,3.4vw,40px);line-height:1.4}#res>#big{font-size:clamp(40px,7vw,84px);line-height:1.2}
+#verdict,#left{border-radius:var(--r);padding:18px 22px}#verdict{font-size:clamp(20px,2.6vw,28px)}#app a,main a{color:var(--key)}
+#left .v{word-break:normal;overflow-wrap:anywhere;font-size:clamp(26px,3.6vw,44px)}
+/* 番号や班の並び */
+.p,.g,.it,.d:not(td),.c:not(td):not(th),.l,.t:has(>.score):not(.top){background:var(--soft);border-color:transparent;border-radius:var(--r)}
+.t .score{font-family:var(--num)}
+.g .chip,.seat .chip{background:#fff;border-color:transparent}
+.seat{border-radius:4px}
+}
+/*/ak*/
+</style></head><body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
+<div id="app">
+  <h1>体力テストの得点計算<span class="badge">この端末の中だけで動作・通信なし</span></h1>
+  <p class="note">中学生・高校生(12〜19歳)の新体力テストです。記録を入れると、項目ごとの得点、合計点、総合評価(A〜E)が出ます。小学生は得点表がちがうので使えません。</p>
+  <div class="row">
+    <label>性別 <select id="sex"><option value="m">男子</option><option value="f">女子</option></select></label>
+    <label>学年 <select id="age"></select></label>
+    <label>持久力の種目 <select id="run"><option value="shuttle">20mシャトルラン</option><option value="dist">持久走</option></select></label>
+  </div>
+  <p class="note">総合評価の年齢は、その年の4月1日現在です。年度の途中で誕生日が来ても変わりません。</p>
+  <div class="row"><button type="button" id="sample">例を入れる</button><button type="button" id="clear">記録を消す</button></div>
+  <div id="items"></div>
+  <div id="big" role="status"></div>
+
+  <h2>クラスの分をまとめて計算する</h2>
+  <p class="note">表計算ソフトの表をコピーして貼り付けます。1行に1人分で、列の順は次のとおりです。氏名の列は入れないでください。</p>
+  <p id="cols"></p>
+  <p class="note">握力は、左右の平均を出したあとの値を入れます。性別は「男」「女」。上で選んだ学年と持久力の種目で計算します。まだ測っていない欄は空のままにします。</p>
+  <textarea id="paste" aria-label="貼り付ける欄"></textarea>
+  <div class="row"><button type="button" id="bulk" class="main">まとめて計算する</button><button type="button" id="bulksample">例を入れる</button></div>
+  <ul id="errs"></ul>
+  <div id="res" hidden>
+    <p id="sum"></p>
+    <div class="wrap"><table id="tbl"></table></div>
+    <div class="row"><button type="button" id="copy">表をコピーする</button><button type="button" id="csv">CSVで保存</button></div>
+    <p class="note" id="copied" role="status"></p>
+  </div>
+  <p class="note">得点表と丸め方は、スポーツ庁「<a href="https://www.mext.go.jp/sports/content/20240301-kensport01-300000765_2.pdf" target="_blank" rel="noopener">新体力テスト実施要項(12歳〜19歳対象)</a>」によります(2026年12月に確認)。入れた記録は保存しません。ページを閉じると消えます。通知表などに使う前に、数人分を得点表と見比べてください。</p>
+</div>
+<script>
+"use strict";
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  function el(tag,props,kids){var e=document.createElement(tag);Object.assign(e,props||{});(kids||[]).forEach(function(k){e.append(k)});return e}
+  /* 10点〜2点の境目。これに届かなければ1点。50mは0.1秒単位の整数、持久走は秒 */
+  var T={
+    m:{grip:[56,51,47,43,38,33,28,23,18],situp:[35,33,30,27,25,22,19,16,13],flex:[64,58,53,49,44,39,33,28,21],side:[63,60,56,53,49,45,41,37,30],dist:[299,316,333,355,382,410,450,499,560],shuttle:[125,113,102,90,76,63,51,37,26],dash:[66,68,70,72,75,79,84,90,97],jump:[265,254,242,230,218,203,188,170,150],ball:[37,34,31,28,25,22,19,16,13]},
+    f:{grip:[36,33,30,28,25,23,20,17,14],situp:[29,26,23,20,18,15,13,11,8],flex:[63,58,54,50,45,40,35,30,23],side:[53,50,48,45,42,39,36,32,27],dist:[229,242,259,277,296,318,342,374,417],shuttle:[88,76,64,54,44,35,27,21,15],dash:[77,80,83,86,89,93,98,103,112],jump:[210,200,190,179,168,157,145,132,118],ball:[23,20,18,16,14,12,11,10,8]}
+  };
+  var LOW={dash:1,dist:1};
+  /* 総合評価のA・B・C・Dの下限(12歳〜19歳) */
+  var GRADE={A:[51,57,60,61,63,65,65,65],B:[41,47,51,52,53,54,54,54],C:[32,37,41,41,42,43,43,43],D:[22,27,31,31,31,31,31,31]};
+  var AGES=[[12,'中1(12歳)'],[13,'中2(13歳)'],[14,'中3(14歳)'],[15,'高1(15歳)'],[16,'高2(16歳)'],[17,'高3(17歳)'],[18,'18歳'],[19,'19歳']];
+  /* 名前, 単位, 受け付ける範囲 */
+  var INFO={grip:['握力','kg',0,100],situp:['上体起こし','回',0,80],flex:['長座体前屈','cm',0,120],side:['反復横とび','点',0,100],dist:['持久走','',150,1800],shuttle:['20mシャトルラン','回',0,247],dash:['50m走','秒',50,300],jump:['立ち幅とび','cm',30,400],ball:['ハンドボール投げ','m',0,80]};
+  function keys(){return ['grip','situp','flex','side',$('run').value,'dash','jump','ball']}
+  function norm(s){return String(s).normalize('NFKC').replace(/\s/g,'')}
+  /* 文字を、得点表と比べる整数にする。空は null、読めないときは例外 */
+  function read(k,raw){
+    var s=norm(raw),m,v;
+    if(!s)return null;
+    if(k==='dist'){
+      s=s.replace(/[’′]/g,"'").replace(/[”″]/g,'"');
+      m=s.match(/^(\d{1,2})(?:分|'|:)(\d{1,2})(\.\d+)?(?:秒|"|'')?$/);
+      if(!m||+m[2]>59)throw "分と秒を「5'16」か「5:16」の形で入れます";
+      v=+m[1]*60+ +m[2]+(/[1-9]/.test(m[3]||'')?1:0);
+    }else{
+      s=s.replace(new RegExp('('+INFO[k][1]+')$','i'),'');
+      m=s.match(/^(\d+)(?:\.(\d*))?$/);
+      if(!m)throw '数字で入れます';
+      var frac=m[2]||'';
+      if(k==='dash')v=+m[1]*10+ +(frac[0]||0)+(/[1-9]/.test(frac.slice(1))?1:0); /* 1/10秒未満は切り上げ */
+      else if(k==='situp'||k==='side'||k==='shuttle'){if(/[1-9]/.test(frac))throw '小数は使えません';v=+m[1]}
+      else v=+m[1]; /* cm・m・kg は未満を切り捨て */
+    }
+    if(v<INFO[k][2]||v>INFO[k][3])throw '数がまちがっていないか確かめてください';
+    return v;
+  }
+  function point(sex,k,v){
+    var t=T[sex][k];
+    for(var i=0;i<t.length;i++)if(LOW[k]?v<=t[i]:v>=t[i])return 10-i;
+    return 1;
+  }
+  function grade(age,total){
+    var i=age-12,g=['A','B','C','D'];
+    for(var n=0;n<g.length;n++)if(total>=GRADE[g[n]][i])return {g:g[n],next:n?g[n-1]:null,need:n?GRADE[g[n-1]][i]-total:0};
+    return {g:'E',next:'D',need:GRADE.D[i]-total};
+  }
+  /* 握力: 左右それぞれよい方(kg未満切り捨て)を平均して四捨五入 */
+  function grip(vals){
+    var v=vals.map(function(x){return read('grip',x)});
+    var r=[v[0],v[1]].filter(function(x){return x!==null}),l=[v[2],v[3]].filter(function(x){return x!==null});
+    if(!r.length&&!l.length)return null;
+    if(!r.length||!l.length)throw '右と左の両方を入れます';
+    return Math.round((Math.max.apply(null,r)+Math.max.apply(null,l))/2);
+  }
+  function fmt(k,v){return k==='dash'?(v/10).toFixed(1):k==='dist'?Math.floor(v/60)+"'"+('0'+v%60).slice(-2):String(v)}
+
+  /* 1人分 */
+  var state={};
+  function drawItems(){
+    var box=$('items');box.textContent='';
+    keys().forEach(function(k){
+      var inputs=[],wrap=el('span',{className:'in'});
+      var labels=k==='grip'?['右1回目','右2回目','左1回目','左2回目']:[''];
+      labels.forEach(function(lb,i){
+        var id=k+i,inp=el('input',{type:'text',value:state[id]||'',inputMode:k==='dist'?'text':'decimal',placeholder:lb||(k==='dist'?"5'16":'')});
+        inp.setAttribute('aria-label',INFO[k][0]+' '+lb);
+        inp.oninput=function(){state[id]=this.value;calc()};
+        inputs.push(inp);wrap.append(inp);
+      });
+      wrap.append(el('span',{textContent:k==='dist'?($('sex').value==='m'?'(男子1500m)':'(女子1000m)'):INFO[k][1]}));
+      var row=el('div',{className:'item'},[el('span',{className:'nm',textContent:INFO[k][0]}),wrap,el('span',{className:'pt'}),el('span',{className:'warn'})]);
+      row.dataset.k=k;box.append(row);
+    });
+    calc();
+  }
+  function calc(){
+    var sex=$('sex').value,age=+$('age').value,total=0,done=0,bad=0;
+    [].forEach.call($('items').children,function(row){
+      var k=row.dataset.k,pt='',note='',warn='';
+      var vals=[].map.call(row.querySelectorAll('input'),function(i){return i.value});
+      try{
+        var v=k==='grip'?grip(vals):read(k,vals[0]);
+        if(v!==null){var p=point(sex,k,v);total+=p;done++;pt=p+'点';if(k==='grip')note=' 平均'+v+'kg'}
+      }catch(e){warn=typeof e==='string'?e:'読み取れません';bad++}
+      row.querySelector('.pt').textContent=pt;
+      row.querySelector('.warn').textContent=warn;
+      if(k==='grip')row.querySelector('.nm').textContent=INFO.grip[0]+note;
+    });
+    var big=$('big');big.textContent='';
+    if(!done&&!bad)return;
+    var head,line;
+    if(done===8){
+      var g=grade(age,total);
+      head='合計 '+total+'点 ／ 総合評価';line=g.g;
+      big.append(el('div',{className:'t',textContent:head}),el('div',{className:'v',textContent:line}));
+      if(g.next)big.append(el('div',{className:'t',textContent:g.next+'まで あと'+g.need+'点'}));
+    }else{
+      big.append(el('div',{className:'t',textContent:'8項目そろうと総合評価が出ます(あと'+(8-done)+'項目'+(bad?'、読み取れない欄があります':'')+')'}),el('div',{className:'v',textContent:total+'点'}));
+    }
+  }
+
+  /* まとめて */
+  var table=[];
+  function header(){return ['番号','性別'].concat(keys().map(function(k){return INFO[k][0]}))}
+  function clearRes(){table=[];$('res').hidden=true;$('errs').textContent='';$('copied').textContent=''}
+  function showCols(){$('cols').textContent=header().join(' → ')}
+  function bulk(){
+    clearRes();
+    var age=+$('age').value,ks=keys(),errs=[],rows=[],count={A:0,B:0,C:0,D:0,E:0},short=0;
+    $('paste').value.split(/\r?\n/).forEach(function(line,n){
+      if(!line.trim())return;
+      var c=line.indexOf('\t')>=0?line.split('\t'):line.split(/[,，]/);
+      c=c.map(function(x){return x.trim()});
+      if(!rows.length&&!errs.length&&/番号/.test(c[0]))return;
+      var where=(n+1)+'行目';
+      if(c.length>10&&c.slice(10).join('')){errs.push(where+': 列が多すぎます。氏名の列があれば外してください。');return}
+      var no=norm(c[0]||''),sx=norm(c[1]||''),sex=/^男/.test(sx)?'m':/^女/.test(sx)?'f':null;
+      if(!/^\d{1,4}$/.test(no)){errs.push(where+': 1列目は番号(数字)にします。');return}
+      if(!sex){errs.push(where+': 2列目の性別を「男」か「女」にします。');return}
+      var total=0,done=0,pts=ks.map(function(k,i){
+        try{
+          var v=read(k,c[i+2]||'');
+          if(v===null)return '';
+          var p=point(sex,k,v);total+=p;done++;return p;
+        }catch(e){errs.push(where+'の「'+INFO[k][0]+'」: '+(typeof e==='string'?e:'読み取れません'));return ''}
+      });
+      var g='';
+      if(done===8){g=grade(age,total).g;count[g]++}else short++;
+      rows.push([no,sex==='m'?'男':'女'].concat(pts,[total,g||'未']));
+    });
+    errs.forEach(function(t){$('errs').append(el('li',{textContent:t}))});
+    if(!rows.length){if(!errs.length)$('errs').append(el('li',{textContent:'表を貼り付けてから押してください。'}));return}
+    table=[header().concat(['合計','段階'])].concat(rows);
+    var t=$('tbl');t.textContent='';
+    table.forEach(function(r,i){t.append(el('tr',{},r.map(function(x){return el(i?'td':'th',{textContent:x})})))});
+    $('sum').textContent=rows.length+'人分の得点です。 '+Object.keys(count).map(function(k){return k+' '+count[k]+'人'}).join('・')+(short?'・8項目そろっていない '+short+'人(段階は「未」)':'')+(errs.length?'。上の赤い欄は計算に入っていません。':'');
+    $('res').hidden=false;
+  }
+  $('copy').onclick=async function(){
+    var text=table.map(function(r){return r.join('\t')}).join('\n');
+    try{await navigator.clipboard.writeText(text);$('copied').textContent='コピーしました。表計算ソフトに貼り付けられます。'}
+    catch(e){$('copied').textContent='コピーできませんでした。「CSVで保存」を使ってください。'}
+  };
+  $('csv').onclick=function(){
+    var u=URL.createObjectURL(new Blob(['\ufeff'+table.map(function(r){return r.join(',')}).join('\r\n')],{type:'text/csv'}));
+    var a=el('a',{href:u,download:'体力テストの得点.csv'});document.body.append(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},1000);
+  };
+  $('bulk').onclick=bulk;
+  $('paste').oninput=clearRes;
+  $('bulksample').onclick=function(){
+    var run=$('run').value==='dist'?["6'02","4'31","7'10","5'00"]:['82','51','60','40'];
+    $('paste').value=[[1,'男',31,27,42,52,run[0],'7.9',205,21],[2,'女',24,22,48,46,run[1],'8.8',172,13],[3,'男',26,21,35,47,run[2],'8.3',190,18],[4,'女',21,'',39,40,run[3],'9.2',160,12]].map(function(r){return r.join('\t')}).join('\n');
+    bulk();
+  };
+  $('sample').onclick=function(){
+    state={grip0:'30.4',grip1:'31.8',grip2:'29.5',grip3:'28.1',situp0:'27',flex0:'45',side0:'52',shuttle0:'80',dist0:"6'02",dash0:'7.8',jump0:'210',ball0:'22'};drawItems();
+  };
+  $('clear').onclick=function(){state={};drawItems()};
+  $('sex').onchange=drawItems;
+  $('age').onchange=function(){calc();clearRes()};
+  $('run').onchange=function(){showCols();drawItems();clearRes()};
+  AGES.forEach(function(a){$('age').append(el('option',{value:a[0],textContent:a[1]}))});
+  window.__t={T:T,GRADE:GRADE,read:read,point:point,grade:grade,grip:grip};
+  showCols();drawItems();
+})();
+</script>
+</body></html>
