@@ -20,10 +20,16 @@ button.main{background:#00523f;color:#fff}
 .t .rank{display:inline-block;font-size:.85rem;color:#56615d;font-weight:700;margin-left:6px}
 .t .score{display:block;font-size:3rem;font-weight:800;line-height:1.2}
 .t.top{border-color:#d9a400;background:#fffbea}
+.sw{display:inline-block;width:1em;height:1em;margin-right:6px;vertical-align:-2px;border:1px solid #56615d;border-radius:3px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+select{font:inherit;font-size:1.05rem;padding:8px;border:1px solid #7d8884;border-radius:8px}
+#turn{font-size:1.3rem;font-weight:700;margin:4px 0}
+#points input{width:4.5em}
+#rankbox[hidden]{display:none}
+summary{cursor:pointer;min-height:44px;line-height:44px}
 .t .btns{display:flex;gap:6px;justify-content:center;margin-top:6px}
 .t .btns button{padding:8px 12px;font-size:1rem}
 .t .btns button.minus{border-color:#b3261e;color:#b3261e}
-@media print{.row,.note,.badge,#msg,.btns{display:none}#app{padding:0}h1{font-size:1.1rem}.t{break-inside:avoid}}
+@media print{.row,.note,.badge,#msg,.btns,#rankbox{display:none}#app{padding:0}h1{font-size:1.1rem}.t{break-inside:avoid}}
 /*ak*/
 /* 道具の共通デザイン。直すときは tools-src/tool.css を直して python3 tools-src/apply.py
    書体は fonts/ の BIZ UDPゴシック(400と700だけ)。太字=見出し・主なボタン・数字と結果 / 普通=説明・ラベル・ほかのボタン
@@ -81,6 +87,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
   <h1>得点集計ツール(班対抗)<span class="badge">入力した内容は送信されません</span></h1>
   <p class="note">班ごとの得点を、ボタンで足していきます。名前は使いません。班の番号だけで動きます。</p>
   <div class="row">
+    <label>組の分け方 <select id="kind" autocomplete="off"><option value="0">班(番号)</option><option value="2">赤白</option><option value="3">3色</option><option value="4">4色</option><option value="5">5色</option></select></label>
     <label>班の数 <input type="number" id="g" min="2" max="10" value="6"></label>
     <button id="make" type="button">この班の数にする</button>
     <label><input type="checkbox" id="sort"> 得点の高い順に並べる</label>
@@ -89,48 +96,94 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     <button id="undo" type="button">ひとつ戻す</button>
     <button id="zero" type="button">全部0点にする</button>
     <button id="print" type="button">印刷する</button>
+    <button id="rank" type="button" aria-pressed="false">順位で入力</button>
+  </div>
+  <div id="rankbox" hidden>
+    <p id="turn" role="status"></p>
+    <details><summary>順位の点を変える</summary><div class="row" id="points"></div></details>
   </div>
   <div id="msg"></div>
   <div id="board"></div>
-  <p class="note">得点は、ページを閉じたり読み込み直したりすると消えます(保存しません)。「この班の数にする」を押すと、得点も0点に戻ります。</p>
+  <p class="note">「順位で入力」は、勝った順に押すと順位の点が入ります(6位まで)。得点は、ページを閉じたり読み込み直したりすると消えます(保存しません)。「この班の数にする」を押すと、得点も0点に戻ります。</p>
 </div>
 <script>
 (function(){
   var $=function(id){return document.getElementById(id)};
   var sc=[], hist=[];
+  var COLORS=[['赤組','#c62828'],['白組','#ffffff'],['青組','#1565c0'],['黄組','#f9c80e'],['緑組','#2e7d32']];
+  var colors=0, ranking=false, round=[], pts=[10,8,6,4,2,1];
+  function places(){return Math.min(sc.length,6)}
+  function label(i){return colors?COLORS[i][0]:(i+1)+'班'}
   function toHalf(s){return s.replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248)})}
   function make(){
-    var g=parseInt(toHalf($('g').value),10); if(!(g>=2&&g<=10)){g=6;$('g').value=6}
-    sc=[]; for(var i=0;i<g;i++) sc.push(0); hist=[]; $('msg').textContent=''; draw();
+    colors=Number($('kind').value); $('g').disabled=!!colors;
+    var g=colors||parseInt(toHalf($('g').value),10); if(!(g>=2&&g<=10)){g=6;$('g').value=6}
+    sc=[]; for(var i=0;i<g;i++) sc.push(0); hist=[]; round=[]; $('msg').textContent=''; drawPoints(); draw();
   }
   function ranks(){
     return sc.map(function(v){ var r=1; sc.forEach(function(w){ if(w>v) r++ }); return r });
   }
   function add(i,d){ sc[i]+=d; hist.push([i,d]); $('msg').textContent=''; draw() }
+  function drawPoints(){
+    var box=$('points'); box.innerHTML='';
+    for(var k=0;k<places();k++)(function(k){
+      var l=document.createElement('label'), n=document.createElement('input');
+      n.type='number'; n.min=0; n.max=999; n.value=pts[k]; n.autocomplete='off';
+      n.addEventListener('input',function(){var v=Math.round(Number(n.value));pts[k]=v>=0&&v<=999?v:0;turn()});
+      l.append((k+1)+'位 ',n,' 点'); box.appendChild(l);
+    })(k);
+  }
+  function turn(){$('turn').textContent=ranking?'次は '+(round.length+1)+'位('+pts[round.length]+'点)。その順位の'+(colors?'組':'班')+'を押します。':''}
+  function place(i){
+    var k=round.length, before=round.slice();
+    sc[i]+=pts[k]; hist.push([i,pts[k],before]); round.push(i); $('msg').textContent='';
+    if(round.length>=places()){round=[];$('msg').textContent=places()+'位まで入れました。次の回は、また1位からです。'}
+    draw();
+  }
   function draw(){
     var box=$('board'), rk=ranks(), order=sc.map(function(_,i){return i});
-    if($('sort').checked) order.sort(function(a,b){ return sc[b]-sc[a]||a-b });
+    /* 順位を入れている途中は、押す場所が動かないように並べかえない */
+    if($('sort').checked&&!round.length) order.sort(function(a,b){ return sc[b]-sc[a]||a-b });
     var max=Math.max.apply(null,sc); box.innerHTML='';
     order.forEach(function(i){
       var d=document.createElement('div'); d.className='t'+((max>0&&sc[i]===max)?' top':'');
-      var nm=document.createElement('span'); nm.className='name'; nm.appendChild(document.createTextNode((i+1)+'班'));
+      var nm=document.createElement('span'); nm.className='name';
+      if(colors){var sw=document.createElement('span'); sw.className='sw'; sw.style.background=COLORS[i][1]; nm.appendChild(sw)}
+      nm.appendChild(document.createTextNode(label(i)));
       var rs=document.createElement('span'); rs.className='rank'; rs.textContent=rk[i]+'位'; nm.appendChild(rs);
       var v=document.createElement('span'); v.className='score'; v.textContent=sc[i];
       var b=document.createElement('div'); b.className='btns';
-      [[1,'+1'],[5,'+5'],[10,'+10'],[-1,'−1']].forEach(function(p){
+      if(ranking){
+        var done=round.indexOf(i), rb=document.createElement('button'); rb.type='button';
+        rb.textContent=done>=0?'今の回は '+(done+1)+'位':(round.length+1)+'位にする'; rb.disabled=done>=0;
+        rb.setAttribute('aria-label',label(i)+' '+rb.textContent);
+        rb.addEventListener('click',function(){ place(i) }); b.appendChild(rb);
+      }else [[1,'+1'],[5,'+5'],[10,'+10'],[-1,'−1']].forEach(function(p){
         var bt=document.createElement('button'); bt.type='button'; bt.textContent=p[1]; if(p[0]<0) bt.className='minus';
         bt.addEventListener('click',function(){ add(i,p[0]) }); b.appendChild(bt);
       });
       d.appendChild(nm); d.appendChild(v); d.appendChild(b); box.appendChild(d);
     });
+    turn();
   }
   $('make').addEventListener('click',make);
+  /* 得点があるうちは、選んだだけでは消さない */
+  $('kind').addEventListener('change',function(){
+    if(!hist.length) return make();
+    $('g').disabled=Number($('kind').value)>0;
+    $('msg').textContent='「この班の数にする」を押すと切りかわります(得点は0点に戻ります)。';
+  });
+  $('rank').addEventListener('click',function(){
+    ranking=!ranking; round=[]; $('rankbox').hidden=!ranking;
+    $('rank').textContent=ranking?'順位の入力をやめる':'順位で入力'; $('rank').setAttribute('aria-pressed',ranking); $('rank').classList.toggle('on',ranking);
+    $('msg').textContent=''; draw();
+  });
   $('sort').addEventListener('change',draw);
   $('undo').addEventListener('click',function(){
     if(!hist.length){ $('msg').textContent='戻せる操作がありません'; return }
-    var h=hist.pop(); sc[h[0]]-=h[1]; $('msg').textContent=''; draw();
+    var h=hist.pop(); sc[h[0]]-=h[1]; if(h[2]) round=h[2]; $('msg').textContent=''; draw();
   });
-  $('zero').addEventListener('click',function(){ sc=sc.map(function(){return 0}); hist=[]; $('msg').textContent=''; draw() });
+  $('zero').addEventListener('click',function(){ sc=sc.map(function(){return 0}); hist=[]; round=[]; $('msg').textContent=''; draw() });
   $('print').addEventListener('click',function(){window.print()});
   make();
 })();
