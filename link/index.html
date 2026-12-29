@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>リンク集づくり(よく使うページを一覧に)</title>
+<!--ak-font--><link rel="preload" href="../fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/num.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22-4%20-4%2032%2032%22%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M-4-4h32v32H-4z%22/%3E%3Cpath%20fill%3D%22%2300523f%22%20d%3D%22M0%200h7v7H0zM8.5%200h7v7h-7zM17%200h7v7h-7zM0%208.5h7v7H0zM17%208.5h7v7h-7zM0%2017h7v7H0zM8.5%2017h7v7h-7zM17%2017h7v7h-7z%22/%3E%3C/svg%3E" type="image/svg+xml"><!--/ak-font--><style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;color:#000;background:#fff}
+#app{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:1.2rem;margin:0 0 6px}
+h2{font-size:1.05rem;margin:18px 0 6px}
+.badge{display:inline-block;font-size:.8rem}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:12px 0}
+select,input{font:inherit;font-size:1rem;padding:8px;border:1px solid #7d8884;border-radius:8px;max-width:100%}
+button{font:inherit;font-size:1.05rem;padding:10px 18px;border:1px solid #00523f;background:#fff;color:#00523f;border-radius:10px;cursor:pointer}
+button.main{background:#00523f;color:#fff}
+.note{color:#56615d;font-size:.9rem;margin:6px 0}
+#url{width:min(100%,28em)}
+#list h3{font-size:1rem;margin:16px 0 4px;border-bottom:2px solid #00523f;padding-bottom:4px}
+#list ul{list-style:none;margin:0;padding:0}
+#list li{display:flex;gap:10px;align-items:center;border-bottom:1px solid #dde2e0;padding:8px 0}
+#list a{flex:1;min-width:0;font-size:1.15rem;font-weight:700;overflow-wrap:anywhere;min-height:44px;display:flex;flex-direction:column;justify-content:center}
+#list a small{font-size:.8rem;font-weight:400;color:#56615d}
+#list button{font-size:.95rem;padding:8px 12px;min-height:44px;flex:none}
+/*ak*/
+/* 道具の共通デザイン。直すときは tools-src/tool.css を直して python3 tools-src/apply.py
+   書体は fonts/ の BIZ UDPゴシック(400と700だけ)。太字=見出し・主なボタン・数字と結果 / 普通=説明・ラベル・ほかのボタン
+   フォントは開いたときに決まった3つだけを読む。入力した文字で通信が起きる作り(unicode-range の分割)にはしない */
+@font-face{font-family:"Akikoma UDP";font-weight:400;font-display:swap;src:url(../fonts/regular-core.woff2) format("woff2")}
+@font-face{font-family:"Akikoma UDP";font-weight:700;font-display:swap;src:url(../fonts/bold-core.woff2) format("woff2")}
+@font-face{font-family:"Akikoma Num";font-weight:700;font-display:swap;src:url(../fonts/num.woff2) format("woff2")}
+body{font-family:"Akikoma UDP","BIZ UDPGothic","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif}
+.ak-bar{display:none}
+@media screen{
+:root{--key:#00523f;--key2:#0b6a53;--tint:#dcebe6;--ink:#1c211f;--sub:#56615d;--line:#dde2e0;--edge:#8b9692;--soft:#f4f6f5;--r:6px;--num:"Akikoma Num","Akikoma UDP",monospace;--pad:max(20px,calc((100vw - 1040px)/2));color-scheme:light}
+html{-webkit-text-size-adjust:100%}
+body{background:#fff;color:var(--ink);line-height:1.7}
+:focus-visible{outline:3px solid var(--key);outline-offset:2px}
+.ak-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;padding:0 var(--pad);border-bottom:1px solid var(--line)}
+.ak-bar a{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);text-decoration:none;font-weight:400;font-size:14px}.ak-bar a:first-child{font-weight:700;font-size:18px}.ak-bar a:hover{color:var(--key);text-decoration:underline;text-underline-offset:5px}.ak-bar a:first-child:hover{text-decoration:none}.ak-bar svg{width:20px;height:20px;fill:var(--key)}
+:fullscreen .ak-bar{display:none}
+#app{max-width:none;padding:clamp(20px,3vw,36px) var(--pad) 72px}
+h1,body>header h1{font-size:clamp(24px,3vw,32px);font-weight:700;line-height:1.45;margin:0 0 6px}
+h1 .badge{display:block;margin:2px 0 0}
+.badge{background:none;border:0;padding:0;border-radius:0;color:var(--key);font-size:14px;font-weight:400;line-height:1.7}
+h2{font-size:20px;font-weight:700;line-height:1.5;margin-top:32px;margin-bottom:8px}
+.note,.legend{font-size:14px;line-height:1.75;color:var(--sub);max-width:52em}
+.row{gap:10px 14px;margin:14px 0}
+button{border:1px solid var(--edge);color:var(--ink);background:#fff;border-radius:var(--r);font-weight:400}
+button:hover:not(:disabled){border-color:var(--key);box-shadow:inset 0 0 0 1px var(--key)}
+#sbar button,.row button,.btns button,button.main,#tabs button,#app>button{border-radius:var(--r);padding:9px 18px;min-height:46px;font-size:16px}
+button.main,.tab.on{background:var(--key);border-color:var(--key);color:#fff;font-weight:700}button.main:hover:not(:disabled){background:var(--key2)}
+button.stop{background:#b3261e;border-color:#b3261e}
+button.on{background:var(--key);border-color:var(--key);color:#fff}
+input,select,textarea{border-color:var(--edge);border-radius:var(--r);background-color:#fff;color:var(--ink)}
+.row input:not([type=checkbox]):not([type=radio]),.row select{min-height:46px;padding:8px 12px}
+input[type=checkbox],input[type=radio]{accent-color:var(--key);width:18px;height:18px;vertical-align:-3px}
+textarea{padding:12px 14px}
+th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-color:var(--soft)}
+/* 一番見たい結果は、緑の面に白い文字 */
+#big:has(>.t),.plan,#now,#today,#stage:has(>#big),#disp{background:var(--key);border:0;border-radius:var(--r);color:#fff;padding:26px 24px;margin:20px 0}
+#big>.t,.plan>.t,#now .t,#today .t{color:#fff;font-size:16px;font-weight:400}
+#big>.v,#today .v,#now .v{font-family:var(--num);font-size:clamp(48px,9vw,112px);line-height:1.15}.plan>.v{font-size:clamp(24px,3.4vw,40px);line-height:1.4}
+.plan .chip,#stage .chip{color:var(--ink)}#stage #count{color:#fff}
+#stage>#big{font-family:var(--num);color:#fff;font-size:clamp(110px,26vw,300px)}#stage>#big.done{color:#fff;font-size:clamp(28px,6vw,56px)}
+/* 結果のまとまりは、上の線で区切る */
+#res:has(#head),#res:has(#big){border:0;border-top:2px solid var(--key);border-radius:0;padding:18px 0 0;margin-top:16px}#head{font-size:clamp(24px,3.4vw,40px);line-height:1.4}#res>#big{font-size:clamp(40px,7vw,84px);line-height:1.2}
+#verdict,#left{border-radius:var(--r);padding:18px 22px}#verdict{font-size:clamp(20px,2.6vw,28px)}#app a,main a{color:var(--key)}
+#left .v{word-break:normal;overflow-wrap:anywhere;font-size:clamp(26px,3.6vw,44px)}
+/* 番号や班の並び */
+.p,.g,.it,.d:not(td),.c:not(td):not(th),.l,.t:has(>.score):not(.top){background:var(--soft);border-color:transparent;border-radius:var(--r)}
+.t .score{font-family:var(--num)}
+.g .chip,.seat .chip{background:#fff;border-color:transparent}
+.seat{border-radius:4px}
+}
+/*/ak*/
+</style></head><body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
+<div id="app">
+  <h1>リンク集づくり<span class="badge">入力した内容は送信されません</span></h1>
+  <p class="note">よく使うページの名前とアドレスを足して、分類ごとの一覧にします。端末には保存されないので、ファイルに保存するか、アドレスをコピーして残します。</p>
+  <form id="form">
+    <div class="row">
+      <label>名前 <input id="name" maxlength="40" autocomplete="off" required></label>
+      <label>分類 <input id="group" maxlength="20" autocomplete="off" list="groups" placeholder="例：校務"></label>
+      <datalist id="groups"></datalist>
+    </div>
+    <div class="row">
+      <label for="url">アドレス</label><input id="url" maxlength="500" autocomplete="off" inputmode="url" placeholder="https://" required>
+      <button type="submit" class="main">足す</button>
+    </div>
+  </form>
+  <p id="done" class="note" role="status"></p>
+  <div class="row">
+    <label>言葉で探す <input id="word" type="search" autocomplete="off"></label>
+    <label>分類で絞る <select id="only" autocomplete="off"></select></label>
+  </div>
+  <div id="list"></div>
+  <h2>残す・読み込む</h2>
+  <div class="row"><button id="save" type="button">ファイルに保存</button><button id="open" type="button">ファイルを開く</button><button id="keep" type="button">アドレスをコピー</button><input id="file" type="file" accept=".txt,text/plain" hidden></div>
+  <p class="note">コピーするアドレスには、一覧の中身がそのまま入ります。人に知られると困るリンクがあるときは、アドレスではなくファイルで残してください。児童や生徒に配るQRコードは、<a href="../qr/">QRコード作成</a>で作れます。</p>
+</div>
+<script>
+"use strict";
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var MAX=60,items=[];
+  /* http と https だけを受け付ける。書き出しのないものは https:// を足す。だめなときは null */
+  function address(v){
+    v=String(v).trim();if(!v||/\s/.test(v))return null;
+    if(!/^[a-z][a-z0-9+.\-]*:/i.test(v)){if(v.indexOf('.')<0)return null;v='https://'+v}
+    try{var u=new URL(v);return (u.protocol==='http:'||u.protocol==='https:')&&u.href.length<=600?u.href:null}catch(e){return null}
+  }
+  function clean(t,n){return String(t).replace(/[\t\r\n]+/g,' ').trim().slice(0,n)}
+  function add(group,name,url){
+    var u=address(url),g=clean(group,20)||'その他',n=clean(name,40);
+    if(!u||!n||items.length>=MAX||items.some(function(x){return x.u===u&&x.n===n&&x.g===g}))return false;
+    items.push({g:g,n:n,u:u});return true;
+  }
+  function norm(s){return s.normalize('NFKC').toLowerCase()}
+  function groups(){return items.map(function(x){return x.g}).filter(function(g,i,a){return a.indexOf(g)===i})}
+  function el(tag,text){var e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e}
+  function draw(){
+    var only=$('only').value,w=norm($('word').value.trim()),gs=groups();
+    $('only').replaceChildren(new Option('全部',''));gs.forEach(function(g){$('only').append(new Option(g,g))});
+    $('only').value=gs.indexOf(only)>=0?only:'';only=$('only').value;
+    $('groups').replaceChildren.apply($('groups'),gs.map(function(g){return new Option(g)}));
+    $('list').replaceChildren();
+    gs.forEach(function(g){
+      if(only&&g!==only)return;
+      var rows=items.filter(function(x){return x.g===g&&(!w||norm(x.n+' '+x.g+' '+x.u).indexOf(w)>=0)});
+      if(!rows.length)return;
+      var ul=el('ul');
+      rows.forEach(function(x){
+        var li=el('li'),a=el('a',x.n),del=el('button','消す');
+        a.href=x.u;a.target='_blank';a.rel='noopener noreferrer';a.append(el('small',new URL(x.u).hostname));
+        del.type='button';del.setAttribute('aria-label','消す: '+x.n);
+        del.onclick=function(){items.splice(items.indexOf(x),1);changed();$('done').textContent='「'+x.n+'」を消しました。'};
+        li.append(a,del);ul.append(li);
+      });
+      $('list').append(el('h3',g),ul);
+    });
+    if(!$('list').children.length){var p=el('p',items.length?'見つかりません。':'まだ何もありません。上の欄から足すと、ここに並びます。');p.className='note';$('list').append(p)}
+  }
+  function hash(){
+    var h=new URLSearchParams();items.forEach(function(x){h.append('l',[x.g,x.n,x.u].join('\t'))});
+    history.replaceState(null,'',items.length?'#'+h:location.pathname+location.search);
+  }
+  function changed(){hash();draw()}
+  function read(rows){var n=0;rows.forEach(function(r){var c=r.split('\t');if(c.length===3&&add(c[0],c[1],c[2]))n++});return n}
+  function load(){items=[];read(new URLSearchParams(location.hash.slice(1)).getAll('l'))}
+  $('form').onsubmit=function(e){
+    e.preventDefault();
+    if(!address($('url').value)){$('done').textContent='アドレスは http:// か https:// で始まるものを入れてください。';return}
+    if(add($('group').value,$('name').value,$('url').value)){$('done').textContent='「'+clean($('name').value,40)+'」を足しました。';$('name').value='';$('url').value='';$('word').value='';$('only').value='';changed()}
+    else $('done').textContent=items.length>=MAX?'リンクは'+MAX+'件までです。':'同じものがあるか、名前が空です。';
+  };
+  $('word').oninput=draw;$('only').onchange=draw;
+  $('keep').onclick=function(){
+    function manual(){$('done').textContent='上のアドレス欄のアドレスを、お気に入りに入れてください。'}
+    if(!items.length){$('done').textContent='先にリンクを足してください。';return}
+    hash();
+    if(navigator.clipboard)navigator.clipboard.writeText(location.href).then(function(){$('done').textContent='コピーしました。'},manual);else manual();
+  };
+  $('save').onclick=function(){
+    if(!items.length){$('done').textContent='先にリンクを足してください。';return}
+    var text=items.map(function(x){return [x.g,x.n,x.u].join('\t')}).join('\n')+'\n';
+    var a=el('a'),u=URL.createObjectURL(new Blob([text],{type:'text/plain'}));
+    a.href=u;a.download='リンク集.txt';a.click();setTimeout(function(){URL.revokeObjectURL(u)},1000);
+    $('done').textContent='「リンク集.txt」を保存しました。';
+  };
+  $('open').onclick=function(){$('file').click()};
+  $('file').onchange=function(){
+    var f=$('file').files[0];$('file').value='';if(!f)return;
+    if(f.size>100000){$('done').textContent='ファイルが大きすぎます。';return}
+    f.text().then(function(t){
+      var n=read(t.replace(/^\uFEFF/,'').split(/\r?\n/));changed();
+      $('done').textContent=n?n+'件を足しました。':'足せるリンクがありませんでした。';
+    });
+  };
+  window.addEventListener('hashchange',function(){load();draw()});
+  load();draw();
+})();
+</script>
+</body></html>

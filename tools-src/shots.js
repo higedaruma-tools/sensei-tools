@@ -4,6 +4,8 @@ const c=(...s)=>async p=>{for(const x of s)await p.click(x)};
 const sample=c('#sample');
 // id:[フォルダ, 操作, 切り出しの始まり, 終わり, 高さの上限]
 const T={
+"link":["link",async p=>{for(const [g,n,u] of [['校務','出張の手引き','https://example.com/trip'],['校務','行事予定表','https://example.com/calendar'],['授業','英語の音声教材','https://example.com/audio']]){await p.fill('#name',n);await p.fill('#group',g);await p.fill('#url',u);await p.click('#form button')}},"h1","#list",1100],
+"bingo":["bingo",async p=>{},"#pnote","#out",1100],
 "toi":["toi",async p=>{},"h1","#stage",1100],
 countdown:['countdown',async p=>{await p.clock.setFixedTime(new Date('2027-01-12T08:30:00+09:00'));await p.reload();await p.fill('#off','2/11\n2/23')},'h1','#stage',1100],
 hanashi:['hanashi',async p=>{},'h1','#stage',1100],
