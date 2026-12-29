@@ -21,7 +21,9 @@ button.main{background:#00523f;color:#fff}
 #num{font-size:clamp(96px,22vw,260px);font-weight:700;line-height:1.15}
 #num small{font-size:.28em;margin-left:.2em}
 #sub{font-size:clamp(14px,2vw,22px)}
-#stage:fullscreen{border-radius:0}#stage:fullscreen #title{font-size:7vh}#stage:fullscreen #num{font-size:40vh}#stage:fullscreen #sub{font-size:4vh}
+#word{font-size:clamp(18px,3vw,32px);font-weight:700;margin-top:14px!important;text-wrap:balance;word-break:auto-phrase}
+#word:empty{display:none}
+#stage:fullscreen{border-radius:0}#stage:fullscreen #title{font-size:7vh}#stage:fullscreen #num{font-size:40vh}#stage:fullscreen #sub{font-size:4vh}#stage:fullscreen #word{font-size:5.5vh}
 /*ak*/
 /* 道具の共通デザイン。直すときは tools-src/tool.css を直して python3 tools-src/apply.py
    書体は fonts/ の BIZ UDPゴシック(400と700だけ)。太字=見出し・主なボタン・数字と結果 / 普通=説明・ラベル・ほかのボタン
@@ -78,12 +80,13 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 <div id="app">
   <h1>登校あと何日<span class="badge">入力した内容は送信されません</span></h1>
   <p class="note">卒業式や行事までの登校日数を、大きく映します。教室の朝の会に。</p>
-  <div id="stage"><p id="title"></p><p id="num" aria-live="polite"></p><p id="sub"></p></div>
+  <div id="stage"><p id="title"></p><p id="num" aria-live="polite"></p><p id="sub"></p><p id="word"></p></div>
   <div class="row"><button id="full" type="button" class="main">全画面</button><button id="keep" type="button">この設定のアドレスをコピー</button><span id="done" class="note" role="status"></span></div>
   <div class="row">
     <label>行事の名前 <input id="name" maxlength="30" autocomplete="off"></label>
     <label>日付 <input id="date" type="date"></label>
     <label><input id="week" type="checkbox" checked> 土日を数えない</label>
+    <label><input id="say" type="checkbox" checked> 今日のひとことを出す</label>
   </div>
   <h2>ほかに学校がない日</h2>
   <p class="note">祝日、冬休み、振替休日などを1行に1つ書きます(例: 1/11 や 12/26〜1/7)。祝日は自動では入りません。</p>
@@ -106,16 +109,31 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     });
     return {list:list,bad:bad};
   }
+  /* [残りの登校日数がこの数以上, ひとことの候補]。大きい順。卒業式でも体育祭でも合う言い方にする */
+  var WORDS=[
+    [61,['今日できることを、1つ決めよう。','まだ先の今こそ、ゆっくり準備できます。','あいさつから始めてみよう。','ふだんの1日が、その日につながります。','気になっていたことを、1つ片づけよう。','人の話を、最後まで聞いてみよう。','小さな目標を、言葉にしてみよう。','できたことを、1つ見つけよう。','使った場所を、少し整えて帰ろう。','分からないことは、早めに聞こう。','いつもの仕事を、ていねいに。','今日の「ありがとう」を大事に。']],
+    [31,['そろそろ、どんな日にしたいか考えよう。','準備は、小さく分けると始めやすい。','自分の役目を確かめよう。','困っていることは、早めに相談しよう。','続けていることを、今日も1回。','となりの人の頑張りに目を向けよう。','忘れやすいことは、メモしておこう。','5分だけ、先の準備をしてみよう。','声をかけると、仲間が増えます。','体を休めることも準備のうちです。','やりかけのことを、1つ進めよう。','ていねいな1日を積み重ねよう。','自分のよい所も、1つ認めよう。','提出物の期限を確かめよう。','今日の目標を、帰りに振り返ろう。']],
+    [15,['残りの日で、やりたいことを1つ決めよう。','時間を守ると、みんなが動きやすくなります。','手が空いたら、「手伝おうか」の一言を。','できることから順に進めよう。','持ち物を、前の日に確かめよう。','うまくいかない日は、次に試すことを考えよう。','いつもより少し、ていねいに。','まだ話していない人に、声をかけてみよう。','早寝も大事な準備です。','決まったことを、みんなで確かめよう。','助けてもらったら、言葉にして返そう。','あせらず、1つずつ。','今日の自分にできることは何だろう。','机やロッカーを、少し片づけよう。','聞く人の顔を見て話そう。','昨日より1つ、よくしてみよう。']],
+    [8,['終わった後の自分を思いうかべよう。','準備の残りを、書き出してみよう。','体調を整えて過ごそう。','感謝を伝えたい人を、思いうかべよう。','友だちのよい所を、1つ伝えてみよう。','いつものことを、いつも以上にていねいに。','心配なことは、今のうちに話そう。']],
+    [4,['1日1日を、大事に使おう。','最後の確かめを、少しずつ始めよう。','笑顔で過ごせる1日にしよう。','持ち物と予定を確かめよう。']],
+    [2,['今日は早めに休もう。','これまでの自分を信じよう。']],
+    [0,['いよいよです。落ち着いて準備をしよう。']]
+  ];
+  function word(count){
+    for(var i=0;i<WORDS.length;i++)if(count>=WORDS[i][0]){var a=WORDS[i][1];return a[count%a.length]}
+    return '';
+  }
   function update(){
     var name=$('name').value.trim()||'行事',v=$('date').value,off=parseOff($('off').value);
-    $('title').textContent=name+'まで';
+    $('title').textContent=name+'まで';$('word').textContent='';
+    function say(t){$('word').textContent=$('say').checked?t:''}
     var now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate()),m=v.match(/^(\d{4})-(\d\d)-(\d\d)$/);
     function show(big,unit,sub){$('num').textContent=big;if(unit){var s=document.createElement('small');s.textContent=unit;$('num').append(s)}$('sub').textContent=sub+(off.bad.length?' 読めない行があります: '+off.bad.slice(0,3).join('、'):'')}
     if(!m)return show('—','','日付を選んでください。');
     var goal=new Date(+m[1],m[2]-1,+m[3]),days=Math.round((goal-today)/864e5);
     if(days<0)return show('—','',name+'の日は過ぎました。');
     if(days>400)return show('—','','日付は400日以内にしてください。');
-    if(days===0)return show('当日','',(goal.getMonth()+1)+'月'+goal.getDate()+'日');
+    if(days===0){say('今日という日を、大事に過ごそう。');return show('当日','',(goal.getMonth()+1)+'月'+goal.getDate()+'日')}
     var count=0,d=new Date(today);
     for(var i=1;i<=days;i++){
       d.setDate(d.getDate()+1);
@@ -124,19 +142,20 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
       if(off.list.some(function(r){return r[0]<=r[1]?md>=r[0]&&md<=r[1]:md>=r[0]||md<=r[1]}))continue;
       count++;
     }
+    say(word(count));
     show(String(count),'日','登校する日の数。カレンダーでは、あと'+days+'日('+(goal.getMonth()+1)+'月'+goal.getDate()+'日)'+(off.list.length?'':'。祝日や長い休みは、まだ除いていません'));
   }
   function defaults(){
     var now=new Date(),y=now.getMonth()>=3?now.getFullYear()+1:now.getFullYear();
     $('name').value='卒業式';$('date').value=iso(new Date(y,2,10));$('off').value='';
     var h=new URLSearchParams(location.hash.slice(1));
-    if(h.has('d')){$('name').value=(h.get('n')||'').slice(0,30);$('date').value=h.get('d');$('off').value=(h.get('o')||'').slice(0,1000);$('week').checked=h.get('w')!=='0'}
+    if(h.has('d')){$('name').value=(h.get('n')||'').slice(0,30);$('date').value=h.get('d');$('off').value=(h.get('o')||'').slice(0,1000);$('week').checked=h.get('w')!=='0';$('say').checked=h.get('s')!=='0'}
   }
-  ['name','date','week','off'].forEach(function(id){$(id).addEventListener('input',function(){$('done').textContent='';update()})});
+  ['name','date','week','say','off'].forEach(function(id){$(id).addEventListener('input',function(){$('done').textContent='';update()})});
   if(!$('stage').requestFullscreen)$('full').hidden=true;
   $('full').onclick=function(){if($('stage').requestFullscreen)$('stage').requestFullscreen()};
   $('keep').onclick=function(){
-    var h=new URLSearchParams({n:$('name').value,d:$('date').value,o:$('off').value,w:$('week').checked?'1':'0'}).toString();
+    var h=new URLSearchParams({n:$('name').value,d:$('date').value,o:$('off').value,w:$('week').checked?'1':'0',s:$('say').checked?'1':'0'}).toString();
     history.replaceState(null,'','#'+h);
     function manual(){$('done').textContent='上のアドレス欄のアドレスを、お気に入りに入れてください。'}
     if(navigator.clipboard)navigator.clipboard.writeText(location.href).then(function(){$('done').textContent='コピーしました。'},manual);else manual();
