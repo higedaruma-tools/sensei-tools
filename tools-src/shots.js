@@ -11,7 +11,7 @@ shiori:['shiori',async p=>{await p.click('#sample')},'#preview','.page >> nth=1'
 kurasugae:['kurasugae',async p=>{await p.click('#sample');await p.click('#make');await p.waitForSelector('#res:not([hidden])')},'#res','#classes',1100],
 taisen:['taisen',async p=>{await p.click('#sample');await p.selectOption('#kind','cup');await p.click('#make')},'h1','#res',1100],mensetsu:['mensetsu',async p=>{await p.clock.install();await p.reload();await p.click('#next');await p.clock.runFor(23000)},'h1','.row:has(#next)'],
 pdfmatome:['pdf-matome',c('#sample','#go'),'h1','#out'],qr:['qr',c('#sample'),'h1','#view'],
-timer:['jugyo-timer',async p=>{await p.clock.install();await p.reload();await c('text="5分"','#start')(p);await p.clock.runFor(48000)}],
+timer:['jugyo-timer',async p=>{await p.clock.install();await p.reload();await p.selectOption('#view','both');await c('text="5分"','#start')(p);await p.clock.runFor(48000)}],
 stopwatch:['stopwatch',async p=>{await p.clock.install();await p.reload();await p.fill('.row input:not([type=checkbox])','3').catch(()=>{});await p.click('#start');for(const t of [12370,11900,13050]){await p.clock.runFor(t);await p.click('#lap')}await p.clock.runFor(4230)}],
 shimei:['shimei',c('#pick','#pick','#pick')],pair:['pair',c('#go')],happyo:['happyo',c('#go','.it >> nth=0','.it >> nth=1')],yakuwari:['yakuwari',c('#go')],
 tokuten:['tokuten',async p=>{const s=[12,9,15,8,11,10];for(let i=0;i<6;i++){const t=p.locator('.t:has(> .score)').nth(i);for(let k=0;k<(s[i]/10|0);k++)await t.locator('text="+10"').click();for(let k=0;k<(s[i]%10/5|0);k++)await t.locator('text="+5"').click();for(let k=0;k<s[i]%5;k++)await t.locator('text="+1"').click()}}],
