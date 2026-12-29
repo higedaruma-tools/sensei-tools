@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>振り返りの問い選び(授業のあとの今日の問い)</title>
+<!--ak-font--><link rel="preload" href="../fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/num.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22-4%20-4%2032%2032%22%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M-4-4h32v32H-4z%22/%3E%3Cpath%20fill%3D%22%2300523f%22%20d%3D%22M0%200h7v7H0zM8.5%200h7v7h-7zM17%200h7v7h-7zM0%208.5h7v7H0zM17%208.5h7v7h-7zM0%2017h7v7H0zM8.5%2017h7v7h-7zM17%2017h7v7h-7z%22/%3E%3C/svg%3E" type="image/svg+xml"><!--/ak-font--><style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;color:#000;background:#fff}
+#app{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:1.2rem;margin:0 0 6px}
+h2{font-size:1.05rem;margin:18px 0 6px}
+.badge{display:inline-block;font-size:.8rem}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:12px 0}
+select,input{font:inherit;font-size:1rem;padding:8px;border:1px solid #7d8884;border-radius:8px;max-width:100%}
+button{font:inherit;font-size:1.05rem;padding:10px 18px;border:1px solid #00523f;background:#fff;color:#00523f;border-radius:10px;cursor:pointer}
+button.main{background:#00523f;color:#fff}
+.note{color:#56615d;font-size:.9rem;margin:6px 0}
+#stage{margin:16px 0;padding:32px 20px;border-radius:8px;background:#00523f;color:#fff;text-align:center;display:flex;flex-direction:column;justify-content:center;min-height:220px}
+#stage p{margin:0}
+#lead{font-size:clamp(14px,2vw,20px)}
+#q{font-size:clamp(26px,4.4vw,48px);font-weight:700;line-height:1.5;margin:8px 0 0;text-wrap:balance;word-break:auto-phrase;overflow-wrap:anywhere}
+#stage:fullscreen{border-radius:0}#stage:fullscreen #lead{font-size:4vh}#stage:fullscreen #q{font-size:8vh}
+.list{list-style:none;margin:8px 0;padding:4px;max-height:360px;overflow:auto}
+.list li{display:flex;gap:8px;margin:0 0 6px}
+.list button{flex:1;text-align:left;font-size:1rem;line-height:1.6;padding:9px 12px;min-height:46px;overflow-wrap:anywhere}
+.list button.del{flex:none}
+.list button[aria-current]{border-width:3px;font-weight:700}
+#mine{flex:1;min-width:12em}
+/*ak*/
+/* 道具の共通デザイン。直すときは tools-src/tool.css を直して python3 tools-src/apply.py
+   書体は fonts/ の BIZ UDPゴシック(400と700だけ)。太字=見出し・主なボタン・数字と結果 / 普通=説明・ラベル・ほかのボタン
+   フォントは開いたときに決まった3つだけを読む。入力した文字で通信が起きる作り(unicode-range の分割)にはしない */
+@font-face{font-family:"Akikoma UDP";font-weight:400;font-display:swap;src:url(../fonts/regular-core.woff2) format("woff2")}
+@font-face{font-family:"Akikoma UDP";font-weight:700;font-display:swap;src:url(../fonts/bold-core.woff2) format("woff2")}
+@font-face{font-family:"Akikoma Num";font-weight:700;font-display:swap;src:url(../fonts/num.woff2) format("woff2")}
+body{font-family:"Akikoma UDP","BIZ UDPGothic","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif}
+.ak-bar{display:none}
+@media screen{
+:root{--key:#00523f;--key2:#0b6a53;--tint:#dcebe6;--ink:#1c211f;--sub:#56615d;--line:#dde2e0;--edge:#8b9692;--soft:#f4f6f5;--r:6px;--num:"Akikoma Num","Akikoma UDP",monospace;--pad:max(20px,calc((100vw - 1040px)/2));color-scheme:light}
+html{-webkit-text-size-adjust:100%}
+body{background:#fff;color:var(--ink);line-height:1.7}
+:focus-visible{outline:3px solid var(--key);outline-offset:2px}
+.ak-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;padding:0 var(--pad);border-bottom:1px solid var(--line)}
+.ak-bar a{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);text-decoration:none;font-weight:400;font-size:14px}.ak-bar a:first-child{font-weight:700;font-size:18px}.ak-bar a:hover{color:var(--key);text-decoration:underline;text-underline-offset:5px}.ak-bar a:first-child:hover{text-decoration:none}.ak-bar svg{width:20px;height:20px;fill:var(--key)}
+:fullscreen .ak-bar{display:none}
+#app{max-width:none;padding:clamp(20px,3vw,36px) var(--pad) 72px}
+h1,body>header h1{font-size:clamp(24px,3vw,32px);font-weight:700;line-height:1.45;margin:0 0 6px}
+h1 .badge{display:block;margin:2px 0 0}
+.badge{background:none;border:0;padding:0;border-radius:0;color:var(--key);font-size:14px;font-weight:400;line-height:1.7}
+h2{font-size:20px;font-weight:700;line-height:1.5;margin-top:32px;margin-bottom:8px}
+.note,.legend{font-size:14px;line-height:1.75;color:var(--sub);max-width:52em}
+.row{gap:10px 14px;margin:14px 0}
+button{border:1px solid var(--edge);color:var(--ink);background:#fff;border-radius:var(--r);font-weight:400}
+button:hover:not(:disabled){border-color:var(--key);box-shadow:inset 0 0 0 1px var(--key)}
+#sbar button,.row button,.btns button,button.main,#tabs button,#app>button{border-radius:var(--r);padding:9px 18px;min-height:46px;font-size:16px}
+button.main,.tab.on{background:var(--key);border-color:var(--key);color:#fff;font-weight:700}button.main:hover:not(:disabled){background:var(--key2)}
+button.stop{background:#b3261e;border-color:#b3261e}
+button.on{background:var(--key);border-color:var(--key);color:#fff}
+input,select,textarea{border-color:var(--edge);border-radius:var(--r);background-color:#fff;color:var(--ink)}
+.row input:not([type=checkbox]):not([type=radio]),.row select{min-height:46px;padding:8px 12px}
+input[type=checkbox],input[type=radio]{accent-color:var(--key);width:18px;height:18px;vertical-align:-3px}
+textarea{padding:12px 14px}
+th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-color:var(--soft)}
+/* 一番見たい結果は、緑の面に白い文字 */
+#big:has(>.t),.plan,#now,#today,#stage:has(>#big),#disp{background:var(--key);border:0;border-radius:var(--r);color:#fff;padding:26px 24px;margin:20px 0}
+#big>.t,.plan>.t,#now .t,#today .t{color:#fff;font-size:16px;font-weight:400}
+#big>.v,#today .v,#now .v{font-family:var(--num);font-size:clamp(48px,9vw,112px);line-height:1.15}.plan>.v{font-size:clamp(24px,3.4vw,40px);line-height:1.4}
+.plan .chip,#stage .chip{color:var(--ink)}#stage #count{color:#fff}
+#stage>#big{font-family:var(--num);color:#fff;font-size:clamp(110px,26vw,300px)}#stage>#big.done{color:#fff;font-size:clamp(28px,6vw,56px)}
+/* 結果のまとまりは、上の線で区切る */
+#res:has(#head),#res:has(#big){border:0;border-top:2px solid var(--key);border-radius:0;padding:18px 0 0;margin-top:16px}#head{font-size:clamp(24px,3.4vw,40px);line-height:1.4}#res>#big{font-size:clamp(40px,7vw,84px);line-height:1.2}
+#verdict,#left{border-radius:var(--r);padding:18px 22px}#verdict{font-size:clamp(20px,2.6vw,28px)}#app a,main a{color:var(--key)}
+#left .v{word-break:normal;overflow-wrap:anywhere;font-size:clamp(26px,3.6vw,44px)}
+/* 番号や班の並び */
+.p,.g,.it,.d:not(td),.c:not(td):not(th),.l,.t:has(>.score):not(.top){background:var(--soft);border-color:transparent;border-radius:var(--r)}
+.t .score{font-family:var(--num)}
+.g .chip,.seat .chip{background:#fff;border-color:transparent}
+.seat{border-radius:4px}
+}
+/*/ak*/
+</style></head><body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
+<div id="app">
+  <h1>振り返りの問い選び<span class="badge">入力した内容は送信されません</span></h1>
+  <p class="note">授業のあとの「今日の問い」を選んで、大きく映します。分類と場面で絞って、ランダムにも選べます。</p>
+  <div id="stage"><p id="lead">今日の問い</p><p id="q" aria-live="polite"></p></div>
+  <div class="row"><button id="next" type="button" class="main">ほかの問い</button><button id="full" type="button">全画面で映す</button></div>
+  <div class="row">
+    <label>分類 <select id="cat" autocomplete="off"></select></label>
+    <label>場面 <select id="scene" autocomplete="off"></select></label>
+  </div>
+  <h2>一覧から選ぶ(<span id="count">0</span>個)</h2>
+  <ul id="list" class="list"></ul>
+  <h2>自分の問いを足す</h2>
+  <p class="note">生徒の氏名は書かないでください。端末には保存されません。次も使うときは、アドレスをコピーしてお気に入りに入れるか、ファイルに保存します。</p>
+  <form id="form" class="row"><input id="mine" maxlength="80" autocomplete="off" aria-label="自分の問い" placeholder="例：今日の実験で、予想とちがったことは何ですか。"><button type="submit">足す</button></form>
+  <ul id="own" class="list"></ul>
+  <div class="row"><button id="keep" type="button">アドレスをコピー</button><button id="save" type="button">ファイルに保存</button><button id="open" type="button">ファイルを開く</button><input id="file" type="file" accept=".txt,text/plain" hidden></div>
+  <p id="done" class="note" role="status"></p>
+</div>
+<script>
+"use strict";
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var SCENES=['ふだんの授業','話し合い・グループ','実技・実習','テストのあと','単元の終わり'];
+  /* 分類ごとに、場面の順(SCENESと同じ)で4問ずつ */
+  var DATA={
+  '分かったこと':[
+    ['今日の授業で、いちばん大事だと思ったことは何ですか。','今日分かったことを、1文で説明するとどうなりますか。','今日出てきた言葉を1つ選んで、自分の言葉で説明してください。','授業の前は知らなかったことで、今は言えることは何ですか。'],
+    ['話し合いで、はっきりしたことは何ですか。','グループで出た考えのうち、なるほどと思ったものは何ですか。','話し合いを一言でまとめると、どうなりますか。','自分の班の結論と、その理由を書いてください。'],
+    ['やってみて分かった、うまくいくこつは何ですか。','手本と自分のやり方は、どこがちがいましたか。','今日の作業で、いちばん気をつける所はどこでしたか。','説明を聞くだけでは分からず、やって分かったことは何ですか。'],
+    ['テストを解いて、身についていると分かったことは何ですか。','自信をもって答えられたのは、どんな問題ですか。','解説を聞いて、初めてすっきりしたことは何ですか。','まちがえた問題の、正しい考え方を説明してください。'],
+    ['この単元でいちばん大事な考えは何だと思いますか。','この単元を知らない人に、3文で紹介してください。','単元の最初の疑問に、今ならどう答えますか。','この単元の言葉を3つ選び、つながりを書いてください。']],
+  '分からないこと':[
+    ['今日の授業で、まだはっきりしないことは何ですか。','もう一度説明してほしいのは、どの部分ですか。','授業の途中で、手が止まったのはどこですか。','今日の内容で、先生に質問するなら何を聞きますか。'],
+    ['話し合いで、答えが出なかったことは何ですか。','友だちの考えで、もう少し聞きたかったことは何ですか。','班で意見が分かれたのは、どの点ですか。','話し合いの中で生まれた、新しい疑問は何ですか。'],
+    ['手順の中で、迷ったのはどこですか。','思った通りにいかなかったことは何ですか。その理由は何だと思いますか。','次にやる前に、確かめておきたいことは何ですか。','できたけれど、理由が分からないことは何ですか。'],
+    ['時間が足りなくなったのは、どの問題ですか。','解き直しても、まだ分からない所はどこですか。','答えは合っていたけれど、自信がなかった問題はどれですか。','どこから考えればよいか迷った問題は、どんな問題ですか。'],
+    ['この単元で、まだ人に説明できないことは何ですか。','もっと調べてみたくなったことは何ですか。','似ていて区別しにくい言葉や考えは何ですか。','この単元のあとで、残った疑問は何ですか。']],
+  '学び方':[
+    ['今日いちばん集中できたのは、どんなときでしたか。','今日の授業で、自分から工夫したことは何ですか。','ノートやメモで、役に立った書き方は何ですか。','分からなくなったとき、何をしましたか。'],
+    ['自分の考えを伝えるために、工夫したことは何ですか。','友だちの話を聞くとき、気をつけたことは何ですか。','話し合いの中で、自分はどんな役をしましたか。','考えがまとまらないとき、何が助けになりましたか。'],
+    ['上達するために、今日くり返したことは何ですか。','うまくいかないとき、どのようにやり方を変えましたか。','安全に進めるために、気をつけたことは何ですか。','手本のどこをよく見ましたか。'],
+    ['テストに向けた勉強で、役に立った方法は何ですか。','次のテスト勉強で、やめたほうがよいことは何ですか。','まちがいを減らすために、見直しで何をしますか。','勉強を始める時期は、今回の形でよかったですか。理由も書いてください。'],
+    ['この単元の学習で、自分に合っていた方法は何ですか。','最後まで続けるために、工夫したことは何ですか。','もう一度この単元を学ぶなら、何を変えますか。','資料や道具の使い方で、うまくなったことは何ですか。']],
+  '友だちと':[
+    ['今日、友だちの発言で参考になったことは何ですか。','となりの人に教えるなら、今日のどこを教えますか。','授業の中で、助かった一言はどんな言葉でしたか。','みんなで考えるとよくなりそうな問題は何でしたか。'],
+    ['友だちのどんな聞き方や話し方が、話し合いを進めましたか。','自分と似ている考えと、ちがう考えを1つずつ書いてください。','班の話し合いをよくするために、次は何をしますか。','まだ話していない人に声をかけるなら、何と聞きますか。'],
+    ['友だちのやり方で、まねしたいと思ったことは何ですか。','道具の準備や片づけで、協力できたことは何ですか。','友だちに伝えた、または伝えたいコツは何ですか。','相手が困っていたら、どんな言葉をかけますか。'],
+    ['友だちに説明できそうな問題は、どれですか。','教え合いで、役に立ったことは何ですか。','友だちの勉強法で、試してみたいものは何ですか。','同じ問題でつまずく人がいたら、どんなヒントを出しますか。'],
+    ['この単元で、友だちから学んだことは何ですか。','友だちの発表や作品の、よかった所はどこですか。','一緒に取り組んで、1人のときより進んだことは何ですか。','この単元を振り返って、班に伝えたい一言は何ですか。']],
+  '次につなげる':[
+    ['次の授業で、確かめたいことは何ですか。','今日の内容を忘れないために、何をしますか。','次の授業のはじめに、自分でできそうなことは何ですか。','今日の内容で、家で5分だけやるなら何をしますか。'],
+    ['次の話し合いで、挑戦したいことは何ですか。','今日出た意見を使って、次に何を調べますか。','次は、どのように意見を出し始めますか。','班の考えをよくするには、何がもう1つ必要ですか。'],
+    ['次の時間に、直したいところはどこですか。','次の目標を、回数や時間を入れて書いてください。','今日のこつを、ほかのどんな場面で使えそうですか。','次の作業の前に、準備しておくものは何ですか。'],
+    ['次のテストまでに、まずやることは何ですか。','もう一度出たら解きたい問題はどれですか。','今回の結果から、続けたいことは何ですか。','苦手な所を、いつ、どうやって直しますか。'],
+    ['この単元で学んだことは、次のどんな学習につながりそうですか。','この単元の内容を、ふだんの生活でどう使えそうですか。','次の単元に向けて、試したい学び方は何ですか。','1か月後の自分に残したい一言は何ですか。']],
+  '考えの変化':[
+    ['授業の前と後で、考えが変わったことは何ですか。','今日の内容で、意外だと思ったことは何ですか。','前に習ったことと、つながったことは何ですか。','今日の内容に合いそうな身近な例を1つ書いてください。'],
+    ['友だちの話を聞いて、考えが広がったことは何ですか。','最初の自分の考えと、今の考えを比べてください。','反対の立場から考えると、どんな意見がありますか。','考えが変わらなかった理由は何ですか。'],
+    ['始める前の予想と、結果はどうちがいましたか。','はじめより、できるようになったことは何ですか。','難しそうだと思っていたけれど、やれたことは何ですか。','同じ作業をもう一度するなら、手順をどう変えますか。'],
+    ['テストの前に思っていたことと、解いた後の感じはどうちがいますか。','前のテストより、よくなったことは何ですか。','問題の見方が変わったところはありますか。','まちがいから気づいた、思いこみは何ですか。'],
+    ['単元の前と後で、見方が変わったことは何ですか。','はじめは難しかったのに、今は分かることは何ですか。','この単元を学んで、身の回りの見え方はどう変わりましたか。','この単元でいちばん心に残ったことと、その理由は何ですか。']]
+  };
+  var OWN='自分の問い',MAX=30;
+  var all=[],own=[],seen=[],cur='';
+  Object.keys(DATA).forEach(function(c){DATA[c].forEach(function(qs,i){qs.forEach(function(q){all.push({c:c,s:SCENES[i],q:q})})})});
+  [['all','全部']].concat(Object.keys(DATA).map(function(n){return [n,n]}),[[OWN,OWN]]).forEach(function(o){$('cat').append(new Option(o[1],o[0]))});
+  [['all','全部']].concat(SCENES.map(function(n){return [n,n]})).forEach(function(o){$('scene').append(new Option(o[1],o[0]))});
+  /* 自分の問いは、分類で「自分の問い」を選んだときと、どちらも「全部」のときに出る */
+  function pool(){
+    var c=$('cat').value,s=$('scene').value;
+    if(c===OWN)return own.slice();
+    var p=all.filter(function(x){return (c==='all'||x.c===c)&&(s==='all'||x.s===s)}).map(function(x){return x.q});
+    return c==='all'&&s==='all'?own.concat(p):p;
+  }
+  function show(q){
+    cur=q;if(q&&seen.indexOf(q)<0)seen.push(q);
+    $('q').textContent=q||'下で自分の問いを足してください。';
+    Array.prototype.forEach.call(document.querySelectorAll('#list button'),function(b){if(b.textContent===q)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')});
+  }
+  function next(){
+    var p=pool();if(!p.length)return show('');
+    var rest=p.filter(function(q){return seen.indexOf(q)<0});
+    if(!rest.length){
+      seen=seen.filter(function(q){return p.indexOf(q)<0});
+      rest=p.length>1?p.filter(function(q){return q!==cur}):p;
+    }
+    show(rest[Math.floor(Math.random()*rest.length)]);
+  }
+  function button(text,fn,cls){
+    var b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;if(cls)b.className=cls;return b;
+  }
+  function pick(q){return button(q,function(){show(q);$('stage').scrollIntoView({block:'nearest'})})}
+  function row(){var li=document.createElement('li');li.append.apply(li,arguments);return li}
+  function draw(){
+    var p=pool();
+    $('count').textContent=p.length;
+    $('scene').disabled=$('cat').value===OWN;
+    $('next').disabled=!p.length;
+    $('list').replaceChildren.apply($('list'),p.map(function(q){return row(pick(q))}));
+    $('own').replaceChildren.apply($('own'),own.map(function(q){
+      var del=button('消す',function(){own.splice(own.indexOf(q),1);changed();if(cur===q)next();else show(cur)},'del');
+      del.setAttribute('aria-label','消す: '+q);
+      return row(pick(q),del);
+    }));
+  }
+  /* 足した問いを足し合わせる。空・重複・上限をこえた分は入れない。入れた数を返す */
+  function add(lines){
+    var n=0;
+    lines.forEach(function(t){
+      t=String(t).trim().slice(0,80);
+      if(t&&own.length<MAX&&own.indexOf(t)<0&&!all.some(function(x){return x.q===t})){own.push(t);n++}
+    });
+    return n;
+  }
+  function address(){
+    var h=new URLSearchParams();own.forEach(function(q){h.append('q',q)});
+    history.replaceState(null,'',own.length?'#'+h:location.pathname+location.search);
+  }
+  function changed(){address();$('done').textContent='';draw()}
+  function load(){own=[];add(new URLSearchParams(location.hash.slice(1)).getAll('q'))}
+  $('cat').onchange=$('scene').onchange=function(){draw();next()};
+  $('next').onclick=next;
+  $('form').onsubmit=function(e){
+    e.preventDefault();
+    var t=$('mine').value.trim();if(!t)return;
+    if(add([t])){$('mine').value='';changed();show(t)}
+    else $('done').textContent=own.length>=MAX?'自分の問いは'+MAX+'個までです。':'同じ問いがあります。';
+  };
+  if(!$('stage').requestFullscreen)$('full').hidden=true;
+  $('full').onclick=function(){if($('stage').requestFullscreen)$('stage').requestFullscreen()};
+  $('keep').onclick=function(){
+    function manual(){$('done').textContent='上のアドレス欄のアドレスを、お気に入りに入れてください。'}
+    if(!own.length){$('done').textContent='先に自分の問いを足してください。';return}
+    address();
+    if(navigator.clipboard)navigator.clipboard.writeText(location.href).then(function(){$('done').textContent='コピーしました。'},manual);else manual();
+  };
+  $('save').onclick=function(){
+    if(!own.length){$('done').textContent='先に自分の問いを足してください。';return}
+    var a=document.createElement('a'),u=URL.createObjectURL(new Blob([own.join('\n')+'\n'],{type:'text/plain'}));
+    a.href=u;a.download='振り返りの問い.txt';a.click();setTimeout(function(){URL.revokeObjectURL(u)},1000);
+    $('done').textContent='「振り返りの問い.txt」を保存しました。';
+  };
+  $('open').onclick=function(){$('file').click()};
+  $('file').onchange=function(){
+    var f=$('file').files[0];$('file').value='';if(!f)return;
+    if(f.size>100000){$('done').textContent='ファイルが大きすぎます。';return}
+    f.text().then(function(t){
+      var n=add(t.replace(/^\uFEFF/,'').split(/\r?\n/));
+      changed();
+      $('done').textContent=n?n+'個の問いを足しました。':'足せる問いがありませんでした。';
+      show(n?own[own.length-1]:cur);
+    });
+  };
+  window.addEventListener('hashchange',function(){load();changed();next()});
+  load();draw();next();
+})();
+</script>
+</body></html>
