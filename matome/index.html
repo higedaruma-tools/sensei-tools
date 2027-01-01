@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>取りまとめ集計 - あきこま</title>
+<!-- 回答を扱うため、アクセス解析は入れない -->
+<!--ak-font--><link rel="preload" href="../fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/num.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22-4%20-4%2032%2032%22%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M-4-4h32v32H-4z%22/%3E%3Cpath%20fill%3D%22%2300523f%22%20d%3D%22M0%200h7v7H0zM8.5%200h7v7h-7zM17%200h7v7h-7zM0%208.5h7v7H0zM17%208.5h7v7h-7zM0%2017h7v7H0zM8.5%2017h7v7h-7zM17%2017h7v7h-7z%22/%3E%3C/svg%3E" type="image/svg+xml"><!--/ak-font--><style>
+*{box-sizing:border-box}
+body{margin:0;color:#000;background:#fff;line-height:1.7}
+#app>section{margin:0}
+h3{font-size:16px;margin:24px 0 8px}
+input,select,textarea{font:inherit;border:1px solid #7d8884;border-radius:6px;padding:6px 10px;max-width:100%}
+textarea{width:100%;height:5rem;background:#f4f6f5;resize:none}
+input[type=file]{width:100%}.row label{max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:14px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;margin:8px 0;width:100%;font-size:14px}
+th,td{border-bottom:1px solid #d4dad8;padding:6px 8px;text-align:left;vertical-align:top}
+thead th{border-bottom:2px solid #00523f}
+th.n,td.n{text-align:right;white-space:nowrap}
+.note{font-size:14px;color:#56615d}
+.warn{border-left:4px solid #d9a63a;padding:4px 12px;font-size:14px}
+.msg:empty{display:none}
+.msg{background:#f4f6f5;border-radius:6px;padding:8px 12px}
+.pre{white-space:pre-wrap;word-break:break-word}
+[hidden]{display:none !important}
+.foot{margin-top:40px;font-size:14px;color:#56615d}
+.printhead{display:none}
+@page{size:A4;margin:12mm}
+@media print{
+  body{font-size:10pt;line-height:1.4}
+  body>header,.foot,.noprint,.teacher-only{display:none !important}
+  body[data-print="teacher"] .teacher-only:not([hidden]){display:block !important}
+  #app{padding:0}
+  .printhead{display:block;font-size:14pt;font-weight:bold}
+  h2{margin-top:.8rem}
+  h2,h3{break-after:avoid}
+  tr{break-inside:avoid}
+  .scroll{overflow:visible}
+}
+/*ak*/
+/* 道具の共通デザイン。直すときは tools-src/tool.css を直して python3 tools-src/apply.py
+   書体は fonts/ の BIZ UDPゴシック(400と700だけ)。太字=見出し・主なボタン・数字と結果 / 普通=説明・ラベル・ほかのボタン
+   フォントは開いたときに決まった3つだけを読む。入力した文字で通信が起きる作り(unicode-range の分割)にはしない */
+@font-face{font-family:"Akikoma UDP";font-weight:400;font-display:swap;src:url(../fonts/regular-core.woff2) format("woff2")}
+@font-face{font-family:"Akikoma UDP";font-weight:700;font-display:swap;src:url(../fonts/bold-core.woff2) format("woff2")}
+@font-face{font-family:"Akikoma Num";font-weight:700;font-display:swap;src:url(../fonts/num.woff2) format("woff2")}
+body{font-family:"Akikoma UDP","BIZ UDPGothic","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif}
+.ak-bar{display:none}
+@media screen{
+:root{--key:#00523f;--key2:#0b6a53;--tint:#dcebe6;--ink:#1c211f;--sub:#56615d;--line:#dde2e0;--edge:#8b9692;--soft:#f4f6f5;--r:6px;--num:"Akikoma Num","Akikoma UDP",monospace;--pad:max(20px,calc((100vw - 1040px)/2));color-scheme:light}
+html{-webkit-text-size-adjust:100%}
+body{background:#fff;color:var(--ink);line-height:1.7}
+:focus-visible{outline:3px solid var(--key);outline-offset:2px}
+.ak-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;padding:0 var(--pad);border-bottom:1px solid var(--line)}
+.ak-bar a{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);text-decoration:none;font-weight:400;font-size:14px}.ak-bar a:first-child{font-weight:700;font-size:18px}.ak-bar a:hover{color:var(--key);text-decoration:underline;text-underline-offset:5px}.ak-bar a:first-child:hover{text-decoration:none}.ak-bar svg{width:20px;height:20px;fill:var(--key)}
+:fullscreen .ak-bar{display:none}
+#app{max-width:none;padding:clamp(20px,3vw,36px) var(--pad) 72px}
+h1,body>header h1{font-size:clamp(24px,3vw,32px);font-weight:700;line-height:1.45;margin:0 0 6px}
+h1 .badge{display:block;margin:2px 0 0}
+.badge{background:none;border:0;padding:0;border-radius:0;color:var(--key);font-size:14px;font-weight:400;line-height:1.7}
+h2{font-size:20px;font-weight:700;line-height:1.5;margin-top:32px;margin-bottom:8px}
+.note,.legend{font-size:14px;line-height:1.75;color:var(--sub);max-width:52em}
+.row{gap:10px 14px;margin:14px 0}
+button{border:1px solid var(--edge);color:var(--ink);background:#fff;border-radius:var(--r);font-weight:400}
+button:hover:not(:disabled){border-color:var(--key);box-shadow:inset 0 0 0 1px var(--key)}
+#sbar button,.row button,.btns button,button.main,#tabs button,#app>button{border-radius:var(--r);padding:9px 18px;min-height:46px;font-size:16px}
+button.main,.tab.on{background:var(--key);border-color:var(--key);color:#fff;font-weight:700}button.main:hover:not(:disabled){background:var(--key2)}
+button.stop{background:#b3261e;border-color:#b3261e}
+button.on{background:var(--key);border-color:var(--key);color:#fff}
+input,select,textarea{border-color:var(--edge);border-radius:var(--r);background-color:#fff;color:var(--ink)}
+.row input:not([type=checkbox]):not([type=radio]),.row select{min-height:46px;padding:8px 12px}
+input[type=checkbox],input[type=radio]{accent-color:var(--key);width:18px;height:18px;vertical-align:-3px}
+textarea{padding:12px 14px}
+th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-color:var(--soft)}
+/* 一番見たい結果は、緑の面に白い文字 */
+#big:has(>.t),.plan,#now,#today,#stage:has(>#big),#disp{background:var(--key);border:0;border-radius:var(--r);color:#fff;padding:26px 24px;margin:20px 0}
+#big>.t,.plan>.t,#now .t,#today .t{color:#fff;font-size:16px;font-weight:400}
+#big>.v,#today .v,#now .v{font-family:var(--num);font-size:clamp(48px,9vw,112px);line-height:1.15}.plan>.v{font-size:clamp(24px,3.4vw,40px);line-height:1.4}
+.plan .chip,#stage .chip{color:var(--ink)}#stage #count{color:#fff}
+#stage>#big{font-family:var(--num);color:#fff;font-size:clamp(110px,26vw,300px)}#stage>#big.done{color:#fff;font-size:clamp(28px,6vw,56px)}
+/* 結果のまとまりは、上の線で区切る */
+#res:has(#head),#res:has(#big){border:0;border-top:2px solid var(--key);border-radius:0;padding:18px 0 0;margin-top:16px}#head{font-size:clamp(24px,3.4vw,40px);line-height:1.4}#res>#big{font-size:clamp(40px,7vw,84px);line-height:1.2}
+#verdict,#left{border-radius:var(--r);padding:18px 22px}#verdict{font-size:clamp(20px,2.6vw,28px)}#app a,main a{color:var(--key)}
+#left .v{word-break:normal;overflow-wrap:anywhere;font-size:clamp(26px,3.6vw,44px)}
+/* 番号や班の並び */
+.p,.g,.it,.d:not(td),.c:not(td):not(th),.l,.t:has(>.score):not(.top){background:var(--soft);border-color:transparent;border-radius:var(--r)}
+.t .score{font-family:var(--num)}
+.g .chip,.seat .chip{background:#fff;border-color:transparent}
+.seat{border-radius:4px}
+}
+/*/ak*/
+</style>
+</head>
+<body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
+<main id="app">
+<div class="noprint">
+<h1>取りまとめ集計<span class="badge">入力した内容は送信されません</span></h1>
+<p class="note">Formsの回答表を貼ると、まだ出していない番号と、質問ごとの集計が出ます。</p>
+</div>
+<section class="noprint">
+  <h2>1. 対象者を入れる</h2>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>組</th><th>人数(最後の番号)</th><th>欠番(例: 3,15)</th><th></th></tr></thead>
+    <tbody id="classes"></tbody>
+  </table>
+  </div>
+  <div class="row">
+    <button type="button" id="addClass">組を足す</button>
+    <button type="button" id="sample">架空の例を入れる</button>
+    <button type="button" id="clearAll">全部消す</button>
+  </div>
+</section>
+
+<section class="noprint">
+  <h2>2. 回答の表を貼り付ける</h2>
+  <p>表計算ソフトで、見出しの行ごと選んでコピーし、下の枠に貼り付けます。</p>
+  <textarea id="paste" aria-label="回答の表の貼り付け先" placeholder="ここを押してから貼り付け(Ctrl+V / ⌘V)。貼り付けた中身は画面に出ません。" autocomplete="off" spellcheck="false"></textarea>
+  <div class="row"><label>CSVファイルを読む <input type="file" id="file" accept=".csv,.tsv,.txt"></label></div>
+  <p class="msg" id="loadMsg" role="status"></p>
+</section>
+
+<section class="noprint" id="colSection" hidden>
+  <h2>3. 列を選ぶ</h2>
+  <div class="row">
+    <label>組の列 <select id="classCol"></select></label>
+    <label>番号の列 <select id="numCol"></select></label>
+    <label>回答した時刻の列(任意) <select id="timeCol"></select></label>
+    <label>締切(任意) <input type="datetime-local" id="deadline"></label>
+  </div>
+  <h3>集計する列</h3>
+  <div class="scroll"><table><thead><tr><th>集計する</th><th>見出し</th><th>種類</th></tr></thead><tbody id="questions"></tbody></table></div>
+  <p class="note">1行目の見出しに「番号」が必要です。見出しから氏名やメールの列と分かる列は、読み込んだ時に捨てます。見出しの書き方が違う氏名の列は見分けられないため、選ばないでください。</p>
+  <p class="note">複数の選択肢を選べる質問は、まだ選択肢ごとに数えられません。集計する列に入れないでください。</p>
+  <div class="row"><button type="button" class="main" id="run">集計する</button></div>
+  <p class="msg" id="runMsg" role="alert"></p>
+</section>
+
+<section id="result" hidden>
+  <div class="printhead" id="printhead"></div>
+  <h2>回答の状況</h2>
+  <div class="scroll" id="status"></div>
+
+  <div class="teacher-only">
+    <h2>まだ出していない番号(担任用)</h2>
+    <div id="unanswered"></div>
+    <div id="lists"></div>
+  </div>
+
+  <h2 id="sumHead">質問ごとの集計</h2>
+  <div id="summary"></div>
+
+  <div class="teacher-only" id="textsWrap">
+    <h2>自由記述(担任用)</h2>
+    <div id="texts"></div>
+  </div>
+
+  <div class="noprint">
+    <h2>4. 印刷・コピー・保存</h2>
+    <div class="row">
+      <button type="button" id="printTeacher">担任用を印刷</button>
+      <button type="button" id="printMeeting">会議資料用を印刷(番号なし)</button>
+    </div>
+    <div class="row">
+      <button type="button" id="copyUn">まだの番号をコピー</button>
+      <button type="button" id="copySum">集計表をコピー</button>
+      <button type="button" id="saveCsv">集計表をCSVで保存</button>
+    </div>
+    <p class="warn">選択式にした列は、書かれた内容がそのまま集計表に出ます。「その他」の自由な書き込みがないか、配る前に確かめてください。</p>
+    <p class="msg" id="outMsg" role="status"></p>
+  </div>
+</section>
+
+<section class="noprint">
+  <h2>向かないケース</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>場面</th><th>代わりの方法</th></tr></thead>
+    <tbody>
+      <tr><td>匿名アンケートで、未回答の人を知りたい</td><td>番号の欄がない回答では出せません</td></tr>
+      <tr><td>未回答の人へ自動で連絡したい</td><td>この道具は送信しません</td></tr>
+      <tr><td>健康や家庭の事情など、慎重に扱う回答</td><td>学校が決めた方法を使う</td></tr>
+      <tr><td>面談の日時を割り振りたい</td><td>面談の時間割り</td></tr>
+      <tr><td>紙の回収を確かめたい</td><td>提出チェック</td></tr>
+      <tr><td>小テストを採点したい</td><td>小テストの結果の集計</td></tr>
+    </tbody>
+  </table></div>
+</section>
+<div class="foot">
+  <p>この端末に残すのは、組の人数・欠番と、列の指定だけです。回答の内容は保存せず、ページを閉じると消えます。氏名とメールの列は、表示も保存もしません。</p>
+  <p><button type="button" id="forget">保存した設定を消す</button></p>
+</div>
+</main>
+<script>
+'use strict';
+(function(){
+const KEY = 'akikoma-matome-v1';
+const $ = id => document.getElementById(id);
+
+/* ---------- 表の読み取り ---------- */
+function parseTable(text){
+  text = String(text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const firstLine = text.split('\n', 1)[0];
+  const d = firstLine.includes('\t') ? '\t' : ',';
+  const rows = [];
+  let row = [], i = 0;
+  const n = text.length;
+  while (i <= n) {
+    let field = null;
+    if (text[i] === '"') {
+      let j = i + 1, buf = '';
+      while (j < n) {
+        if (text[j] === '"') {
+          if (text[j + 1] === '"') { buf += '"'; j += 2; continue; }
+          break;
+        }
+        buf += text[j++];
+      }
+      if (j < n && (j + 1 >= n || text[j + 1] === d || text[j + 1] === '\n')) { field = buf; i = j + 1; }
+    }
+    if (field === null) {
+      let j = i;
+      while (j < n && text[j] !== d && text[j] !== '\n') j++;
+      field = text.slice(i, j); i = j;
+    }
+    row.push(field);
+    if (i < n && text[i] === d) { i++; continue; }
+    rows.push(row); row = [];
+    i++;
+    if (i >= n) break;
+  }
+  return rows.filter(r => r.some(c => c.trim() !== ''));
+}
+
+const norm = s => String(s == null ? '' : s).normalize('NFKC');
+const PERSONAL = /(氏名|名前|なまえ|ふりがな|フリガナ|姓名|メール|mail|name|ユーザー|アカウント|(生徒|児童|保護者|回答者|本人)の?名)/;
+const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
+
+/* 氏名・メールの列は、この時点でデータから取り除く */
+function buildData(table){
+  if (table.length < 2) return null;
+  /* 見出しの行がない表は読まない。1人目の回答(氏名など)を見出しとして画面に出さないため */
+  const first = table[0].map(h => norm(h).trim());
+  if (first.some(h => EMAIL.test(h)) || !first.some(h => /番号|ばんごう|^no\.?$/i.test(h))) return null;
+  const head = table[0].map((h, i) => h.trim() || ('列' + (i + 1)));
+  const body = table.slice(1);
+  const width = Math.max(head.length, ...body.map(r => r.length));
+  while (head.length < width) head.push('列' + (head.length + 1));
+  const dropped = [];
+  const keep = [];
+  head.forEach((h, c) => {
+    const vals = body.map(r => (r[c] || '').trim()).filter(Boolean);
+    const byHead = PERSONAL.test(norm(h).replace(/\s+/g, '').toLowerCase());
+    const byValue = vals.length > 0 && vals.filter(v => EMAIL.test(norm(v))).length > vals.length / 2;
+    if (byHead || byValue) dropped.push(h); else keep.push(c);
+  });
+  const seen = {};
+  const headers = keep.map(c => {
+    let h = head[c];
+    if (seen[h]) { seen[h]++; h = h + ' (' + seen[h] + ')'; } else seen[h] = 1;
+    return h;
+  });
+  return { headers, rows: body.map(r => keep.map(c => (r[c] || '').trim())), dropped };
+}
+
+/* ---------- 値をそろえる ---------- */
+const normClass = s => norm(s).replace(/\s+/g, '').replace(/^\d+年/, '').replace(/組$/, '').toUpperCase();
+function normNum(s){
+  const t = norm(s).replace(/\s+/g, '').replace(/番$/, '');
+  return /^\d+(\.0+)?$/.test(t) ? parseInt(t, 10) : NaN;
+}
+function parseTime(s){
+  let t = norm(s).replace(/GMT[+-]\d+(:\d+)?/, '').trim();
+  if (!t) return NaN;
+  const pm = /午後|PM/i.test(t), am = /午前|AM/i.test(t);
+  t = t.replace(/午前|午後|AM|PM/gi, ' ').replace(/\s+/g, ' ').trim();
+  let y, mo, d, h, mi, se, m;
+  if ((m = t.match(/^(\d{4})[\/\-年](\d{1,2})[\/\-月](\d{1,2})日?(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/))) {
+    [, y, mo, d, h, mi, se] = m;
+  } else if ((m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})(?:[ ,]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/))) {
+    [, mo, d, y, h, mi, se] = m;
+    if (y.length === 2) y = '20' + y;
+  } else return NaN;
+  y = +y; mo = +mo; d = +d; h = +(h || 0); mi = +(mi || 0); se = +(se || 0);
+  if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59) return NaN;
+  if (pm && h < 12) h += 12;
+  if (am && h === 12) h = 0;
+  return new Date(y, mo - 1, d, h, mi, se).getTime();
+}
+
+/* ---------- 集計 ---------- */
+function guessType(values){
+  const v = values.filter(Boolean);
+  if (!v.length) return 'single';
+  const u = new Set(v);
+  const short = v.every(x => x.length <= 20 && !x.includes('\n'));
+  if (short && u.size <= 12 && (u.size <= 5 || u.size <= v.length * 0.6)) return 'single';
+  return 'text';
+}
+function analyze(o){
+  const classes = o.classes.map(c => ({ name: c.name, key: normClass(c.name), size: c.size, missing: new Set(c.missing) }));
+  const byKey = new Map(classes.map((c, i) => [c.key, i]));
+  const found = new Map();
+  const unmatched = [];
+  o.data.rows.forEach((r, idx) => {
+    const rawC = r[o.classCol] || '', rawN = r[o.numCol] || '';
+    const ci = byKey.get(normClass(rawC)), num = normNum(rawN);
+    let reason = '';
+    if (!rawC) reason = '組が空欄';
+    else if (ci === undefined) reason = '対象者にない組';
+    else if (!rawN) reason = '番号が空欄';
+    else if (Number.isNaN(num)) reason = '番号が数字ではない';
+    else if (num < 1 || num > classes[ci].size) reason = '対象者にない番号';
+    else if (classes[ci].missing.has(num)) reason = '欠番にした番号';
+    if (reason) { unmatched.push({ no: idx + 1, cls: rawC, num: rawN, reason }); return; }
+    const key = ci + ':' + num;
+    if (!found.has(key)) found.set(key, { ci, num, cands: [] });
+    found.get(key).cands.push({ idx, row: r, time: o.timeCol >= 0 ? parseTime(r[o.timeCol]) : NaN });
+  });
+
+  const used = [], duplicates = [];
+  let noTime = 0;
+  for (const f of found.values()) {
+    let pick = f.cands[f.cands.length - 1];
+    const timed = o.timeCol >= 0 && f.cands.every(c => !Number.isNaN(c.time));
+    if (timed) pick = f.cands.reduce((a, b) => (b.time >= a.time ? b : a));
+    if (o.timeCol >= 0 && Number.isNaN(pick.time)) noTime++;
+    if (f.cands.length > 1) duplicates.push({ ci: f.ci, num: f.num, count: f.cands.length });
+    used.push({ ci: f.ci, num: f.num, row: pick.row, time: pick.time });
+  }
+  const order = (a, b) => a.ci - b.ci || a.num - b.num;
+  used.sort(order); duplicates.sort(order);
+
+  const status = classes.map((c, ci) => {
+    const answered = new Set(used.filter(u => u.ci === ci).map(u => u.num));
+    const un = [];
+    let target = 0;
+    for (let n = 1; n <= c.size; n++) {
+      if (c.missing.has(n)) continue;
+      target++;
+      if (!answered.has(n)) un.push(n);
+    }
+    return { name: c.name, target, answered: answered.size, unanswered: un };
+  });
+
+  const late = o.deadline == null ? [] : used.filter(u => u.time > o.deadline).map(u => ({ ci: u.ci, num: u.num }));
+
+  const questions = o.questions.map(q => {
+    const values = used.map(u => u.row[q.col] || '');
+    const res = { header: o.data.headers[q.col], type: q.type, options: [], blank: null, texts: [] };
+    if (q.type === 'text') {
+      res.texts = used.map(u => ({ ci: u.ci, num: u.num, text: u.row[q.col] || '' })).filter(t => t.text);
+      return res;
+    }
+    const split = v => v ? [v] : [];
+    const tally = new Map();
+    const blank = { total: 0, by: classes.map(() => 0) };
+    used.forEach((u, i) => {
+      const items = split(values[i]);
+      if (!items.length) { blank.total++; blank.by[u.ci]++; }
+      items.forEach(it => {
+        if (!tally.has(it)) tally.set(it, { label: it, total: 0, by: classes.map(() => 0) });
+        const t = tally.get(it); t.total++; t.by[u.ci]++;
+      });
+    });
+    res.options = [...tally.values()].sort((a, b) => a.label.localeCompare(b.label, 'ja', { numeric: true }));
+    res.blank = blank;
+    return res;
+  });
+
+  return { classes, status, used: used.length, duplicates, unmatched, late, noTime, questions, total: o.data.rows.length };
+}
+
+/* ---------- 出力用の表 ---------- */
+const pct = (n, d) => d ? (Math.round(n * 1000 / d) / 10) + '%' : '-';
+function summaryRows(res){
+  const out = [['回答の状況'], ['組', '対象者', '回答', '未回答']];
+  res.status.forEach(s => out.push([s.name, s.target, s.answered, s.unanswered.length]));
+  res.questions.filter(q => q.type !== 'text').forEach(q => {
+    out.push([], [q.header]);
+    const head = ['選択肢', '全体の人数', '全体の割合'];
+    res.status.forEach(s => head.push(s.name + 'の人数', s.name + 'の割合'));
+    out.push(head);
+    const line = o => {
+      const r = [o.label, o.total, pct(o.total, res.used)];
+      res.status.forEach((s, i) => r.push(o.by[i], pct(o.by[i], s.answered)));
+      return r;
+    };
+    q.options.forEach(o => out.push(line(o)));
+    if (q.blank.total) out.push(line({ label: '(未記入)', total: q.blank.total, by: q.blank.by }));
+  });
+  return out;
+}
+const guard = c => { const s = String(c); return /^[=+\-@\t\r]/.test(s) && s !== '-' ? "'" + s : s; };
+const toTSV = rows => rows.map(r => r.map(c => guard(c).replace(/[\t\n]+/g, ' ')).join('\t')).join('\n');
+const toCSV = rows => '\uFEFF' + rows.map(r => r.map(c => '"' + guard(c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+const unansweredText = res => res.status.map(s => s.name + ':' + (s.unanswered.length ? s.unanswered.join(', ') : 'なし')).join('\n');
+
+/* ---------- 画面 ---------- */
+let data = null, result = null, isSample = false;
+
+function el(tag, text, cls){
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+function table(head, rows, numericFrom){
+  const t = el('table'), th = el('thead'), tr = el('tr');
+  head.forEach((h, i) => tr.appendChild(el('th', h, numericFrom !== undefined && i >= numericFrom ? 'n' : undefined)));
+  th.appendChild(tr); t.appendChild(th);
+  const tb = el('tbody');
+  rows.forEach(r => {
+    const row = el('tr');
+    r.forEach((c, i) => row.appendChild(el('td', String(c), numericFrom !== undefined && i >= numericFrom ? 'n' : 'pre')));
+    tb.appendChild(row);
+  });
+  t.appendChild(tb);
+  const wrap = el('div', undefined, 'scroll'); wrap.appendChild(t);
+  return wrap;
+}
+function stale(){ result = null; $('result').hidden = true; }
+
+function addClass(name, size, missing){
+  const tr = el('tr');
+  const mk = (cls, value, type, label) => {
+    const td = el('td'), i = el('input');
+    i.className = cls; i.type = type; i.value = value; i.setAttribute('aria-label', label);
+    if (type === 'number') { i.min = 1; i.max = 100; }
+    i.addEventListener('input', stale);
+    td.appendChild(i); tr.appendChild(td);
+  };
+  mk('cname', name, 'text', '組');
+  mk('csize', size, 'number', '人数');
+  mk('cmiss', missing, 'text', '欠番');
+  const td = el('td'), b = el('button', '消す'); b.type = 'button';
+  b.addEventListener('click', () => { tr.remove(); stale(); });
+  td.appendChild(b); tr.appendChild(td);
+  $('classes').appendChild(tr);
+}
+function classRows(){
+  return [...$('classes').querySelectorAll('tr')].map(tr => ({
+    name: tr.querySelector('.cname').value.trim(),
+    size: tr.querySelector('.csize').value.trim(),
+    missing: tr.querySelector('.cmiss').value.trim()
+  }));
+}
+function readClasses(){
+  const rows = classRows().filter(r => r.name || r.size || r.missing);
+  if (!rows.length) return { error: '対象者の組と人数を入れてください。' };
+  const seen = new Set(), out = [];
+  for (const r of rows) {
+    if (!r.name) return { error: '組の名前が空の行があります。' };
+    const key = normClass(r.name);
+    if (seen.has(key)) return { error: '同じ組が2回入っています:' + r.name };
+    seen.add(key);
+    const size = normNum(r.size);
+    if (!(size >= 1 && size <= 100)) return { error: r.name + 'の人数を1〜100で入れてください。' };
+    const missing = norm(r.missing).split(/[,、・\s]+/).filter(Boolean).map(normNum);
+    if (missing.some(m => !(m >= 1 && m <= size))) return { error: r.name + 'の欠番は、1〜' + size + 'の数字をカンマで区切って入れてください。' };
+    out.push({ name: r.name, size, missing });
+  }
+  return { classes: out };
+}
+
+function saved(){ try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+function save(){
+  if (isSample) return;  /* 架空の例の設定は残さない */
+  try {
+    const s = saved();
+    s.classes = classRows();
+    if (data) {
+      const h = i => i >= 0 ? data.headers[i] : '';
+      s.cols = { classCol: h(+$('classCol').value), numCol: h(+$('numCol').value), timeCol: h(+$('timeCol').value),
+        questions: selectedQuestions().map(q => ({ h: data.headers[q.col], type: q.type })) };
+    }
+    localStorage.setItem(KEY, JSON.stringify(s));
+  } catch (e) { /* 保存できない端末では保存しない */ }
+}
+
+function fillSelect(sel, headers, none, want){
+  sel.textContent = '';
+  const add = (v, t) => { const o = el('option', t); o.value = v; sel.appendChild(o); };
+  add(-1, none);
+  headers.forEach((h, i) => add(i, h));
+  sel.value = String(want);
+}
+function showColumns(){
+  const cols = saved().cols || {};
+  const H = data.headers;
+  const find = (name, ...res) => {
+    if (name && H.includes(name)) return H.indexOf(name);
+    for (const re of res) { const i = H.findIndex(h => re.test(norm(h))); if (i >= 0) return i; }
+    return -1;
+  };
+  fillSelect($('classCol'), H, '(選んでください)', find(cols.classCol, /^(組|クラス|学級)/, /組|クラス|学級/));
+  fillSelect($('numCol'), H, '(選んでください)', find(cols.numCol, /^(出席)?番号/, /番号/));
+  fillSelect($('timeCol'), H, '(使わない)', find(cols.timeCol, /タイムスタンプ|timestamp/i, /完了時刻|送信日時|回答日時/, /開始時刻/));
+  const tb = $('questions'); tb.textContent = '';
+  H.forEach((h, i) => {
+    const tr = el('tr'); tr.dataset.col = i;
+    const c = el('input'); c.type = 'checkbox'; c.setAttribute('aria-label', h + 'を集計する');
+    const s = el('select'); s.setAttribute('aria-label', h + 'の種類');
+    [['single', '選択式'], ['text', '自由記述']].forEach(([v, t]) => { const o = el('option', t); o.value = v; s.appendChild(o); });
+    const prev = (cols.questions || []).find(q => q.h === h);
+    c.checked = !!prev;
+    s.value = prev && prev.type === 'text' ? 'text' : prev ? 'single' : guessType(data.rows.map(r => r[i]));
+    const multi = data.rows.some(r => r[i].includes(';'));  /* 複数選択らしい列は数えられない */
+    if (multi) { s.value = 'text'; c.checked = false; }
+    c.addEventListener('change', stale); s.addEventListener('change', stale);
+    const a = el('td'), b = el('td', h), d = el('td');
+    if (multi) b.appendChild(el('div', '複数選択の質問なら、まだ集計できません', 'note'));
+    a.appendChild(c); d.appendChild(s); tr.append(a, b, d); tb.appendChild(tr);
+  });
+  $('colSection').hidden = false;
+}
+function selectedQuestions(){
+  return [...$('questions').querySelectorAll('tr')].filter(tr => tr.querySelector('input').checked)
+    .map(tr => ({ col: +tr.dataset.col, type: tr.querySelector('select').value }));
+}
+
+function load(text){
+  stale();
+  isSample = false;
+  data = buildData(parseTable(text));
+  if (!data || !data.headers.length) {
+    data = null; $('colSection').hidden = true; $('questions').textContent = '';
+    $('loadMsg').textContent = '読み込めませんでした。1行目に見出し(「番号」を含む)を付けて、回答の行と一緒に貼り付けてください。';
+    return;
+  }
+  $('loadMsg').textContent = data.rows.length + '件の回答を読み込みました。' +
+    (data.dropped.length ? '氏名やメールの列を' + data.dropped.length + '列捨てました(見出し:' + data.dropped.join('、') + ')。' : '氏名やメールと分かる列はありませんでした。');
+  $('runMsg').textContent = '';
+  showColumns();
+}
+function readFile(file){
+  if (/\.xlsx?$/i.test(file.name)) {
+    $('loadMsg').textContent = 'Excelのファイル(.xlsx)は読めません。表を選んでコピーし、上の枠に貼り付けてください。';
+    return;
+  }
+  const fr = new FileReader();
+  fr.onload = () => {
+    let text;
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(fr.result); }
+    catch (e) { text = new TextDecoder('shift_jis').decode(fr.result); }
+    load(text);
+  };
+  fr.readAsArrayBuffer(file);
+}
+
+function run(){
+  stale();
+  const msg = $('runMsg');
+  if (!data) return;
+  const c = readClasses();
+  if (c.error) { msg.textContent = c.error; return; }
+  const classCol = +$('classCol').value, numCol = +$('numCol').value, timeCol = +$('timeCol').value;
+  if (classCol < 0 || numCol < 0) { msg.textContent = '組の列と番号の列を選んでください。'; return; }
+  if (classCol === numCol) { msg.textContent = '組の列と番号の列に、同じ列が選ばれています。'; return; }
+  const dv = $('deadline').value;
+  if (dv && timeCol < 0) { msg.textContent = '締切を使うには、回答した時刻の列を選んでください。'; return; }
+  msg.textContent = '';
+  result = analyze({ classes: c.classes, data, classCol, numCol, timeCol,
+    deadline: dv ? new Date(dv).getTime() : null, questions: selectedQuestions() });
+  render();
+  save();
+}
+
+function render(){
+  const r = result;
+  const name = i => r.status[i].name;
+  $('printhead').textContent = '取りまとめ集計';
+  const st = $('status'); st.textContent = '';
+  st.appendChild(table(['組', '対象者', '回答', '未回答'], r.status.map(s => [s.name, s.target, s.answered, s.unanswered.length]), 1));
+
+  const un = $('unanswered'); un.textContent = '';
+  un.appendChild(table(['組', 'まだの番号'], r.status.map(s => [s.name, s.unanswered.length ? s.unanswered.join(', ') : 'なし'])));
+
+  const lists = $('lists'); lists.textContent = '';
+  if (r.duplicates.length) {
+    lists.appendChild(el('h3', '2回以上の回答(新しい回答を使っています)'));
+    lists.appendChild(table(['組', '番号', '回数'], r.duplicates.map(d => [name(d.ci), d.num, d.count])));
+  }
+  if (r.unmatched.length) {
+    lists.appendChild(el('h3', '照合できない回答'));
+    lists.appendChild(table(['何件目', '組の欄', '番号の欄', '理由'], r.unmatched.map(u => [u.no, u.cls, u.num, u.reason])));
+  }
+  if (r.late.length) {
+    lists.appendChild(el('h3', '締切を過ぎた回答'));
+    lists.appendChild(table(['組', '番号'], r.late.map(l => [name(l.ci), l.num])));
+  }
+  if (r.noTime) lists.appendChild(el('p', '時刻を読み取れない回答が' + r.noTime + '件あります。締切の印は付いていません。', 'warn'));
+
+  const sum = $('summary'); sum.textContent = '';
+  const choice = r.questions.filter(q => q.type !== 'text');
+  $('sumHead').hidden = !choice.length;
+  choice.forEach(q => {
+    sum.appendChild(el('h3', q.header));
+    const line = (label, total, by) => [label, total + '人(' + pct(total, r.used) + ')', ...r.status.map((s, i) => by[i] + '人(' + pct(by[i], s.answered) + ')')];
+    const rows = q.options.map(o => line(o.label, o.total, o.by));
+    if (q.blank.total) rows.push(line('(未記入)', q.blank.total, q.blank.by));
+    sum.appendChild(table(['選択肢', '全体', ...r.status.map(s => s.name)], rows, 1));
+  });
+
+  const tx = $('texts'); tx.textContent = '';
+  const free = r.questions.filter(q => q.type === 'text');
+  $('textsWrap').hidden = !free.length;
+  free.forEach(q => {
+    tx.appendChild(el('h3', q.header));
+    tx.appendChild(table(['組', '番号', '内容'], q.texts.map(t => [name(t.ci), t.num, t.text])));
+  });
+  $('outMsg').textContent = '';
+  $('result').hidden = false;
+}
+
+function doPrint(mode){
+  if (!result) return;
+  if (mode === 'teacher' && result.questions.some(q => q.type === 'text' && q.texts.length) &&
+      !window.confirm('自由記述に名前が書かれていることがあります。担任用を印刷しますか。')) return;
+  document.body.dataset.print = mode;
+  $('printhead').textContent = mode === 'teacher' ? '取りまとめ集計(担任用)' : '取りまとめ集計';
+  window.print();
+}
+window.addEventListener('afterprint', () => { delete document.body.dataset.print; });
+
+function copy(text){
+  const done = ok => { $('outMsg').textContent = ok ? 'コピーしました。' : 'コピーできませんでした。'; };
+  const fallback = () => {
+    const a = el('textarea'); a.value = text; document.body.appendChild(a); a.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    a.remove(); done(ok);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => done(true), fallback);
+  else fallback();
+}
+
+/* ---------- 架空の例 ---------- */
+const SAMPLE = [
+  ['タイムスタンプ', 'メールアドレス', '氏名', '組', '番号', '希望する係', 'ひとこと'],
+  ['2027/01/12 8:01:00', 'sample01@example.com', '架空 一郎', '1組', '1', '掲示', 'よろしくお願いします'],
+  ['2027/01/12 8:05:00', 'sample02@example.com', '架空 二子', '1組', '2', '放送', ''],
+  ['2027/01/12 8:07:00', 'sample03@example.com', '架空 三郎', '1組', '3', '掲示', '特にありません'],
+  ['2027/01/12 9:00:00', 'sample05@example.com', '架空 五郎', '2組', '5', '記録', '行を\n分けた記述'],
+  ['2027/01/13 9:30:00', 'sample01@example.com', '架空 一郎', '1組', '1', '放送', '変更します'],
+  ['2027/01/13 10:00:00', 'sample06@example.com', '架空 六子', '２組', '６', '掲示', ''],
+  ['2027/01/14 7:50:00', 'sample07@example.com', '架空 七郎', '3組', '2', '放送', ''],
+  ['2027/01/14 7:55:00', 'sample08@example.com', '架空 八子', '3組', '', '記録', '番号を書き忘れた例']
+];
+function putSample(){
+  $('classes').textContent = ''; $('deadline').value = '';
+  addClass('1組', '6', '4'); addClass('2組', '6', ''); addClass('3組', '5', '');
+  load(SAMPLE.map(r => r.map(c => /[\t\n"]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c).join('\t')).join('\n'));
+  [...$('questions').querySelectorAll('tr')].forEach(tr => {
+    const h = data.headers[+tr.dataset.col];
+    tr.querySelector('input').checked = /係|ひとこと/.test(h);
+    tr.querySelector('select').value = /係/.test(h) ? 'single' : /ひとこと/.test(h) ? 'text' : tr.querySelector('select').value;
+  });
+  isSample = true;
+}
+
+/* ---------- 操作 ---------- */
+const paste = $('paste');
+paste.addEventListener('paste', e => {
+  e.preventDefault();
+  load(e.clipboardData.getData('text/plain'));
+  paste.value = '';
+});
+paste.addEventListener('dragover', e => e.preventDefault());
+paste.addEventListener('drop', e => {
+  e.preventDefault();
+  const dt = e.dataTransfer;
+  if (dt.files && dt.files[0]) readFile(dt.files[0]); else load(dt.getData('text/plain'));
+});
+paste.addEventListener('input', () => {
+  paste.value = '';
+  $('loadMsg').textContent = 'この枠は貼り付け専用です。';
+});
+$('file').addEventListener('change', e => { const f = e.target.files[0]; if (f) readFile(f); e.target.value = ''; });
+['classCol', 'numCol', 'timeCol', 'deadline'].forEach(id => $(id).addEventListener('change', stale));
+$('addClass').addEventListener('click', () => { addClass('', '', ''); stale(); });
+$('sample').addEventListener('click', putSample);
+$('clearAll').addEventListener('click', () => {
+  data = null; stale(); $('colSection').hidden = true; $('loadMsg').textContent = ''; $('runMsg').textContent = '';
+  $('classes').textContent = ''; $('deadline').value = '';
+  ['1組', '2組', '3組'].forEach(n => addClass(n, '', ''));
+});
+$('run').addEventListener('click', run);
+$('printTeacher').addEventListener('click', () => doPrint('teacher'));
+$('printMeeting').addEventListener('click', () => doPrint('meeting'));
+$('copyUn').addEventListener('click', () => { if (result) copy(unansweredText(result)); });
+$('copySum').addEventListener('click', () => { if (result) copy(toTSV(summaryRows(result))); });
+$('saveCsv').addEventListener('click', () => {
+  if (!result) return;
+  const url = URL.createObjectURL(new Blob([toCSV(summaryRows(result))], { type: 'text/csv' }));
+  const a = el('a'); a.href = url; a.download = '取りまとめ集計.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+$('forget').addEventListener('click', () => {
+  try { localStorage.removeItem(KEY); } catch (e) {}
+  $('loadMsg').textContent = '保存した設定を消しました。';
+});
+
+const s = saved();
+if (s.classes && s.classes.length) s.classes.forEach(c => addClass(c.name, c.size, c.missing));
+else ['1組', '2組', '3組'].forEach(n => addClass(n, '', ''));
+
+window.Matome = { parseTable, buildData, parseTime, analyze, summaryRows, toTSV, toCSV, unansweredText };
+})();
+</script>
+<!--ak-links--><style>@media print{.ak-links{display:none!important}}</style><p class="ak-links" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px"><a href="../terms.html" style="color:inherit">利用条件</a>　<a href="../privacy.html" style="color:inherit">プライバシーポリシー</a></p><!--/ak-links-->
+</body>
+</html>

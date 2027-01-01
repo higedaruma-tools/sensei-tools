@@ -28,6 +28,7 @@ bunrei:['ai-bunrei',c('[data-a=ex] >> nth=0'),'#list section','#list section'],
 okikae:['kojin-jouhou-okikae',async p=>{await p.click('#sample');await p.locator('main section textarea').nth(1).fill('鈴木 花子さんと佐藤さんが、昼休みに言い合いになりました。連絡先は 090-0000-0000 です。');await p.click('#go')},'main section >> nth=1','#copy'],
 booklet:['booklet-maker',async p=>{},'h1','.tip'],haifu:['haifu',async p=>{},'#result','#pack'],akiko:['akiko',sample,'#edith','#list'],nagare:['nagare',sample],
 zansu:['zansu',sample,'h2 >> nth=0','#res',1400],mendanwari:['mendan',sample,'h2:has-text("面談の時間割り")','#res'],shukin:['shukin',sample,'h2:has-text("番号を押して")','#res'],gyakusan:['gyakusan',sample,'h2:has-text("準備の仕事")','#res',1250],
+matome:['matome',async p=>{await p.click('#sample');await p.click('#run')},'#result','#summary',1200],
 flash:['flashcard',c('#sample','#start','#next','#next'),'#play','#play']};
 (async()=>{const b=await chromium.launch({channel:'chrome',args:['--lang=ja-JP'],env:{...process.env,LANG:'ja_JP.UTF-8',LANGUAGE:'ja'}});const only=process.argv.slice(2);let d=fs.readFileSync('data.js','utf8');const q=Object.keys(T).filter(k=>!only.length||only.includes(k)),R={};
 await Promise.all([1,2,3,4].map(async()=>{while(q.length){const id=q.shift(),[dir,act,from='h1',to,max=1000]=T[id];const p=await b.newPage({viewport:{width:900,height:900},deviceScaleFactor:2,locale:'ja-JP'});p.setDefaultTimeout(5000);
