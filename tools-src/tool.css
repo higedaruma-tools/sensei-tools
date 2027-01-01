@@ -48,3 +48,17 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 .g .chip,.seat .chip{background:#fff;border-color:transparent}
 .seat{border-radius:4px}
 }
+/* 道具の下の説明(docs.py)。映しているときと印刷には出さない */
+.ak-doc{max-width:46em;margin:56px var(--pad,20px) 0;border-top:2px solid var(--key,#00523f);font-size:16px;line-height:1.8;text-align:left}
+.ak-doc h2{font-size:20px;font-weight:700;line-height:1.5;margin:32px 0 8px;padding:0;border:0;background:none;color:inherit}
+.ak-doc p{margin:0;font-size:16px}
+.ak-doc .ak-up{margin-top:8px;font-size:14px;color:#56615d}
+.ak-steps{list-style:none;counter-reset:s;margin:0;padding:0}
+.ak-doc .ak-steps li{counter-increment:s;display:flex;gap:14px;align-items:baseline;margin:0;padding:10px 0;border-bottom:1px solid #dde2e0}
+.ak-steps li::before{content:counter(s);flex:none;width:1.2em;font-family:"Akikoma Num","Akikoma UDP",monospace;font-size:20px;color:#00523f}
+.ak-faq{margin:0}.ak-faq dt{font-weight:700;padding-top:14px}.ak-faq dd{margin:4px 0 0;padding-bottom:14px;border-bottom:1px solid #dde2e0}
+.ak-rel{list-style:none;margin:0;padding:0}.ak-doc .ak-rel li{margin:0;border-bottom:1px solid #dde2e0}
+.ak-doc .ak-rel a{display:inline-block;padding:10px 0 0;font-weight:700}.ak-rel span{display:block;padding-bottom:10px;font-size:14px;color:#56615d}
+.ak-doc a{color:var(--key,#00523f)}
+:root:fullscreen .ak-doc{display:none}
+@media print{.ak-doc{display:none!important}}

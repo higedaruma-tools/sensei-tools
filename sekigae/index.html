@@ -74,19 +74,22 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 .g .chip,.seat .chip{background:#fff;border-color:transparent}
 .seat{border-radius:4px}
 }
-/*/ak*/
-/*ak-own*/@media screen{#board{border:0;padding:0}#front{border-radius:0}.seat{border-color:transparent}.seat.empty{border-color:#7d8884}@media(max-width:600px){#grid{gap:5px}.seat{aspect-ratio:auto;height:52px;min-height:0;min-width:0;border-width:1px}.seat.locked::after{right:2px;top:0}}}
-/* 道具の説明(見本)。線で区切る。画面だけ */
-.ak-up{margin-top:0}
-.ak-doc{max-width:46em;margin-top:56px;border-top:2px solid #00523f}
-.ak-doc h2{margin:32px 0 8px}
-.ak-doc p{margin:0}
+/* 道具の下の説明(docs.py)。映しているときと印刷には出さない */
+.ak-doc{max-width:46em;margin:56px var(--pad,20px) 0;border-top:2px solid var(--key,#00523f);font-size:16px;line-height:1.8;text-align:left}
+.ak-doc h2{font-size:20px;font-weight:700;line-height:1.5;margin:32px 0 8px;padding:0;border:0;background:none;color:inherit}
+.ak-doc p{margin:0;font-size:16px}
+.ak-doc .ak-up{margin-top:8px;font-size:14px;color:#56615d}
 .ak-steps{list-style:none;counter-reset:s;margin:0;padding:0}
-.ak-steps li{counter-increment:s;display:flex;gap:14px;align-items:baseline;padding:10px 0;border-bottom:1px solid #dde2e0}
+.ak-doc .ak-steps li{counter-increment:s;display:flex;gap:14px;align-items:baseline;margin:0;padding:10px 0;border-bottom:1px solid #dde2e0}
 .ak-steps li::before{content:counter(s);flex:none;width:1.2em;font-family:"Akikoma Num","Akikoma UDP",monospace;font-size:20px;color:#00523f}
 .ak-faq{margin:0}.ak-faq dt{font-weight:700;padding-top:14px}.ak-faq dd{margin:4px 0 0;padding-bottom:14px;border-bottom:1px solid #dde2e0}
-.ak-rel{list-style:none;margin:0;padding:0}.ak-rel li{border-bottom:1px solid #dde2e0}
-.ak-rel a{display:inline-block;padding:10px 0 0;font-weight:700}.ak-rel span{display:block;padding-bottom:10px;font-size:14px;color:#56615d}
+.ak-rel{list-style:none;margin:0;padding:0}.ak-doc .ak-rel li{margin:0;border-bottom:1px solid #dde2e0}
+.ak-doc .ak-rel a{display:inline-block;padding:10px 0 0;font-weight:700}.ak-rel span{display:block;padding-bottom:10px;font-size:14px;color:#56615d}
+.ak-doc a{color:var(--key,#00523f)}
+:root:fullscreen .ak-doc{display:none}
+@media print{.ak-doc{display:none!important}}
+/*/ak*/
+/*ak-own*/@media screen{#board{border:0;padding:0}#front{border-radius:0}.seat{border-color:transparent}.seat.empty{border-color:#7d8884}@media(max-width:600px){#grid{gap:5px}.seat{aspect-ratio:auto;height:52px;min-height:0;min-width:0;border-width:1px}.seat.locked::after{right:2px;top:0}}}
 #cond{border-top:1px solid #dde2e0;border-bottom:1px solid #dde2e0;margin:16px 0;max-width:46em}
 #cond summary{cursor:pointer;padding:12px 0;font-weight:700;color:#00523f}
 #cond h3{font-size:16px;margin:20px 0 4px}
@@ -99,7 +102,6 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 <div id="app">
   <h1>席替え<span class="badge">入力した内容は送信されません</span></h1>
   <p class="note noprint">名前は使わず、出席番号だけで席替えします。席をクリックすると「固定」になり、席替えしても動きません。</p>
-  <p class="note noprint ak-up">更新 2027-01-02:前の席、隣にしない組、前回と違う席の条件を指定できるようにしました。</p>
   <div class="row noprint">
     <label>人数 <input type="number" id="n" min="1" max="60" value="30"></label>
     <label>1列の席数 <input type="number" id="cols" min="1" max="10" value="6"></label>
@@ -139,44 +141,6 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     </div>
     <div class="row"><button id="forget" type="button">保存した条件と前回の席を消す</button></div>
   </details>
-  <div class="ak-doc noprint">
-    <h2>できること</h2>
-    <p>出席番号を座席に並べて、ランダムに入れ替えます。前の席にする番号、隣にしない組、前回と違う席という条件を指定でき、好きな番号を好きな席に置くこともできます。</p>
-
-    <h2>使い方</h2>
-    <ol class="ak-steps">
-      <li>人数と1列の席数を入れて、「席をつくる」を押します。</li>
-      <li>必要なら「条件を指定する」を開いて、番号と組を入れます。動かしたくない席は、押して「固定」にします。</li>
-      <li>「席替え」を押します。決まったら「この席に決める」を押して、印刷します。</li>
-    </ol>
-
-    <h2>こんな場面で</h2>
-    <p>黒板が見えにくい生徒がいるときは、その番号を「前の席」に入れます。話し込んでしまう2人は「隣にしない組」に入れます。前回の席を保存しておけば、次の席替えで同じ席になるのを避けられます。</p>
-
-    <h2>よくある質問</h2>
-    <dl class="ak-faq">
-      <dt>生徒の名前や条件は、どこかに送られますか</dt>
-      <dd>名前は入力しません。番号、条件、前回の席は端末の中で処理し、送信しません。閲覧状況の集計については<a href="../privacy.html">プライバシーポリシー</a>をご覧ください。</dd>
-      <dt>何が端末に残りますか</dt>
-      <dd>条件を変えたときと「この席に決める」を押したときに、人数、条件、前回の席を番号でブラウザに保存します。共用の端末では、使い終わったら「保存した条件と前回の席を消す」を押してください。</dd>
-      <dt>条件や「固定」の印は印刷されますか</dt>
-      <dd>印刷されるのは座席表だけです。条件と「固定」の印は紙に出ません。</dd>
-      <dt>「見つかりませんでした」と出ます</dt>
-      <dd>条件が重なりすぎると決められないことがあります。隣にしない組を減らすか、固定を外してください。前回の席との比較は、合わないときは自動で外して、そのことを表示します。</dd>
-      <dt>学校の端末で開けないときは</dt>
-      <dd>表計算のファイル「<a href="../#i-meibo">座席表・班・係の一覧</a>」を使う方法があります。</dd>
-    </dl>
-
-    <h2>名前入りで使いたいときは</h2>
-    <p><a href="sheet.html">席替えシート(配布版)</a>があります。Google スプレッドシートに貼り付けて使い、名前入りの座席表や班の名簿を作れます。</p>
-
-    <h2>関連する道具</h2>
-    <ul class="ak-rel">
-      <li><a href="../maeseki/">席替えの「前の席」チェック</a><span>前と同じ席の人や、また隣になった人を確かめる</span></li>
-      <li><a href="../zaseki/">座席表の拡大表示</a><span>決まった座席表を教室の前に映す</span></li>
-      <li><a href="../hanwake/">班分け</a><span>人数をそろえて班を決める</span></li>
-    </ul>
-  </div>
 </div>
 <script>
 (function(){
@@ -381,5 +345,37 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
   window.Sekigae={solve:solve,parseNums:parseNums,parsePairs:parsePairs,sideKeys:sideKeys,near:near,state:function(){return {seats:seats.slice(),locked:locked.slice(),cols:cols,prev:prev}}};
 })();
 </script>
+<!--ak-doc--><div class="ak-doc"><p class="ak-up">更新 2027-01-02:前の席、隣にしない組、前回と違う席の条件を指定できるようにしました。</p>
+<h2>できること</h2>
+<p>出席番号を座席に並べて、ランダムに入れ替えます。前の席にする番号、隣にしない組、前回と違う席という条件を指定でき、好きな番号を好きな席に置くこともできます。</p>
+<h2>使い方</h2>
+<ol class="ak-steps">
+<li>人数と1列の席数を入れて、「席をつくる」を押します。</li>
+<li>必要なら「条件を指定する」を開いて、番号と組を入れます。動かしたくない席は、押して「固定」にします。</li>
+<li>「席替え」を押します。決まったら「この席に決める」を押して、印刷します。</li>
+</ol>
+<h2>こんな場面で</h2>
+<p>黒板が見えにくい生徒がいるときは、その番号を「前の席」に入れます。話し込んでしまう2人は「隣にしない組」に入れます。前回の席を保存しておけば、次の席替えで同じ席になるのを避けられます。</p>
+<h2>よくある質問</h2>
+<dl class="ak-faq">
+<dt>生徒の名前や条件は、どこかに送られますか</dt>
+<dd>名前は入力しません。番号、条件、前回の席は端末の中で処理し、送信しません。閲覧状況の集計については<a href="../privacy.html">プライバシーポリシー</a>をご覧ください。</dd>
+<dt>何が端末に残りますか</dt>
+<dd>条件を変えたときと「この席に決める」を押したときに、人数、条件、前回の席を番号でブラウザに保存します。共用の端末では、使い終わったら「保存した条件と前回の席を消す」を押してください。</dd>
+<dt>条件や「固定」の印は印刷されますか</dt>
+<dd>印刷されるのは座席表だけです。条件と「固定」の印は紙に出ません。</dd>
+<dt>「見つかりませんでした」と出ます</dt>
+<dd>条件が重なりすぎると決められないことがあります。隣にしない組を減らすか、固定を外してください。前回の席との比較は、合わないときは自動で外して、そのことを表示します。</dd>
+<dt>学校の端末で開けないときは</dt>
+<dd>表計算のファイル「<a href="../#i-meibo">座席表・班・係の一覧</a>」を使う方法があります。</dd>
+</dl>
+<h2>名前入りで使いたいときは</h2>
+<p><a href="sheet.html">席替えシート(配布版)</a>があります。Google スプレッドシートに貼り付けて使い、名前入りの座席表や班の名簿を作れます。</p>
+<h2>関連する道具</h2>
+<ul class="ak-rel">
+<li><a href="../maeseki/">席替えの「前の席」チェック</a><span>前と同じ席の人や、また隣になった人を確かめる</span></li>
+<li><a href="../zaseki/">座席表の拡大表示</a><span>決まった座席表を教室の前に映す</span></li>
+<li><a href="../hanwake/">班分け</a><span>人数をそろえて班を決める</span></li>
+</ul></div><!--/ak-doc-->
 <style>@media print{.ak-keisoku{display:none!important}}</style><p class="ak-keisoku" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px">このページは、閲覧状況を Cloudflare で集計しています。くわしくは <a href="../privacy.html" style="color:inherit">プライバシーポリシー</a></p><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "97590b34d9364787a3d10c04e94ed76c"}'></script><!-- End Cloudflare Web Analytics --><!--ak-links--><style>@media print{.ak-links{display:none!important}}</style><p class="ak-links" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px"><a href="../terms.html" style="color:inherit">利用条件</a></p><!--/ak-links-->
 </body></html>

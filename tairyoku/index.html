@@ -2,6 +2,7 @@
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <title>体力テストの得点計算 - あきこま</title>
+<meta name="description" content="新体力テストの得点表を1つずつ引くのが手間なときに。記録を入れると得点と総合評価が出ます。">
 <!--ak-font--><link rel="preload" href="../fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/num.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><!--/ak-font--><style>
 *{box-sizing:border-box}
 body{margin:0;color:#000;background:#fff;line-height:1.7}
@@ -71,6 +72,20 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 .g .chip,.seat .chip{background:#fff;border-color:transparent}
 .seat{border-radius:4px}
 }
+/* 道具の下の説明(docs.py)。映しているときと印刷には出さない */
+.ak-doc{max-width:46em;margin:56px var(--pad,20px) 0;border-top:2px solid var(--key,#00523f);font-size:16px;line-height:1.8;text-align:left}
+.ak-doc h2{font-size:20px;font-weight:700;line-height:1.5;margin:32px 0 8px;padding:0;border:0;background:none;color:inherit}
+.ak-doc p{margin:0;font-size:16px}
+.ak-doc .ak-up{margin-top:8px;font-size:14px;color:#56615d}
+.ak-steps{list-style:none;counter-reset:s;margin:0;padding:0}
+.ak-doc .ak-steps li{counter-increment:s;display:flex;gap:14px;align-items:baseline;margin:0;padding:10px 0;border-bottom:1px solid #dde2e0}
+.ak-steps li::before{content:counter(s);flex:none;width:1.2em;font-family:"Akikoma Num","Akikoma UDP",monospace;font-size:20px;color:#00523f}
+.ak-faq{margin:0}.ak-faq dt{font-weight:700;padding-top:14px}.ak-faq dd{margin:4px 0 0;padding-bottom:14px;border-bottom:1px solid #dde2e0}
+.ak-rel{list-style:none;margin:0;padding:0}.ak-doc .ak-rel li{margin:0;border-bottom:1px solid #dde2e0}
+.ak-doc .ak-rel a{display:inline-block;padding:10px 0 0;font-weight:700}.ak-rel span{display:block;padding-bottom:10px;font-size:14px;color:#56615d}
+.ak-doc a{color:var(--key,#00523f)}
+:root:fullscreen .ak-doc{display:none}
+@media print{.ak-doc{display:none!important}}
 /*/ak*/
 </style></head><body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
 <div id="app">
@@ -275,5 +290,6 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
   showCols();drawItems();
 })();
 </script>
+<!--ak-doc--><div class="ak-doc"><h2>できること</h2><p>新体力テスト(中学生・高校生)の記録を入れると、項目ごとの得点、合計、総合評価が出ます。クラスの分は表を貼り付けてまとめて計算できます。</p><h2>使い方</h2><ol class="ak-steps"><li>性別、学年、持久走かシャトルランかを選びます。</li><li>記録を入れると、得点がすぐに出ます。</li><li>クラスの分は、表を貼り付けて「まとめて計算する」を押します。</li></ol><h2>こんな場面で</h2><p>測定が終わったあと、クラス全員分の得点と総合評価をまとめて出したいとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>生徒の記録は残りますか</dt><dd>氏名は入れず、番号で使います。入れた記録は保存しません。ページを閉じると消えます。</dd><dt>印刷できますか</dt><dd>印刷するボタンはありません。「表をコピーする」か「CSVで保存」で持ち出せます。</dd><dt>小学生の記録にも使えますか</dt><dd>使えません。中学生・高校生(12〜19歳)の得点表です。通知表などに使う前に、数人分を得点表と見比べてください。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。</dd></dl><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../saiten-goukei/">採点の合計</a><span>テストの点を合計します。</span></li><li><a href="../stopwatch/">ストップウォッチ&amp;ラップ</a><span>かかった時間を測ります。</span></li></ul></div><!--/ak-doc-->
 <!--ak-links--><style>@media print{.ak-links{display:none!important}}</style><p class="ak-links" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px"><a href="../terms.html" style="color:inherit">利用条件</a>　<a href="../privacy.html" style="color:inherit">プライバシーポリシー</a></p><!--/ak-links-->
 </body></html>

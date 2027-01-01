@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>授業の流れ表示 - あきこま</title>
+<meta name="description" content="授業のめあてと流れを黒板に書く時間を減らしたいときに。テレビやプロジェクターに大きく映せます。">
 <!--ak-font--><link rel="preload" href="../fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/num.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><!--/ak-font--><style>
 *{box-sizing:border-box}
 body{margin:0;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;color:#000;background:#fff}
@@ -91,6 +92,20 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 .g .chip,.seat .chip{background:#fff;border-color:transparent}
 .seat{border-radius:4px}
 }
+/* 道具の下の説明(docs.py)。映しているときと印刷には出さない */
+.ak-doc{max-width:46em;margin:56px var(--pad,20px) 0;border-top:2px solid var(--key,#00523f);font-size:16px;line-height:1.8;text-align:left}
+.ak-doc h2{font-size:20px;font-weight:700;line-height:1.5;margin:32px 0 8px;padding:0;border:0;background:none;color:inherit}
+.ak-doc p{margin:0;font-size:16px}
+.ak-doc .ak-up{margin-top:8px;font-size:14px;color:#56615d}
+.ak-steps{list-style:none;counter-reset:s;margin:0;padding:0}
+.ak-doc .ak-steps li{counter-increment:s;display:flex;gap:14px;align-items:baseline;margin:0;padding:10px 0;border-bottom:1px solid #dde2e0}
+.ak-steps li::before{content:counter(s);flex:none;width:1.2em;font-family:"Akikoma Num","Akikoma UDP",monospace;font-size:20px;color:#00523f}
+.ak-faq{margin:0}.ak-faq dt{font-weight:700;padding-top:14px}.ak-faq dd{margin:4px 0 0;padding-bottom:14px;border-bottom:1px solid #dde2e0}
+.ak-rel{list-style:none;margin:0;padding:0}.ak-doc .ak-rel li{margin:0;border-bottom:1px solid #dde2e0}
+.ak-doc .ak-rel a{display:inline-block;padding:10px 0 0;font-weight:700}.ak-rel span{display:block;padding-bottom:10px;font-size:14px;color:#56615d}
+.ak-doc a{color:var(--key,#00523f)}
+:root:fullscreen .ak-doc{display:none}
+@media print{.ak-doc{display:none!important}}
 /*/ak*/
 /*ak-own*/@media screen{#show{line-height:1.25}#slist:has(.s:nth-child(8)){gap:.6vh}#slist:has(.s:nth-child(8)) .s{padding-block:.6vh}}
 </style></head><body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
@@ -187,5 +202,6 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
   load(); render();
 })();
 </script>
+<!--ak-doc--><div class="ak-doc"><h2>できること</h2><p>今日のめあてと授業の流れを入れると、テレビやプロジェクターに大きく映せます。今の段階に色がつき、目安の時間をこえると赤い字で知らせます。</p><h2>使い方</h2><ol class="ak-steps"><li>「今日のめあて」と授業の流れを入れます。</li><li>「大きく映す」を押して、教室の画面に出します。</li><li>「次へ」(→キー)で段階を進めます。</li></ol><h2>こんな場面で</h2><p>今どの活動をしているかを、生徒がいつでも画面で確かめられるようにしたいとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>入れた内容はどこに残りますか</dt><dd>この端末のブラウザにだけ残り、外には送りません。共用の端末では、使い終わったら「全部消す」を押してください。名前などの個人情報は入れないでください。</dd><dt>印刷できますか</dt><dd>「印刷する」で、めあてと流れを印刷できます。</dd><dt>映したあと、どう進めますか</dt><dd>「次へ」(→キー・スペースキー)で進み、「戻る」(←キー)で戻ります。Escキーで入力画面に戻ります。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。</dd></dl><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../jugyo-timer/">授業タイマー</a><span>残り時間を大きく表示します。</span></li><li><a href="../toi/">振り返りの問い選び</a><span>授業のあとの問いを選べます。</span></li></ul></div><!--/ak-doc-->
 <style>@media print{.ak-keisoku{display:none!important}}</style><p class="ak-keisoku" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px">このページは、閲覧状況を Cloudflare で集計しています。くわしくは <a href="../privacy.html" style="color:inherit">プライバシーポリシー</a></p><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "97590b34d9364787a3d10c04e94ed76c"}'></script><!-- End Cloudflare Web Analytics --><!--ak-links--><style>@media print{.ak-links{display:none!important}}</style><p class="ak-links" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px"><a href="../terms.html" style="color:inherit">利用条件</a></p><!--/ak-links-->
 </body></html>

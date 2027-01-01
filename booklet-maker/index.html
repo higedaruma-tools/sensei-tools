@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <title>小冊子メーカー - あきこま</title>
+<meta name="description" content="PDFを小冊子の順番に並べ替えたいときに。両面印刷して二つ折りにするだけの冊子用PDFができます。">
 <!--ak-font--><link rel="preload" href="../fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/num.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><!--/ak-font--><style>
 body{font-family:-apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;max-width:760px;margin:24px auto;padding:0 16px 60px;color:#000;line-height:1.7}
 h1{font-size:24px;margin:0 0 4px}.sub{color:#56615d;margin-bottom:12px}
@@ -69,9 +70,23 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 .g .chip,.seat .chip{background:#fff;border-color:transparent}
 .seat{border-radius:4px}
 }
+/* 道具の下の説明(docs.py)。映しているときと印刷には出さない */
+.ak-doc{max-width:46em;margin:56px var(--pad,20px) 0;border-top:2px solid var(--key,#00523f);font-size:16px;line-height:1.8;text-align:left}
+.ak-doc h2{font-size:20px;font-weight:700;line-height:1.5;margin:32px 0 8px;padding:0;border:0;background:none;color:inherit}
+.ak-doc p{margin:0;font-size:16px}
+.ak-doc .ak-up{margin-top:8px;font-size:14px;color:#56615d}
+.ak-steps{list-style:none;counter-reset:s;margin:0;padding:0}
+.ak-doc .ak-steps li{counter-increment:s;display:flex;gap:14px;align-items:baseline;margin:0;padding:10px 0;border-bottom:1px solid #dde2e0}
+.ak-steps li::before{content:counter(s);flex:none;width:1.2em;font-family:"Akikoma Num","Akikoma UDP",monospace;font-size:20px;color:#00523f}
+.ak-faq{margin:0}.ak-faq dt{font-weight:700;padding-top:14px}.ak-faq dd{margin:4px 0 0;padding-bottom:14px;border-bottom:1px solid #dde2e0}
+.ak-rel{list-style:none;margin:0;padding:0}.ak-doc .ak-rel li{margin:0;border-bottom:1px solid #dde2e0}
+.ak-doc .ak-rel a{display:inline-block;padding:10px 0 0;font-weight:700}.ak-rel span{display:block;padding-bottom:10px;font-size:14px;color:#56615d}
+.ak-doc a{color:var(--key,#00523f)}
+:root:fullscreen .ak-doc{display:none}
+@media print{.ak-doc{display:none!important}}
 /*/ak*/
 /*ak-own*/@media screen{body{margin:0 auto;padding:0 var(--pad) 80px;max-width:none;font-size:16px}.ak-bar{margin:0 calc(var(--pad)*-1) clamp(20px,3vw,36px)}html{overflow-x:clip}.badge{display:block}fieldset{border:0;border-top:1px solid var(--line);border-radius:0;padding:20px 0 0;margin:28px 0 0}legend{float:left;width:100%;font-size:20px;font-weight:700;padding:0 0 10px}legend+*{clear:both}#drop{border:2px dashed var(--edge);background:var(--soft);color:var(--ink);border-radius:var(--r);padding:56px 16px;font-size:18px;font-weight:700;line-height:1.7;margin-top:36px}#drop.over{background:var(--tint);border-color:var(--key)}a.btn{border-radius:var(--r);padding:9px 18px;font-weight:700}.tip{background:none;border:0;border-left:3px solid #e0b25a;border-radius:0;padding:4px 0 4px 18px;margin-top:28px}#msg{border-radius:0}}
-</style></head><body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
+.ak-doc{margin-left:0;margin-right:0}</style></head><body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
 <h1>小冊子メーカー</h1>
 <div class="sub">PDFを入れると、小冊子の順番に並べ替えたPDFができます。あとは印刷するだけ。
 <span class="badge">この端末の中だけで動作・通信なし</span></div>
@@ -232,5 +247,6 @@ async function go(f){
     show('ok',h);
   }catch(e){show('ng',esc(e&&e.message?e.message:e))}
 }
-</script><!--ak-links--><style>@media print{.ak-links{display:none!important}}</style><p class="ak-links" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px"><a href="../terms.html" style="color:inherit">利用条件</a>　<a href="../privacy.html" style="color:inherit">プライバシーポリシー</a></p><!--/ak-links-->
+</script><!--ak-doc--><div class="ak-doc"><h2>できること</h2><p>縦向きのPDFを、両面印刷して折るだけの小冊子の順番に並べ替えます。</p><h2>使い方</h2><ol class="ak-steps"><li>用紙と印刷のしかたを選びます。</li><li>PDFを入れます。</li><li>できたPDFを印刷して、二つ折りにします。</li></ol><h2>こんな場面で</h2><p>しおりや学級文集を、二つ折りの冊子にしたいとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>入れたPDFは送られますか</dt><dd>送りません。この端末の中だけで並べ替えます。できたPDFは、ブラウザの「ダウンロード」に保存されます。</dd><dt>印刷できますか</dt><dd>できたPDFを開いて印刷します。はじめは、4ページくらいの短いPDFで1枚だけ試し刷りすると安心です。</dd><dt>Wordのファイルは入れられますか</dt><dd>先にPDFで保存してから入れてください。PDFは縦向きのものを使います。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。</dd></dl><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../shiori/">行事のしおり作り</a><span>行事のしおりを作れます。</span></li><li><a href="../pdf-matome/">PDFの結合と分割</a><span>複数のPDFを1つにまとめます。</span></li></ul></div><!--/ak-doc-->
+<!--ak-links--><style>@media print{.ak-links{display:none!important}}</style><p class="ak-links" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px"><a href="../terms.html" style="color:inherit">利用条件</a>　<a href="../privacy.html" style="color:inherit">プライバシーポリシー</a></p><!--/ak-links-->
 </body></html>

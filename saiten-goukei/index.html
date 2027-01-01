@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>採点の合計 - あきこま</title>
+<meta name="description" content="定期テストや小テストの合計を電卓で足すのが手間なときに。問ごとの点から合計と分布が出ます。">
 <!--ak-font--><link rel="preload" href="../fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/num.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><!--/ak-font--><style>
 *{box-sizing:border-box}
 body{margin:0;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;color:#000;background:#fff;line-height:1.6}
@@ -87,6 +88,20 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 .g .chip,.seat .chip{background:#fff;border-color:transparent}
 .seat{border-radius:4px}
 }
+/* 道具の下の説明(docs.py)。映しているときと印刷には出さない */
+.ak-doc{max-width:46em;margin:56px var(--pad,20px) 0;border-top:2px solid var(--key,#00523f);font-size:16px;line-height:1.8;text-align:left}
+.ak-doc h2{font-size:20px;font-weight:700;line-height:1.5;margin:32px 0 8px;padding:0;border:0;background:none;color:inherit}
+.ak-doc p{margin:0;font-size:16px}
+.ak-doc .ak-up{margin-top:8px;font-size:14px;color:#56615d}
+.ak-steps{list-style:none;counter-reset:s;margin:0;padding:0}
+.ak-doc .ak-steps li{counter-increment:s;display:flex;gap:14px;align-items:baseline;margin:0;padding:10px 0;border-bottom:1px solid #dde2e0}
+.ak-steps li::before{content:counter(s);flex:none;width:1.2em;font-family:"Akikoma Num","Akikoma UDP",monospace;font-size:20px;color:#00523f}
+.ak-faq{margin:0}.ak-faq dt{font-weight:700;padding-top:14px}.ak-faq dd{margin:4px 0 0;padding-bottom:14px;border-bottom:1px solid #dde2e0}
+.ak-rel{list-style:none;margin:0;padding:0}.ak-doc .ak-rel li{margin:0;border-bottom:1px solid #dde2e0}
+.ak-doc .ak-rel a{display:inline-block;padding:10px 0 0;font-weight:700}.ak-rel span{display:block;padding-bottom:10px;font-size:14px;color:#56615d}
+.ak-doc a{color:var(--key,#00523f)}
+:root:fullscreen .ak-doc{display:none}
+@media print{.ak-doc{display:none!important}}
 /*/ak*/
 /*ak-own*/@media screen{#haiten input{border:1px solid #7d8884}}
 </style></head><body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
@@ -272,5 +287,6 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
   buildHaiten();buildGrid();
 })();
 </script>
+<!--ak-doc--><div class="ak-doc"><h2>できること</h2><p>出席番号ごとに問ごとの点数を入れると、合計、平均、最高点、最低点、分布が出ます。配点より大きい点や空欄も知らせます。</p><h2>使い方</h2><ol class="ak-steps"><li>問題の数、人数、配点を入れます。</li><li>点数を打つか、表計算ソフトから貼り付けます。</li><li>集計を確かめ、CSVで保存するか印刷します。</li></ol><h2>こんな場面で</h2><p>採点が終わったあと、合計の計算まちがいを防いで、平均と分布を確かめたいとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>生徒の名前や点数は残りますか</dt><dd>名前は入れず、出席番号で使います。入力した点数は保存しません。ページを閉じたり読み込み直したりすると消えます。元の点数は控えておいてください。</dd><dt>印刷できますか</dt><dd>「印刷する」で印刷でき、CSVでも保存できます。保存したファイルは、学校の決まりに沿って扱ってください。</dd><dt>答案を読み取って採点しますか</dt><dd>しません。点数を付けるのは先生です。結果は数人分を手計算で確かめてください。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。同じ目的のファイル<a href="../#i-shotest">表計算の「小テストの結果の集計」</a>もあります。</dd></dl><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../teishutsu/">提出チェック</a><span>提出物の回収を確かめます。</span></li><li><a href="../tairyoku/">体力テストの得点計算</a><span>体力テストの得点を計算します。</span></li></ul></div><!--/ak-doc-->
 <!--ak-links--><style>@media print{.ak-links{display:none!important}}</style><p class="ak-links" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px"><a href="../terms.html" style="color:inherit">利用条件</a>　<a href="../privacy.html" style="color:inherit">プライバシーポリシー</a></p><!--/ak-links-->
 </body></html>

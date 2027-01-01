@@ -2,6 +2,7 @@
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <title>行事のしおり作り - あきこま</title>
+<meta name="description" content="行事のしおりを一から作る時間がないときに。日程や持ち物を入れると、表紙からふり返りまでできます。">
 <!--ak-font--><link rel="preload" href="../fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/num.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22-4%20-4%2032%2032%22%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M-4-4h32v32H-4z%22/%3E%3Cpath%20fill%3D%22%2300523f%22%20d%3D%22M0%200h7v7H0zM8.5%200h7v7h-7zM17%200h7v7h-7zM0%208.5h7v7H0zM17%208.5h7v7h-7zM0%2017h7v7H0zM8.5%2017h7v7h-7zM17%2017h7v7h-7z%22/%3E%3C/svg%3E" type="image/svg+xml"><!--/ak-font--><style>
 *{box-sizing:border-box}
 body{margin:0;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;color:#000;background:#fff}
@@ -86,6 +87,20 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 .g .chip,.seat .chip{background:#fff;border-color:transparent}
 .seat{border-radius:4px}
 }
+/* 道具の下の説明(docs.py)。映しているときと印刷には出さない */
+.ak-doc{max-width:46em;margin:56px var(--pad,20px) 0;border-top:2px solid var(--key,#00523f);font-size:16px;line-height:1.8;text-align:left}
+.ak-doc h2{font-size:20px;font-weight:700;line-height:1.5;margin:32px 0 8px;padding:0;border:0;background:none;color:inherit}
+.ak-doc p{margin:0;font-size:16px}
+.ak-doc .ak-up{margin-top:8px;font-size:14px;color:#56615d}
+.ak-steps{list-style:none;counter-reset:s;margin:0;padding:0}
+.ak-doc .ak-steps li{counter-increment:s;display:flex;gap:14px;align-items:baseline;margin:0;padding:10px 0;border-bottom:1px solid #dde2e0}
+.ak-steps li::before{content:counter(s);flex:none;width:1.2em;font-family:"Akikoma Num","Akikoma UDP",monospace;font-size:20px;color:#00523f}
+.ak-faq{margin:0}.ak-faq dt{font-weight:700;padding-top:14px}.ak-faq dd{margin:4px 0 0;padding-bottom:14px;border-bottom:1px solid #dde2e0}
+.ak-rel{list-style:none;margin:0;padding:0}.ak-doc .ak-rel li{margin:0;border-bottom:1px solid #dde2e0}
+.ak-doc .ak-rel a{display:inline-block;padding:10px 0 0;font-weight:700}.ak-rel span{display:block;padding-bottom:10px;font-size:14px;color:#56615d}
+.ak-doc a{color:var(--key,#00523f)}
+:root:fullscreen .ak-doc{display:none}
+@media print{.ak-doc{display:none!important}}
 /*/ak*/
 /*ak-own*/@media print{.ak-bar,#app>h1,#app>.note,#app>.f,#app>.row,#app>details,#msg{display:none!important}#app{padding:0}#preview{border:0;margin:0}.page{border:0;padding:0;margin:0;break-after:page}.page:last-child{break-after:auto}.cover{min-height:200mm}.page h2{break-after:avoid}.page tr,.page li{break-inside:avoid}}
 </style></head><body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
@@ -228,5 +243,6 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
   draw();
 })();
 </script>
+<!--ak-doc--><div class="ak-doc"><h2>できること</h2><p>行事の名前、日程、持ち物などを入れると、表紙から班と係、ふり返り、メモまでのしおりができて印刷できます。表紙の絵と文字の大きさも選べます。</p><h2>使い方</h2><ol class="ak-steps"><li>行事の名前と日程を入れます。「例を入れる」で書き方が分かります。</li><li>持ち物と約束を1行に1つ書きます。持ち物はボタンでも足せます。</li><li>係は入力欄に、表紙の絵やメモのページは「表紙・文字の大きさ」を開いて選びます。</li><li>下の見た目を確かめて「印刷する」を押します。</li><li>あとで直すときは「入力をファイルに保存」を押します。</li></ol><h2>こんな場面で</h2><p>校外学習の前に、日程・持ち物・約束をまとめたしおりを配りたいとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>入れた内容はどこに残りますか</dt><dd>生徒の氏名や連絡先は入れないでください。入力は閉じると消えます。あとで直すときは「入力をファイルに保存」を使ってください。</dd><dt>印刷できますか</dt><dd>下の見た目を確かめてから「印刷する」を押します。空の欄のページは出ません。</dd><dt>冊子にできますか</dt><dd>印刷の画面でPDFに保存してから、「小冊子メーカー」に入れると順番を並べ替えられます。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。</dd></dl><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../booklet-maker/">小冊子メーカー</a><span>PDFを小冊子の順番に並べ替えます。</span></li><li><a href="../hansuu/">班の人数の割り振り</a><span>班の人数を確かめます。</span></li></ul></div><!--/ak-doc-->
 <!--ak-links--><style>@media print{.ak-links{display:none!important}}</style><p class="ak-links" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px"><a href="../terms.html" style="color:inherit">利用条件</a>　<a href="../privacy.html" style="color:inherit">プライバシーポリシー</a></p><!--/ak-links-->
 </body></html>

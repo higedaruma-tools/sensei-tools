@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """道具のページ全部に、共通の色・共通CSS・上の帯を入れる(何度実行しても同じ結果になる)。
 CSS を外部ファイルにしないのは CSP を守るため。フォントだけは fonts/ を、開いたときに先に全部読む(入力とは無関係)。"""
-import glob, os, re, urllib.parse
+import glob, os, re, sys, urllib.parse
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+sys.dont_write_bytecode = True
+import docs
 CSS = open('tools-src/tool.css', encoding='utf-8').read().strip()
 # 飾りの青・生成りだけを置き換える。警告の赤、注意の黄、maeseki の青など意味のある色は残す
 MAP = {'#1d5fa8': '#00523f', '#fbfaf6': '#fff', '#222': '#000', '#1f2933': '#000', '#555': '#56615d', '#445': '#56615d', '#666': '#56615d', '#52606d': '#56615d',
@@ -35,4 +37,14 @@ for f in sorted(glob.glob('*/index.html')):
         links += '　<a href="../privacy.html" style="color:inherit">プライバシーポリシー</a>'
     i = s.rindex('</body>')
     s = s[:i] + '<!--ak-links-->' + PRINT_OFF + '<p class="ak-links" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px">' + links + '</p><!--/ak-links-->\n' + s[i:]
+    # 道具の下の説明(docs.py)。閲覧集計の断り書きより前に置く
+    folder = os.path.dirname(f)
+    if folder in docs.D or folder in docs.HAND:
+        s = re.sub(r'<!--ak-doc-->.*?<!--/ak-doc-->\n?', '', s, flags=re.S)
+        at = s.find('<style>@media print{.ak-keisoku')
+        if at < 0:
+            at = s.index('<!--ak-links-->')
+        s = s[:at] + docs.block(folder) + s[at:]
+        s = re.sub(r'<meta name="description"[^>]*>\n?', '', s)
+        s = s.replace('</title>', '</title>\n' + docs.description(folder), 1)
     open(f, 'w', encoding='utf-8', newline='').write(s)

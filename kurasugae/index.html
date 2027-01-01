@@ -2,6 +2,7 @@
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <title>クラス替えの下書き - あきこま</title>
+<meta name="description" content="クラス替えの原案づくりに時間がかかるときに。番号と条件から、人数や男女などがそろう案を作ります。">
 <!--ak-font--><link rel="preload" href="../fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/num.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22-4%20-4%2032%2032%22%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M-4-4h32v32H-4z%22/%3E%3Cpath%20fill%3D%22%2300523f%22%20d%3D%22M0%200h7v7H0zM8.5%200h7v7h-7zM17%200h7v7h-7zM0%208.5h7v7H0zM17%208.5h7v7h-7zM0%2017h7v7H0zM8.5%2017h7v7h-7zM17%2017h7v7h-7z%22/%3E%3C/svg%3E" type="image/svg+xml"><!--/ak-font--><style>
 *{box-sizing:border-box}
 body{margin:0;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;color:#000;background:#fff}
@@ -83,6 +84,20 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 .g .chip,.seat .chip{background:#fff;border-color:transparent}
 .seat{border-radius:4px}
 }
+/* 道具の下の説明(docs.py)。映しているときと印刷には出さない */
+.ak-doc{max-width:46em;margin:56px var(--pad,20px) 0;border-top:2px solid var(--key,#00523f);font-size:16px;line-height:1.8;text-align:left}
+.ak-doc h2{font-size:20px;font-weight:700;line-height:1.5;margin:32px 0 8px;padding:0;border:0;background:none;color:inherit}
+.ak-doc p{margin:0;font-size:16px}
+.ak-doc .ak-up{margin-top:8px;font-size:14px;color:#56615d}
+.ak-steps{list-style:none;counter-reset:s;margin:0;padding:0}
+.ak-doc .ak-steps li{counter-increment:s;display:flex;gap:14px;align-items:baseline;margin:0;padding:10px 0;border-bottom:1px solid #dde2e0}
+.ak-steps li::before{content:counter(s);flex:none;width:1.2em;font-family:"Akikoma Num","Akikoma UDP",monospace;font-size:20px;color:#00523f}
+.ak-faq{margin:0}.ak-faq dt{font-weight:700;padding-top:14px}.ak-faq dd{margin:4px 0 0;padding-bottom:14px;border-bottom:1px solid #dde2e0}
+.ak-rel{list-style:none;margin:0;padding:0}.ak-doc .ak-rel li{margin:0;border-bottom:1px solid #dde2e0}
+.ak-doc .ak-rel a{display:inline-block;padding:10px 0 0;font-weight:700}.ak-rel span{display:block;padding-bottom:10px;font-size:14px;color:#56615d}
+.ak-doc a{color:var(--key,#00523f)}
+:root:fullscreen .ak-doc{display:none}
+@media print{.ak-doc{display:none!important}}
 /*/ak*/
 /*ak-own*/@media print{.ak-bar,.note,.warn,h1 .badge,#list,#apart,h2.in,.row,#msg,#out{display:none!important}#app{padding:0}#res{margin:0}.wide{overflow:visible}table{font-size:9pt}th,td{padding:1px 5px}
 #classes{display:grid;grid-template-columns:repeat(var(--cols),1fr);align-items:start;gap:6px}.cls h3{font-size:10pt}#classes button{min-height:0;margin:0;padding:0 2px;line-height:1.35;border:0;border-bottom:1px solid #ccc;border-radius:0;font-size:9pt;background:#fff;color:#000;break-inside:avoid}#classes button b{font-size:9pt}#classes button small{font-size:7.5pt;color:#000}#classes button.bad{border:2px solid #000}#cstart{break-before:page}.cls{break-inside:avoid}}
@@ -342,5 +357,6 @@ var Kurasu=(function(){
   window.addEventListener('pageshow',function(e){if(e.persisted){$('list').value=$('apart').value='';hide()}});
 })();
 </script>
+<!--ak-doc--><div class="ak-doc"><h2>できること</h2><p>番号と条件を貼り付けると、人数、男女、支援、役割、成績の平均がそろう案を作ります。同じ組にしない番号も指定できます。</p><h2>使い方</h2><ol class="ak-steps"><li>表計算ソフトで6列を選んでコピーし、一覧の枠に貼り付けます。</li><li>同じ組にしない番号を、1行にまとめて書きます。</li><li>組の数を選んで「下書きを作る」を押します。</li><li>2人を順に押すと入れ替わります。最後は先生方で確かめて決めます。</li></ol><h2>こんな場面で</h2><p>学年で集まる前に、たたき台になるクラス分けの案を用意したいとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>氏名や成績を入れても大丈夫ですか</dt><dd>氏名は入れず、番号で使います。成績や支援の有無は番号だけでも大事な個人情報なので、学校の決まりを確かめてから使ってください。入力と結果は保存しません。ページを閉じたり読み込み直したりすると消えます。</dd><dt>印刷できますか</dt><dd>「印刷する」のほか、「表計算ソフト用にコピー」で結果を持ち出せます。</dd><dt>この案で決めてよいですか</dt><dd>できるのは下書きです。最後は先生方で確かめて決めてください。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。</dd></dl><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../maeseki/">席替えの「前の席」チェック</a><span>席替えの前後を比べます。</span></li><li><a href="../hanwake/">班分け</a><span>出席番号で班を分けます。</span></li></ul></div><!--/ak-doc-->
 <!--ak-links--><style>@media print{.ak-links{display:none!important}}</style><p class="ak-links" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px"><a href="../terms.html" style="color:inherit">利用条件</a>　<a href="../privacy.html" style="color:inherit">プライバシーポリシー</a></p><!--/ak-links-->
 </body></html>
