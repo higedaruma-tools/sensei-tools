@@ -34,12 +34,14 @@ button.chip.locked::after{content:"固定";position:absolute;right:2px;bottom:-1
 #cond summary{cursor:pointer;padding:12px 0;font-weight:700;color:#00523f}
 #cond h3{font-size:16px;margin:20px 0 4px}
 [hidden]{display:none!important}
-#stage{position:fixed;inset:0;background:#fff;overflow:auto;padding:24px;z-index:10}
+#stage{position:fixed;inset:0;background:#fff;overflow:auto;padding:16px 24px;z-index:10;--f:72px}
+#stage .row{margin:0}
 #stage h2.t{margin:0;font-size:28px}
 #big{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
-#big .g h2{font-size:28px}
+#big .g h2{font-size:calc(var(--f)*.62);margin:0 0 6px}
+#big .g h2 span{font-size:calc(var(--f)*.44)}
 #big .nums{gap:6px}
-#big .chip{font-size:30px;min-width:1.9em;text-align:center;background:#fff;border-radius:6px;padding:0 4px}
+#big .chip{font-size:var(--f);line-height:1.2;min-width:1.7em;text-align:center;background:#fff;border-radius:6px;padding:0 4px}
 @media print{.row,.note,#cond,#why,#stat,#stage,.badge,h3.print-hide{display:none!important}#app{padding:0}h1{font-size:1.1rem}.g{break-inside:avoid;border:1px solid #7d8884;background:#fff;padding:8px}.nums{gap:4px}button.chip{border:0!important;background:none!important;color:#000!important;min-width:0;min-height:0;padding:0 2px}button.chip::after{content:none!important}}
 /*ak*/
 /* 道具の共通デザイン。直すときは tools-src/tool.css を直して python3 tools-src/apply.py
@@ -107,7 +109,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 :root:fullscreen .ak-doc{display:none}
 @media print{.ak-doc{display:none!important}}
 /*/ak*/
-</style></head><body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
+/*ak-own*/@media screen{#app #stage{margin:0;border-radius:0;padding:16px 24px}}</style></head><body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
 <div id="app">
   <h1>班分け<span class="badge">入力した内容は送信されません</span></h1>
   <p class="note">名前は使わず、出席番号だけで班を分けます。条件を指定しなければ、「班を決める」を押すだけです。</p>
@@ -121,12 +123,12 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
   </div>
 
   <details id="cond">
-    <summary>条件を指定する（この欄は映しません・印刷しません）</summary>
+    <summary>条件を指定する（「大きく映す」と印刷には出ません）</summary>
     <h3>必ず守る条件</h3>
-    <p><label for="apart">同じ班にしない番号（1行に1組。3人以上も書けます）</label><textarea id="apart" rows="3" placeholder="例 3 8&#10;12 20 25"></textarea></p>
-    <p><label for="together">同じ班にする番号（1行に1組）</label><textarea id="together" rows="2" placeholder="例 5 17"></textarea></p>
+    <p><label for="apart">同じ班にしない番号（1行に1組。「3 8」や「3-8」は3番と8番の2人。3人以上も書けます）</label><textarea id="apart" rows="3" placeholder="例 3 8&#10;12 20 25"></textarea></p>
+    <p><label for="together">同じ班にする番号（1行に1組。「3-8」は3番と8番の2人）</label><textarea id="together" rows="2" placeholder="例 5 17"></textarea></p>
     <p><label>各班に分けて入れる番号（班長や支える役など） <input type="text" id="spread" placeholder="例 2,9,14,21,27,30"></label></p>
-    <p class="note">番号を固定したいときは、班を決めたあとで「押すと固定」を選びます。</p>
+    <p class="note">番号を固定したいときは、班を決めたあとで「固定する」を選びます。</p>
     <h3>できるだけ守る条件</h3>
     <p><label>女子の番号（残りを男子として数えます） <input type="text" id="girls" placeholder="例 16-30"></label></p>
     <p><label>男女 <select id="gender"><option value="none">気にしない</option><option value="even">各班で均等にする</option><option value="nolone">班で1人だけにしない</option></select></label></p>
@@ -356,7 +358,7 @@ var Hanwake=(function(){
     Object.keys(locks).forEach(function(v){if(o.absent.indexOf(+v)<0&&+v<=n)o.locks[v]=locks[v]});
     return {o:o,bad:bad};
   }
-  function snapshot(){history.push({g:JSON.parse(JSON.stringify(groups)),l:JSON.stringify(locks)});if(history.length>30)history.shift();$('undo').disabled=false}
+  function snapshot(){history.push({g:JSON.parse(JSON.stringify(groups)),l:JSON.stringify(locks),u:used});if(history.length>30)history.shift();$('undo').disabled=false}
   function chips(box,big){
     box.textContent='';
     groups.forEach(function(l,i){
@@ -398,6 +400,15 @@ var Hanwake=(function(){
     $('stat').textContent=t.join('\n');
     render();
   }
+  function check(){
+    var b=used?Hanwake.broken(used,groups):[];
+    $('why').textContent=b.length?'条件に合わなくなっています: '+b.join('、'):'';
+  }
+  // 大きい字から始めて、画面に収まるまで下げる
+  function fit(){
+    var s=$('stage');if(s.hidden)return;
+    for(var f=72;;f-=4){s.style.setProperty('--f',f+'px');if(f<=24||s.scrollHeight<=s.clientHeight)break}
+  }
   $('groups').addEventListener('click',function(e){
     var c=e.target.closest('button.chip');if(!c)return;
     var v=+c.dataset.v,i=+c.dataset.g;
@@ -415,24 +426,25 @@ var Hanwake=(function(){
         if(locks[v]!==undefined)locks[v]=j;
         groups.forEach(function(l){l.sort(function(a,b){return a-b})});
         sel=null;
-        var b=Hanwake.broken(used||read().o,groups);
         $('stat').textContent='入れ替えました。';
-        $('why').textContent=b.length?'条件に合わなくなっています: '+b.join('、'):'';
+        check();
       }
     }
     render();
     var now=$('groups').querySelector('[data-v="'+v+'"]');if(now)now.focus();
   });
   $('go').addEventListener('click',go);
-  $('undo').addEventListener('click',function(){var h=history.pop();if(!h)return;groups=h.g;locks=JSON.parse(h.l);sel=null;$('undo').disabled=!history.length;$('why').textContent='';$('stat').textContent='1つ戻しました。';render()});
-  $('unlock').addEventListener('click',function(){snapshot();locks={};$('why').textContent='';render()});
+  $('undo').addEventListener('click',function(){var h=history.pop();if(!h)return;groups=h.g;locks=JSON.parse(h.l);used=h.u;sel=null;$('undo').disabled=!history.length;$('stat').textContent='1つ戻しました。';check();render()});
+  $('unlock').addEventListener('click',function(){snapshot();locks={};check();render()});
   $('mode').addEventListener('change',mode);
   function mode(){var s=$('mode').value==='size';$('lg').hidden=s;$('lsize').hidden=!s;$('lrest').hidden=!s}
-  function close(){$('stage').hidden=true;if(document.fullscreenElement)document.exitFullscreen();$('show').focus()}
-  $('show').addEventListener('click',function(){chips($('big'),true);$('stage').hidden=false;$('close').focus();if($('stage').requestFullscreen)$('stage').requestFullscreen().catch(function(){})});
+  function closed(){$('stage').hidden=true;check();$('show').focus()}
+  function close(){if(document.fullscreenElement)document.exitFullscreen();closed()}
+  $('show').addEventListener('click',function(){$('cond').open=false;$('why').textContent='';$('stat').textContent='';sel=null;render();chips($('big'),true);$('stage').hidden=false;fit();$('close').focus();if($('stage').requestFullscreen)$('stage').requestFullscreen().catch(function(){})});
   $('close').addEventListener('click',close);
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('stage').hidden)close()});
-  document.addEventListener('fullscreenchange',function(){if(!document.fullscreenElement)$('stage').hidden=true});
+  document.addEventListener('fullscreenchange',function(){if(document.fullscreenElement)fit();else if(!$('stage').hidden)closed()});
+  window.addEventListener('resize',fit);
   $('print').addEventListener('click',function(){window.print()});
   $('copy').addEventListener('click',function(){
     var t=groups.map(function(l){return l.join(' ')}).join('\n');
@@ -456,6 +468,6 @@ var Hanwake=(function(){
   mode();prevText();
 })();
 </script>
-<!--ak-doc--><div class="ak-doc"><p class="ak-up">更新 2027-01-02:同じ班にしない番号、班長の番号、男女、前回の班などの条件を指定できるようにし、入れ替え・固定・大きく映す画面を足しました。</p><h2>できること</h2><p>出席番号だけで班を分けます。同じ班にしない番号、班長の番号、男女、前回の班などの条件を指定でき、手で入れ替えて、大きく映せます。</p><h2>使い方</h2><ol class="ak-steps"><li>人数と班の数を入れます。条件があれば「条件を指定する」を開きます。</li><li>「班を決める」を押し、必要なら番号を押して入れ替えます。</li><li>「大きく映す」か「印刷する」を使い、「この班に決める」で次回に備えます。</li></ol><h2>こんな場面で</h2><p>離したい2人や、各班に入れたい班長がいて、手で組み直すと時間がかかるとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>名前は使いますか。入れた内容は残りますか</dt><dd>名前は使わず、出席番号だけで使います。条件と決めた班は、「この班に決める」を押したときだけ、この端末のブラウザに番号で残り、外には送りません。共用の端末では「保存した条件と前回の班を消す」を押してください。</dd><dt>条件は生徒に見えますか</dt><dd>「大きく映す」と「印刷する」には、班と番号だけが出ます。画面をそのまま映すと条件の欄が見えるので、生徒に見せるときは「大きく映す」を使ってください。</dd><dt>印刷できますか</dt><dd>「印刷する」で、班の一覧を印刷できます。</dd><dt>条件どおりに分けられないときは</dt><dd>理由が赤い文字で出ます。「同じ班にしない」の組を減らすか、班の数を変えるか、固定を外してください。</dd><dt>男女の条件は必ず守られますか</dt><dd>男女と「前回と違う人」は、できるだけ守る条件です。守りきれないときは、そのことを表示します。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。同じ目的のファイル<a href="../#i-meibo">表計算の「座席表・班・係の一覧」</a>もあります。</dd></dl><h2>名前入りで使いたいときは</h2><p><a href="../sekigae/sheet.html">スプレッドシート版の席替えシート</a>では、名前を入れた名簿から、席と学習班をいっしょに作れます。</p><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../katayori/">班分けの偏りチェック</a><span>班の番号を貼ると、同じ班が続いていないかを調べます。</span></li><li><a href="../yakuwari/">役割決め</a><span>班の中の役割を決めます。</span></li><li><a href="../sekigae/">席替え</a><span>条件を指定して席替えをします。</span></li></ul></div><!--/ak-doc-->
+<!--ak-doc--><div class="ak-doc"><p class="ak-up">更新 2027-01-02:同じ班にしない番号、班長の番号、男女、前回の班などの条件を指定できるようにし、入れ替え・固定・大きく映す画面を足しました。</p><h2>できること</h2><p>出席番号だけで班を分けます。同じ班にしない番号、班長の番号、男女、前回の班などの条件を指定でき、手で入れ替えて、大きく映せます。</p><h2>使い方</h2><ol class="ak-steps"><li>人数と班の数を入れます。条件があれば「条件を指定する」を開きます。</li><li>「班を決める」を押し、必要なら番号を押して入れ替えます。</li><li>「大きく映す」か「印刷する」を使い、「この班に決める」で次回に備えます。</li></ol><h2>こんな場面で</h2><p>離したい2人や、各班に入れたい班長がいて、手で組み直すと時間がかかるとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>名前は使いますか。入れた内容は残りますか</dt><dd>名前は使わず、出席番号だけで使います。条件と決めた班は、「この班に決める」を押したときだけ、この端末のブラウザに番号で残り、外には送りません。共用の端末では「保存した条件と前回の班を消す」を押してください。</dd><dt>映すときや印刷で、条件は生徒に見えますか</dt><dd>「大きく映す」と「印刷する」には、班と番号だけが出ます。生徒に見せるときは、この2つを使ってください。</dd><dt>条件どおりに分けられないときは</dt><dd>理由が赤い文字で出ます。「同じ班にしない」の組を減らすか、班の数を変えるか、固定を外してください。男女と「前回と違う人」はできるだけ守る条件で、守りきれないときはそのことを表示します。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。同じ目的のファイル<a href="../#i-meibo">表計算の「座席表・班・係の一覧」</a>もあります。</dd></dl><h2>名前入りで使いたいときは</h2><p><a href="../sekigae/sheet.html">スプレッドシート版の席替えシート</a>では、名前を入れた名簿から、席と学習班をいっしょに作れます。</p><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../katayori/">班分けの偏りチェック</a><span>班の番号を貼ると、同じ班が続いていないかを調べます。</span></li><li><a href="../yakuwari/">役割決め</a><span>班の中の役割を決めます。</span></li><li><a href="../sekigae/">席替え</a><span>条件を指定して席替えをします。</span></li></ul></div><!--/ak-doc-->
 <style>@media print{.ak-keisoku{display:none!important}}</style><p class="ak-keisoku" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px">このページは、閲覧状況を Cloudflare で集計しています。くわしくは <a href="../privacy.html" style="color:inherit">プライバシーポリシー</a></p><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "97590b34d9364787a3d10c04e94ed76c"}'></script><!-- End Cloudflare Web Analytics --><!--ak-links--><style>@media print{.ak-links{display:none!important}}</style><p class="ak-links" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px"><a href="../terms.html" style="color:inherit">利用条件</a></p><!--/ak-links-->
 </body></html>
