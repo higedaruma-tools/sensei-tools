@@ -94,7 +94,7 @@ const ITEMS=[
 ];
 const SUBJ=[['国語','国','#f7a1b8'],['社会','社','#f6c26b'],['数学','数','#8fbcf5'],['理科','理','#93d49a'],['英語','英','#c3a9f0'],['音楽','音','#f3df6d'],['美術','美','#f7b083'],['保健体育','保体','#86d2d4'],['技術・家庭','技家','#d8b48a'],['道徳','道','#f1ead6'],['総合','総','#cfdcd4'],['学活','学','#f39a90'],['全教科','全','#ffffff']];
 const JU=['授業','定期テスト','成績・評価'],KO=['学級経営','進路・面談','行事','部活動','校務','成績・評価'],APPS={};
-const YEAR=[[4,'学級びらき','学級経営'],[5,'修学旅行','','修学旅行'],[6,'期末テスト','定期テスト'],[7,'三者面談','進路・面談'],[8,'教材づくり','授業'],[9,'体育祭','行事'],[10,'合唱と文化祭','行事'],[11,'進路の面談','進路・面談'],[12,'通知表','成績・評価'],[1,'3学期の計画','校務'],[2,'学年末テスト','定期テスト'],[3,'引き継ぎ','','引き継ぎ']];
+const YEAR=[[4,'学級びらき','学級経営'],[5,'修学旅行','','修学旅行'],[6,'期末テスト','定期テスト'],[7,'三者面談','進路・面談'],[8,'教材づくり','授業'],[9,'体育祭','行事'],[10,'合唱と文化祭','行事'],[11,'進路の面談','進路・面談'],[12,'通知表','成績・評価'],[1,'冬休み明けの計画','校務'],[2,'学年末テスト','定期テスト'],[3,'引き継ぎ','','引き継ぎ']];
 const CFG={key:'ak-',newFrom:'2026-12-26',newFrom0:'2026-12-23',inLabel:'この場で使える',shLabel:'特別支援',
 col:{'授業':'#bfe0ee','定期テスト':'#f6c26b','成績・評価':'#f7b083','学級経営':'#f39a90','進路・面談':'#c3a9f0','行事':'#93d49a','校務':'#d8d3c0','部活動':'#86d2d4'},
 tabs:[{id:'jugyo',n:'授業とテスト',f:x=>x.c.some(c=>JU.includes(c)),scenes:JU,subj:true,grade:true,group:true},
@@ -104,7 +104,7 @@ subTab:'jugyo',sceneTab:c=>JU.includes(c)&&c!=='成績・評価'?'jugyo':'koumu'
 board:(mo,on)=>YEAR.map(([n,t])=>`<button class="mon" data-mo="${n}" aria-pressed="${n===on}"><b>${n}月</b>${t}${n===mo?'<small>今月</small>':''}</button>`).join(''),
 koma:{jugyo:['timer','shimei','hanwake','tokuten'],gakkyu:['sekigae','teishutsu','tsushin'],tesuto:['shutsudai','seiseki','shoken'],koumu:['mendanwari','zansu','okikae','weekly']},
 today:[['授業に',['pair','timer','shimei','happyo','furikaeri','yakuwari','cards']],['学級に',['hanwake','toban','sekigae','teishutsu','zaseki','tsushin']],['校務に',['zendaoshi','shoken','weekly','renraku','okikae','tanomare','gijiroku','akiko']]],
-shelf:mo=>[[...(mo===12||mo===1?['冬休みと3学期のはじめに',['zendaoshi','sekigae','weekly','mensetsu']]:mo<=3?['学年末の時期に',['seiseki','kurasugae','hikitsugi','tejun']]:mo<=5?['新しい学級が始まる時期に',['meibo','toban','tsushin','tangen']]:mo<=8?['夏休みと面談の時期に',['mendan','sashi','tangen','zendaoshi']]:['行事と中間テストの時期に',['gyoji','booklet','shutsudai','hanwake']]),1],['50分の授業の中で',['timer','shimei','pair','happyo']],['定期テストを作る、採点する',['shutsudai','bank','saiten','shotest']],['成績と所見の時期に',['seiseki','rubric','shoken','teishutsuhyo']],['席・班・当番を決めるとき',['sekigae','hanwake','yakuwari','toban']],['三者面談と連絡に',['mendan','sashi','renraku','tsushin']],['仕事をためないために',['tanomare','weekly','checklist','akiko']]],
+shelf:mo=>[[...(mo===12||mo===1?['冬休み明けのはじめに',['zendaoshi','sekigae','weekly','mensetsu']]:mo<=3?['学年末の時期に',['seiseki','kurasugae','hikitsugi','tejun']]:mo<=5?['新しい学級が始まる時期に',['meibo','toban','tsushin','tangen']]:mo<=8?['夏休みと面談の時期に',['mendan','sashi','tangen','zendaoshi']]:['行事と中間テストの時期に',['gyoji','booklet','shutsudai','hanwake']]),1],['50分の授業の中で',['timer','shimei','pair','happyo']],['定期テストを作る、採点する',['shutsudai','bank','saiten','shotest']],['成績と所見の時期に',['seiseki','rubric','shoken','teishutsuhyo']],['席・班・当番を決めるとき',['sekigae','hanwake','yakuwari','toban']],['三者面談と連絡に',['mendan','sashi','renraku','tsushin']],['仕事をためないために',['tanomare','weekly','checklist','akiko']]],
 words:['新しい道具','定期テスト','三者面談','席替え','提出物','所見','修学旅行','生成AI','英語','会議']};
 
 /* 画像と使い方。img:画面 alt:画像の説明 in:入れるもの out:できること steps:使い方 */
@@ -217,7 +217,7 @@ Object.assign(GUIDE,{ "cards": { "in": "使いたいカードの画像", "out": 
 }, "mv39": { "img": "img/mv39.jpg", "w": 960, "h": 540, "alt": "くり返し作業の登録の動画の表紙"
 }
 });
-GUIDE["nagare"]={"img": "img/nagare.png", "w": 1800, "h": 1772, "alt": "今日のめあてと流れを入れた授業の流れ表示ツールの画面", "in": "めあてと、授業の段階(分は空でもよい)", "out": "今の段階に色がついた大きな表示", "steps": ["「今日のめあて」と授業の流れを入れます。", "「大きく映す」を押して、教室の画面に出します。", "「次へ」(→キー)で段階を進めます。"]};
+GUIDE["nagare"]={"img": "img/nagare.png", "w": 1800, "h": 1772, "alt": "今日のめあてと流れを入れた授業の流れ表示の画面", "in": "めあてと、授業の段階(分は空でもよい)", "out": "今の段階に色がついた大きな表示", "steps": ["「今日のめあて」と授業の流れを入れます。", "「大きく映す」を押して、教室の画面に出します。", "「次へ」(→キー)で段階を進めます。"]};
 GUIDE["zansu"]={"img": "img/zansu.png", "w": 1800, "h": 2270, "alt": "数える期間と授業がない日を入れ、残り35時間と表示した画面", "in": "期間、曜日ごとの授業の数、授業がない日", "out": "残りの時数と、足りるかどうか", "steps": ["数え始めと終わりの日、曜日ごとの授業の数を入れます。", "行事や祝日など、授業がない日を足します。", "必要な時数を入れて、足りるかを確かめます。"]};
 GUIDE["mendanwari"]={"img": "img/mendanwari.png", "w": 1800, "h": 906, "alt": "10人中9人の面談の時間が決まった、時間割りの表", "in": "面談の時間帯と、番号ごとの希望", "out": "重ならない面談の時間割り", "steps": ["面談できる日と時間帯を入れます。", "番号ごとに第1〜第3希望を選びます。", "時間割りを見直してから印刷します。"]};
 GUIDE["shukin"]={"img": "img/shukin.png", "w": 1800, "h": 1550, "alt": "集まった番号と硬貨の枚数を入れ、金額が合っていると表示した画面", "in": "1人分の金額、集まった番号、お札と硬貨の枚数", "out": "合計、まだの番号、金額が合うかどうか", "steps": ["1人分の金額と人数を入れます。", "集まった番号を押して「済み」にします。", "手元の枚数を入れて、金額を確かめます。"]};

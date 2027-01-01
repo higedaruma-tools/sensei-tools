@@ -12,6 +12,7 @@ MAP = {'#1d5fa8': '#00523f', '#fbfaf6': '#fff', '#222': '#000', '#1f2933': '#000
 BAR = ('<div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a>'
        '<a href="../#sagasu">ほかの道具</a></div>')
 FONT = '<!--ak-font-->' + ''.join(f'<link rel="preload" href="../fonts/{n}.woff2" as="font" type="font/woff2" crossorigin>' for n in ('regular-core', 'bold-core', 'num')) + '<link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><!--/ak-font-->'
+PRINT_OFF = '<style>@media print{.ak-links{display:none!important}}</style>'
 for f in sorted(glob.glob('*/index.html')):
     s = open(f, encoding='utf-8', newline='').read()
     m = re.search(r'<style>(.*?)</style>', s, re.S)
@@ -27,4 +28,11 @@ for f in sorted(glob.glob('*/index.html')):
     if "default-src 'none'" in s:   # 同じサイトの画像も読まない CSP のページは、アイコンをページに埋め込む
         uri = 'data:image/svg+xml,' + urllib.parse.quote(open('favicon.svg', encoding='utf-8').read().strip())
         s = s.replace('href="../favicon.svg"', f'href="{uri}"').replace('<link rel="apple-touch-icon" href="../apple-touch-icon.png">', '')
+    # 利用条件へのリンク。印刷には出さない。プライバシーポリシーへのリンクがないページには一緒に足す
+    s = re.sub(r'<!--ak-links-->.*?<!--/ak-links-->\n?', '', s, flags=re.S)
+    links = '<a href="../terms.html" style="color:inherit">利用条件</a>'
+    if 'href="../privacy.html"' not in s:
+        links += '　<a href="../privacy.html" style="color:inherit">プライバシーポリシー</a>'
+    i = s.rindex('</body>')
+    s = s[:i] + '<!--ak-links-->' + PRINT_OFF + '<p class="ak-links" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px">' + links + '</p><!--/ak-links-->\n' + s[i:]
     open(f, 'w', encoding='utf-8', newline='').write(s)

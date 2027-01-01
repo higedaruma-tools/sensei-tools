@@ -5,6 +5,9 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(CFG.key+k))??d}cat
 const save=(k,v)=>{try{localStorage.setItem(CFG.key+k,JSON.stringify(v))}catch{}};
 const K={open:'開くだけ',dl:'保存して使う',in:CFG.inLabel,mv:'動画'},GO={open:'開いて使う',dl:'保存する',mv:'動画を見る'};
 const TAB=k=>CFG.tabs.find(t=>t.id===k),inTab=(x,t)=>TAB(t).f(x);
+/* 道具の数は動画(k:'mv')を除く。画面に出す数はすべてここから作る */
+const nTools=a=>a.filter(x=>x.k!=='mv').length;
+const nLabel=(a,u)=>{const t=nTools(a),v=a.length-t;return!v?`${t}${u}`:t?`${t}${u}と動画${v}本`:`動画${v}本`};
 let S={tab:CFG.tabs[0].id,g:'',s:'',c:'',only:false,alt:false,view:load('view','rows'),q:'',mo:0};
 let stars=load('star',[]).filter(by),opens=load('open',{});
 const kana=s=>s.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
@@ -80,10 +83,10 @@ const list=()=>{
  }else if(S.alt){L=ITEMS.filter(x=>x.alt&&(!S.only||x.k==='open'||x.k==='in'));$('lh').textContent='ほかの形がある道具';msg='<div class="row" style="margin-bottom:16px"><button class="go ln" data-reset>全部の道具を見る</button><button class="go ln" data-tell="view">この一覧をほかの先生に教える</button></div>'}
  else{$('lh').textContent='道具をさがす';
   const all=base(S.tab),tb=TAB(S.tab),scenes=tb.scenes||[];
-  $('tabs').innerHTML=CFG.tabs.map(({id:k,n})=>`<button role="tab" id="tab-${k}" aria-selected="${k===S.tab}" data-tab="${k}">${n}<small>${base(k).length}</small></button>`).join('');
+  $('tabs').innerHTML=CFG.tabs.map(({id:k,n})=>`<button role="tab" id="tab-${k}" aria-selected="${k===S.tab}" data-tab="${k}">${n}<small>${nTools(base(k))}</small></button>`).join('');
   const sj=tb.subj?SUBJ.map(s=>s[0]).filter(n=>n!=='学活'):[];
   const hasS=x=>!S.s||x.s.includes(S.s)||x.s.includes('全教科'),hasC=x=>!S.c||x.c.includes(S.c),hasG=(x,g=S.g)=>!g||!x.g||x.g.includes(+g);
-  const cs=c=>all.filter(x=>(!c||x.c.includes(c))&&hasS(x)&&hasG(x)).length,cj=n=>all.filter(x=>(!n||x.s.includes(n))&&hasC(x)&&hasG(x)).length,cg=g=>all.filter(x=>hasG(x,g)&&hasS(x)&&hasC(x)).length;
+  const cs=c=>nTools(all.filter(x=>(!c||x.c.includes(c))&&hasS(x)&&hasG(x))),cj=n=>nTools(all.filter(x=>(!n||x.s.includes(n))&&hasC(x)&&hasG(x))),cg=g=>nTools(all.filter(x=>hasG(x,g)&&hasS(x)&&hasC(x)));
   $('fac').innerHTML=(!tb.grade?'':`<b>学年</b><div class="chips">${['',1,2,3].map(g=>`<button class="chip" data-g="${g}" aria-pressed="${S.g==g}">${g?'中'+g:'すべて'}<small>${cg(g)}</small></button>`).join('')}</div>`)+(sj.length?`<b>教科</b><div class="chips"><button class="chip" data-s="" aria-pressed="${!S.s}">すべて<small>${cj('')}</small></button>${sj.map(n=>`<button class="chip" data-s="${n}" aria-pressed="${S.s===n}">${n}<small>${cj(n)}</small></button>`).join('')}</div>`:'')+(scenes.length?`<b>場面</b><div class="chips"><button class="chip" data-c="" aria-pressed="${!S.c}">すべて<small>${cs('')}</small></button>${scenes.map(n=>`<button class="chip" data-c="${n}" aria-pressed="${S.c===n}">${n}<small>${cs(n)}</small></button>`).join('')}</div>`:'');
   L=all.filter(x=>hasS(x)&&hasC(x)&&hasG(x));
   if(S.s&&S.s!=='全教科'){const own=L.filter(x=>x.s.includes(S.s));L=[...own,...L.filter(x=>!x.s.includes(S.s))];
@@ -92,15 +95,15 @@ const list=()=>{
   msg+='<div class="row" style="margin-bottom:16px"><button class="go ln" data-tell="view">この絞り込みをほかの先生に教える</button></div>';
  }
  if(y){$('lh').textContent=`${S.mo}月、${y[1]}に使う道具`;msg='<div class="row" style="margin-bottom:16px"><button class="go ln" data-reset>全部の道具を見る</button><button class="go ln" data-tell="view">この月の道具をほかの先生に教える</button></div>'}
- $('lc').textContent=`${L.length}個`;const one=S.view==='rows'?line:card,wrap=a=>S.view==='rows'?a.map(one).join(''):`<div class="grid">${a.map(one).join('')}</div>`;
+ $('lc').textContent=nLabel(L,'個');const one=S.view==='rows'?line:card,wrap=a=>S.view==='rows'?a.map(one).join(''):`<div class="grid">${a.map(one).join('')}</div>`;
  if(!L.length)h=`<div class="zero"><p>${q?`「${esc(q)}」に合う道具はまだありません。短いことばや、ひらがなでも探せます。`:'この組み合わせの道具はまだありません。'}</p><p class="row" style="margin-top:14px"><button class="go" data-reset>条件をけして全部見る</button><a class="go ln" href="contact.html">こんな道具がほしい、と伝える</a></p></div>`;
  else if(!q&&!S.s&&!S.c&&!S.g&&!S.alt&&TAB(S.tab).group){const g=TAB(S.tab).scenes,done=new Set();
-  h=g.map(c=>{const a=L.filter(x=>x.c.find(k=>g.includes(k))===c&&!done.has(x.id));a.forEach(x=>done.add(x.id));return a.length?`<h3 class="grp">${c}<small>${a.length}件</small></h3>${wrap(a)}`:''}).join('')}
+  h=g.map(c=>{const a=L.filter(x=>x.c.find(k=>g.includes(k))===c&&!done.has(x.id));a.forEach(x=>done.add(x.id));return a.length?`<h3 class="grp">${c}<small>${nLabel(a,'件')}</small></h3>${wrap(a)}`:''}).join('')}
  else h=wrap(L);
  $('say').innerHTML=msg;$('list').innerHTML=h;$('pv').innerHTML='';$('pv').hidden=!L.length;const f=$('list').querySelector('.li');if(f)pv(f.dataset.i);
 };
 const news=()=>{$('new').innerHTML=ITEMS.filter(isNew).sort((a,b)=>b.add.localeCompare(a.add)).slice(0,8).map(x=>`<li><button class="r" data-open="${x.id}"><time>${+x.add.slice(5,7)}/${+x.add.slice(8)}</time><b>${esc(x.n)}</b><span class="k">${K[x.k]}</span></button></li>`).join('')+'<li style="border:0;padding-top:16px"><button class="go ln" data-word="新しい道具">新しい道具をすべて見る</button></li>'};
-$('ca').textContent=ITEMS.length;
+$('ca').textContent=nTools(ITEMS);$('co').textContent=ITEMS.filter(x=>x.k==='open').length;$('cd').textContent=ITEMS.filter(x=>x.k==='dl').length;
 $('chlink').href=$('chlink2').href=CH;
 const reset=()=>{S.q='';$('q').value='';S.s=S.c=S.g='';S.only=S.alt=false;S.mo=0};
 const draw=()=>{list();shelf()};
