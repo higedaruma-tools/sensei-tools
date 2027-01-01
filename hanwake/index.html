@@ -1,29 +1,46 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>班分け - あきこま</title>
-<meta name="description" content="班分けを短い時間で決めたいときに。出席番号だけで、人数がそろう班を作ります。">
+<meta name="description" content="班替えで「この2人は離したい」「班長を1人ずつ入れたい」ときに。出席番号だけで、条件に合う班を作ります。">
 <!--ak-font--><link rel="preload" href="../fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/num.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><!--/ak-font--><style>
 *{box-sizing:border-box}
 body{margin:0;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;color:#000;background:#fff}
 #app{max-width:900px;margin:0 auto;padding:16px}
 h1{font-size:1.2rem;margin:0 0 6px}
-.badge{display:inline-block;font-size:.8rem;color:#1b6e3c;background:#e6f4ea;border:1px solid #bfe0c8;border-radius:999px;padding:2px 10px;margin-left:8px;font-weight:700}
+.badge{display:inline-block;font-size:.8rem;color:#00523f;margin-left:8px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
 label{font-size:1rem}
-input{font:inherit;font-size:1.05rem;padding:8px;border:1px solid #7d8884;border-radius:8px}
+input,select,textarea{font:inherit;font-size:16px;padding:8px;border:1px solid #7d8884;border-radius:6px}
 input[type=number]{width:5em}
-input[type=text]{width:12em}
-button{font:inherit;font-size:1.05rem;font-weight:700;padding:10px 18px;border:1px solid #00523f;background:#fff;color:#00523f;border-radius:10px;cursor:pointer}
-button.main{background:#00523f;color:#fff}
+input[type=text]{width:14em;max-width:100%}
+textarea{display:block;width:100%;max-width:30em;margin-top:4px}
+button{font:inherit;font-size:1.05rem;padding:10px 18px;border:1px solid #7d8884;background:#fff;border-radius:6px;cursor:pointer}
+button.main{background:#00523f;color:#fff;border-color:#00523f;font-weight:700}
 .note{color:#56615d;font-size:.9rem;margin:4px 0}
-#msg{color:#b3261e;font-weight:700;min-height:1.4em}
-#groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin:12px 0}
-.g{background:#fff;border:2px solid #d4dad8;border-radius:14px;padding:10px 12px}
+#why{color:#b3261e;font-weight:700;white-space:pre-line}
+#stat{white-space:pre-line}
+#groups,#big{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin:12px 0}
+.g{background:#f4f6f5;border-radius:6px;padding:10px 12px}
 .g h2{font-size:1rem;margin:0 0 8px;color:#00523f}
-.g h2 span{font-size:.85rem;color:#56615d;font-weight:400;margin-left:6px}
+.g h2 span{font-size:14px;color:#56615d;font-weight:400;margin-left:6px}
 .nums{display:flex;flex-wrap:wrap;gap:6px}
-.chip{background:#f0f3f2;border:1px solid #d4dad8;border-radius:999px;padding:2px 12px;font-weight:700;font-size:1.1rem}
-@media print{.row,.note,.badge,#msg{display:none}#app{padding:0}h1{font-size:1.1rem}.g{break-inside:avoid}}
+.nums .chip,#big .chip{font-weight:700;font-size:1.1rem}
+button.chip{position:relative;min-width:46px;min-height:46px;padding:4px 8px;border:2px solid #d4dad8;background:#fff;border-radius:6px}
+button.chip.sel{border-color:#00523f;background:#00523f;color:#fff}
+button.chip.locked{border-color:#00523f}
+button.chip.locked::after{content:"固定";position:absolute;right:2px;bottom:-1px;font-size:9px;line-height:1.4;font-weight:400}
+.modes label{margin-right:12px}
+#cond{border-top:1px solid #dde2e0;border-bottom:1px solid #dde2e0;margin:16px 0;max-width:46em}
+#cond summary{cursor:pointer;padding:12px 0;font-weight:700;color:#00523f}
+#cond h3{font-size:16px;margin:20px 0 4px}
+[hidden]{display:none!important}
+#stage{position:fixed;inset:0;background:#fff;overflow:auto;padding:24px;z-index:10}
+#stage h2.t{margin:0;font-size:28px}
+#big{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+#big .g h2{font-size:28px}
+#big .nums{gap:6px}
+#big .chip{font-size:30px;min-width:1.9em;text-align:center;background:#fff;border-radius:6px;padding:0 4px}
+@media print{.row,.note,#cond,#why,#stat,#stage,.badge,h3.print-hide{display:none!important}#app{padding:0}h1{font-size:1.1rem}.g{break-inside:avoid;border:1px solid #7d8884;background:#fff;padding:8px}.nums{gap:4px}button.chip{border:0!important;background:none!important;color:#000!important;min-width:0;min-height:0;padding:0 2px}button.chip::after{content:none!important}}
 /*ak*/
 /* 道具の共通デザイン。直すときは tools-src/tool.css を直して python3 tools-src/apply.py
    書体は fonts/ の BIZ UDPゴシック(400と700だけ)。太字=見出し・主なボタン・数字と結果 / 普通=説明・ラベル・ほかのボタン
@@ -93,54 +110,352 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 </style></head><body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
 <div id="app">
   <h1>班分け<span class="badge">入力した内容は送信されません</span></h1>
-  <p class="note">名前は使わず、出席番号だけで班を分けます。班の人数は、できるだけそろいます。</p>
+  <p class="note">名前は使わず、出席番号だけで班を分けます。条件を指定しなければ、「班を決める」を押すだけです。</p>
   <div class="row">
     <label>人数 <input type="number" id="n" min="1" max="60" value="30"></label>
-    <label>班の数 <input type="number" id="g" min="1" max="20" value="6"></label>
+    <label>分け方 <select id="mode"><option value="g">班の数で決める</option><option value="size">1班の人数で決める</option></select></label>
+    <label id="lg">班の数 <input type="number" id="g" min="1" max="20" value="6"></label>
+    <label id="lsize" hidden>1班の人数 <input type="number" id="size" min="2" max="20" value="5"></label>
+    <label id="lrest" hidden>あまりは <select id="rest"><option value="more">多い班を作る</option><option value="less">少ない班を作る</option></select></label>
     <label>欠席の番号 <input type="text" id="absent" placeholder="例 3,15"></label>
   </div>
+
+  <details id="cond">
+    <summary>条件を指定する（この欄は映しません・印刷しません）</summary>
+    <h3>必ず守る条件</h3>
+    <p><label for="apart">同じ班にしない番号（1行に1組。3人以上も書けます）</label><textarea id="apart" rows="3" placeholder="例 3 8&#10;12 20 25"></textarea></p>
+    <p><label for="together">同じ班にする番号（1行に1組）</label><textarea id="together" rows="2" placeholder="例 5 17"></textarea></p>
+    <p><label>各班に分けて入れる番号（班長や支える役など） <input type="text" id="spread" placeholder="例 2,9,14,21,27,30"></label></p>
+    <p class="note">番号を固定したいときは、班を決めたあとで「押すと固定」を選びます。</p>
+    <h3>できるだけ守る条件</h3>
+    <p><label>女子の番号（残りを男子として数えます） <input type="text" id="girls" placeholder="例 16-30"></label></p>
+    <p><label>男女 <select id="gender"><option value="none">気にしない</option><option value="even">各班で均等にする</option><option value="nolone">班で1人だけにしない</option></select></label></p>
+    <p><label><input type="checkbox" id="avoid" checked> 前回の班で一緒だった人と、なるべく組まない</label></p>
+    <p class="note" id="prevnote">前回の班は保存されていません。班を決めたあとで「この班に決める」を押すと、次回から使えます。</p>
+    <p><button id="forget" type="button">保存した条件と前回の班を消す</button></p>
+  </details>
+
   <div class="row">
     <button class="main" id="go" type="button">班を決める</button>
-    <button id="print" type="button">印刷する</button>
+    <button id="undo" type="button" disabled>1つ戻す</button>
+    <button id="unlock" type="button" hidden>固定を全部外す</button>
   </div>
-  <div id="msg"></div>
+  <p id="why" role="alert"></p>
+  <p class="note" id="stat" role="status"></p>
+  <div class="row modes" id="modes" hidden>
+    <span>番号を押すと：</span>
+    <label><input type="radio" name="tap" value="swap" checked> 2人を入れ替える</label>
+    <label><input type="radio" name="tap" value="lock"> 固定する</label>
+  </div>
   <div id="groups"></div>
-  <p class="note">「班を決める」を押すたびに、新しく分け直します。結果は、ページを閉じたり読み込み直したりすると消えます(保存しません)。</p>
+  <div class="row" id="after" hidden>
+    <button id="show" type="button">大きく映す</button>
+    <button id="print" type="button">印刷する</button>
+    <button id="copy" type="button">班の番号をコピー</button>
+    <button id="keep" type="button">この班に決める</button>
+  </div>
+  <p class="note">コピーは1行が1班です。<a href="../katayori/">班分けの偏りチェック</a>にそのまま貼れます。条件と前回の班は、「この班に決める」を押したときだけ、この端末のブラウザに保存します。</p>
+  <div id="stage" hidden>
+    <div class="row"><button id="close" type="button">閉じる（Esc）</button></div>
+    <div id="big"></div>
+  </div>
 </div>
+<script id="solver">
+var Hanwake=(function(){
+  function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+  // 班の数を決める
+  function count(m,mode,value,rest){
+    if(mode!=='size')return Math.max(1,Math.min(value,m));
+    return Math.max(1,rest==='less'?Math.ceil(m/value):Math.floor(m/value));
+  }
+  // 必ず守る条件をまとめる。「同じ班にする」はひとかたまりにする
+  function build(o){
+    var gone={};o.absent.forEach(function(v){gone[v]=1});
+    var m=[];for(var i=1;i<=o.n;i++)if(!gone[i])m.push(i);
+    var has={};m.forEach(function(v){has[v]=1});
+    var here=function(l){return l.filter(function(v,i){return has[v]&&l.indexOf(v)===i})};
+    var up={};m.forEach(function(v){up[v]=v});
+    function root(v){while(up[v]!==v)v=up[v]=up[up[v]];return v}
+    o.together.forEach(function(l){l=here(l);for(var i=1;i<l.length;i++)up[root(l[i])]=root(l[0])});
+    var blocks=[],at={};
+    m.forEach(function(v){var r=root(v);if(at[r]===undefined){at[r]=blocks.length;blocks.push({m:[],s:0,no:{},lock:null})}blocks[at[r]].m.push(v)});
+    var spread={};here(o.spread).forEach(function(v){spread[v]=1;blocks[at[root(v)]].s++});
+    var g=Math.max(1,Math.min(o.g,m.length||1)),S=Object.keys(spread).length;
+    var p={m:m,g:g,blocks:blocks,lo:Math.floor(m.length/g),extra:m.length%g,slo:Math.floor(S/g),sextra:S%g};
+    p.max=p.lo+(p.extra?1:0);p.smax=p.slo+(p.sextra?1:0);
+    var aparts=o.apart.map(here).filter(function(l){return l.length>1});
+    for(var a=0;a<aparts.length;a++){var l=aparts[a];
+      for(var x=0;x<l.length;x++)for(var y=x+1;y<l.length;y++){
+        var bx=at[root(l[x])],by=at[root(l[y])];
+        if(bx===by)return {error:l[x]+'番と'+l[y]+'番が「同じ班にする」と「同じ班にしない」の両方に入っています。'};
+        blocks[bx].no[by]=1;blocks[by].no[bx]=1;
+      }
+      if(l.length>g)return {error:l.join('、')+'番を別々にするには、班が'+l.length+'以上必要です（今は'+g+'班）。'};
+    }
+    for(var b=0;b<blocks.length;b++){var B=blocks[b];
+      if(B.m.length>p.max)return {error:B.m.join('、')+'番を同じ班にすると'+B.m.length+'人になり、1班の最大'+p.max+'人をこえます。'};
+      for(var k=0;k<B.m.length;k++){var w=o.locks[B.m[k]];
+        if(w===undefined)continue;
+        if(w>=g)return {error:'固定した'+B.m[k]+'番の班がなくなりました。「固定を全部外す」を押してください。'};
+        if(B.lock!==null&&B.lock!==w)return {error:'固定した班がちがう'+B.m.join('、')+'番を、同じ班にする指定があります。'};
+        B.lock=w;
+      }
+    }
+    return p;
+  }
+  // 条件どおりの分け方を1つ探す。小さい問題は全部調べるので「無理」を言い切れる
+  function search(p,limit){
+    var B=p.blocks,g=p.g;
+    var order=shuffle(B.map(function(_,i){return i})).sort(function(a,b){
+      return (B[b].lock!==null)-(B[a].lock!==null)||B[b].m.length-B[a].m.length||Object.keys(B[b].no).length-Object.keys(B[a].no).length||B[b].s-B[a].s});
+    var locked={};B.forEach(function(x){if(x.lock!==null)locked[x.lock]=1});
+    var size=[],sp=[],who=[],at=[],big=0,sbig=0,nodes=0;
+    for(var i=0;i<g;i++){size[i]=0;sp[i]=0;who[i]=[]}
+    function rec(k){
+      if(k===order.length)return true;
+      if(++nodes>limit)return false;
+      var b=order[k],x=B[b],len=x.m.length,tried={};
+      var gs=x.lock!==null?[x.lock]:shuffle(size.map(function(_,i){return i})).sort(function(a,c){return size[a]-size[c]||sp[a]-sp[c]});
+      for(var n=0;n<gs.length;n++){var t=gs[n];
+        if(!who[t].length&&!locked[t]){if(tried.empty)continue;tried.empty=1}   // 空の班はどれも同じ
+        var ns=size[t]+len,nsp=sp[t]+x.s;
+        if(ns>p.max||nsp>p.smax)continue;
+        var addBig=p.extra&&size[t]<=p.lo&&ns>p.lo?1:0,addS=p.sextra&&x.s&&sp[t]<=p.slo&&nsp>p.slo?1:0;
+        if(big+addBig>p.extra||sbig+addS>p.sextra)continue;
+        if(who[t].some(function(c){return x.no[c]}))continue;
+        size[t]=ns;sp[t]=nsp;big+=addBig;sbig+=addS;who[t].push(b);at[b]=t;
+        if(rec(k+1))return true;
+        who[t].pop();size[t]-=len;sp[t]-=x.s;big-=addBig;sbig-=addS;
+        if(nodes>limit)return false;
+      }
+      return false;
+    }
+    return {at:rec(0)?at:null,gaveUp:nodes>limit};
+  }
+  function find(o){
+    var p=build(o); if(p.error)return p;
+    for(var t=0;t<12;t++){var r=search(p,t<11?5000:200000);if(r.at){p.at=r.at;return p}if(!r.gaveUp)return {error:'',none:true}}
+    return {error:'',gaveUp:true};
+  }
+  // なるべく守る条件の点数(小さいほど良い)
+  function scorer(o,p){
+    var girl={};o.girls.forEach(function(v){girl[v]=1});
+    var F=p.m.filter(function(v){return girl[v]}).length,prev={};
+    (o.prev||[]).forEach(function(l){l.forEach(function(a){l.forEach(function(b){if(a<b)prev[a+'-'+b]=1})})});
+    return function(gs){
+      var gender=0,pr=0;
+      gs.forEach(function(l){
+        var f=0;l.forEach(function(v,i){if(girl[v])f++;for(var j=i+1;j<l.length;j++){var w=l[j];if(prev[v<w?v+'-'+w:w+'-'+v])pr++}});
+        if(o.gender==='even'&&F){var d=f-l.length*F/p.m.length;gender+=d*d}
+        if(o.gender==='nolone'&&l.length>1){if(f===1)gender++;if(l.length-f===1)gender++}
+      });
+      return {cost:gender*8+pr,gender:gender,prev:pr};
+    };
+  }
+  function lists(p,at){
+    var gs=[];for(var i=0;i<p.g;i++)gs.push([]);
+    p.blocks.forEach(function(x,b){gs[at[b]].push.apply(gs[at[b]],x.m)});
+    return gs;
+  }
+  // 同じ大きさのかたまりを交換して、条件を守ったまま点数を下げる
+  function improve(p,at,score,times){
+    var B=p.blocks,cur=score(lists(p,at)).cost;
+    function fine(t){
+      var sp=0,ok=true,mine=[];
+      B.forEach(function(x,b){if(at[b]===t){mine.push(b);sp+=x.s}});
+      mine.forEach(function(b){mine.forEach(function(c){if(B[b].no[c])ok=false})});
+      return {ok:ok,sp:sp};
+    }
+    for(var i=0;i<times&&cur>0;i++){
+      var a=Math.floor(Math.random()*B.length),b=Math.floor(Math.random()*B.length),x=B[a],y=B[b];
+      if(at[a]===at[b]||x.lock!==null||y.lock!==null||x.m.length!==y.m.length)continue;
+      var s=at[a],t=at[b];at[a]=t;at[b]=s;
+      var u=fine(s),v=fine(t),good=u.ok&&v.ok;
+      if(good&&x.s!==y.s){var c=lists(p,at).map(function(_,g){return B.reduce(function(n,z,k){return n+(at[k]===g?z.s:0)},0)});good=Math.max.apply(null,c)<=p.smax&&Math.min.apply(null,c)>=p.slo}
+      if(good){var now=score(lists(p,at)).cost;if(now<=cur){cur=now;continue}}
+      at[a]=s;at[b]=t;
+    }
+    return cur;
+  }
+  function solve(o){
+    var p=find(o);
+    if(p.error)return {error:p.error};
+    if(p.gaveUp||p.none){
+      // どの条件を外せば分けられるかを調べて知らせる
+      var tests=[['同じ班にしない',{apart:[]},o.apart.length],['同じ班にする',{together:[]},o.together.length],['各班に分ける',{spread:[]},o.spread.length],['固定',{locks:{}},Object.keys(o.locks).length]];
+      var hit=tests.filter(function(t){if(!t[2])return false;var q=find(Object.assign({},o,t[1]));return !q.error&&!q.gaveUp&&!q.none}).map(function(t){return '「'+t[0]+'」'});
+      return {error:(p.none?'この条件の組み合わせでは分けられません。':'条件が重なっていて、分け方を見つけられませんでした。')+(hit.length?hit.join('か')+'を減らすと分けられます。':'条件を2つ以上減らしてください。')};
+    }
+    var score=scorer(o,p),soft=o.gender!=='none'||(o.prev&&o.prev.length),best=null;
+    var at=p.at;
+    for(var t=0;t<(soft?8:1);t++){
+      if(t){var r=search(p,5000);if(!r.at)continue;at=r.at}
+      at=at.slice();
+      var c=soft?improve(p,at,score,2500):0;
+      if(!best||c<best.c)best={c:c,at:at};
+      if(!c)break;
+    }
+    var gs=lists(p,best.at);
+    // 固定がない班は、番号(何班か)を入れ替える
+    var locked={};p.blocks.forEach(function(x){if(x.lock!==null)locked[x.lock]=1});
+    var free=gs.map(function(_,i){return i}).filter(function(i){return !locked[i]});
+    var moved=shuffle(free.map(function(i){return gs[i]}));free.forEach(function(i,k){gs[i]=moved[k]});
+    gs.forEach(function(l){l.sort(function(a,b){return a-b})});
+    var s=score(gs);
+    return {groups:gs,left:{gender:s.gender,prev:s.prev}};
+  }
+  // 手で入れ替えたあとの確認
+  function broken(o,gs){
+    var at={},out=[];gs.forEach(function(l,i){l.forEach(function(v){at[v]=i})});
+    var here=function(l){return l.filter(function(v){return at[v]!==undefined})};
+    o.apart.forEach(function(l){here(l).forEach(function(a,i,h){for(var j=i+1;j<h.length;j++)if(at[a]===at[h[j]])out.push(a+'番と'+h[j]+'番が同じ班です')})});
+    o.together.forEach(function(l){var h=here(l);if(h.some(function(v){return at[v]!==at[h[0]]}))out.push(h.join('、')+'番が別の班です')});
+    var sp={};o.spread.forEach(function(v){sp[v]=1});
+    var c=gs.map(function(l){return l.filter(function(v){return sp[v]}).length});
+    if(c.length&&Math.max.apply(null,c)-Math.min.apply(null,c)>1)out.push('「各班に分ける番号」がかたよっています');
+    return out;
+  }
+  return {count:count,solve:solve,broken:broken};
+})();
+</script>
 <script>
 (function(){
   var $=function(id){return document.getElementById(id)};
-  function parseAbsent(n){
-    var out={}; ($('absent').value||'').split(/[,、\s]+/).forEach(function(s){
-      var v=parseInt(s.replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248)}),10);
-      if(v>=1&&v<=n) out[v]=true;
-    }); return out;
+  var KEY='akikoma-hanwake-v1';
+  var groups=[],locks={},history=[],prev=null,sel=null,used=null;
+  function norm(t){return String(t).normalize('NFKC')}
+  // 「3,8」「16-30」を番号の並びにする
+  function nums(text,n,bad){
+    var out=[];
+    norm(text).replace(/(\d+)\s*[-‐‑–—−~〜]\s*(\d+)/g,function(_,a,b){return a+'~'+b}).split(/[\s,、・。番と]+/).forEach(function(t){
+      if(!t)return;
+      var m=t.match(/^(\d+)(?:~(\d+))?$/),a=m&&+m[1],b=m&&+(m[2]||m[1]);
+      if(m&&a>=1&&b<=n&&a<=b){for(var v=a;v<=b;v++)if(out.indexOf(v)<0)out.push(v)}else bad.push(t);
+    });
+    return out;
   }
-  function go(){
-    var n=parseInt($('n').value,10); if(!(n>=1&&n<=60)){n=30;$('n').value=30}
-    var g=parseInt($('g').value,10); if(!(g>=1&&g<=20)){g=6;$('g').value=6}
-    var ab=parseAbsent(n), list=[];
-    for(var i=1;i<=n;i++){ if(!ab[i]) list.push(i) }
-    var box=$('groups'); box.innerHTML=''; $('msg').textContent='';
-    if(list.length===0){ $('msg').textContent='分ける番号がありません'; return }
-    if(g>list.length){ g=list.length; $('g').value=g; $('msg').textContent='班の数が人数より多いので、'+g+'班にしました' }
-    for(var k=list.length-1;k>0;k--){ var j=Math.floor(Math.random()*(k+1)); var t=list[k]; list[k]=list[j]; list[j]=t }
-    var gs=[]; for(var a=0;a<g;a++) gs.push([]);
-    list.forEach(function(v,idx){ gs[idx%g].push(v) });
-    gs.forEach(function(arr,idx){
-      arr.sort(function(x,y){return x-y});
-      var d=document.createElement('div'); d.className='g';
-      var h=document.createElement('h2'); h.textContent=(idx+1)+'班';
-      var s=document.createElement('span'); s.textContent=arr.length+'人'; h.appendChild(s); d.appendChild(h);
-      var w=document.createElement('div'); w.className='nums';
-      arr.forEach(function(v){var c=document.createElement('span');c.className='chip';c.textContent=v;w.appendChild(c)});
-      d.appendChild(w); box.appendChild(d);
+  // 1行が1組。ここの「-」は区切り
+  function lines(text,n,bad){
+    var out=[];
+    norm(text).split(/[\n;]+/).forEach(function(line){
+      if(!line.trim())return;
+      var l=nums(line.replace(/[-‐‑–—−ー~〜:]/g,' '),n,bad);
+      if(l.length>1)out.push(l); else if(l.length)bad.push(line.trim()+'（2人以上を書く）');
+    });
+    return out;
+  }
+  function limit(id,lo,hi,def){var v=parseInt($(id).value,10);if(!(v>=lo&&v<=hi)){v=def;$(id).value=def}return v}
+  function read(){
+    var n=limit('n',1,60,30),bad=[];
+    var o={n:n,absent:nums($('absent').value,n,bad),apart:lines($('apart').value,n,bad),together:lines($('together').value,n,bad),
+      spread:nums($('spread').value,n,bad),girls:nums($('girls').value,n,bad),gender:$('gender').value,
+      prev:$('avoid').checked&&prev?prev:null,locks:{}};
+    var size=$('mode').value==='size';
+    o.g=Hanwake.count(n-o.absent.length,$('mode').value,size?limit('size',2,20,5):limit('g',1,20,6),$('rest').value);
+    o.g=Math.min(o.g,20);
+    Object.keys(locks).forEach(function(v){if(o.absent.indexOf(+v)<0&&+v<=n)o.locks[v]=locks[v]});
+    return {o:o,bad:bad};
+  }
+  function snapshot(){history.push({g:JSON.parse(JSON.stringify(groups)),l:JSON.stringify(locks)});if(history.length>30)history.shift();$('undo').disabled=false}
+  function chips(box,big){
+    box.textContent='';
+    groups.forEach(function(l,i){
+      var d=document.createElement('div');d.className='g';
+      var h=document.createElement('h2');h.textContent=(i+1)+'班';
+      var s=document.createElement('span');s.textContent=l.length+'人';h.appendChild(s);d.appendChild(h);
+      var w=document.createElement('div');w.className='nums';
+      l.forEach(function(v){
+        var c=document.createElement(big?'span':'button');c.className='chip';c.textContent=v;
+        if(!big){c.type='button';c.dataset.v=v;c.dataset.g=i;
+          if(locks[v]!==undefined){c.classList.add('locked');c.setAttribute('aria-label',v+'番（固定）')}
+          if(sel===v)c.classList.add('sel')}
+        w.appendChild(c);
+      });
+      d.appendChild(w);box.appendChild(d);
     });
   }
+  function render(){
+    chips($('groups'),false);
+    var on=groups.length>0;
+    $('after').hidden=!on;$('modes').hidden=!on;
+    $('unlock').hidden=!Object.keys(locks).length;
+  }
+  function go(){
+    var r=read(),o=r.o;
+    $('why').textContent=r.bad.length?'読み取れない書き方があります: '+r.bad.join('、'):'';
+    if(r.bad.length){$('cond').open=true;return}
+    if(o.n-o.absent.length<1){$('why').textContent='分ける番号がありません。';return}
+    var a=Hanwake.solve(o);
+    if(a.error){$('why').textContent=a.error;$('stat').textContent=groups.length?'下の班は、前の結果のままです。':'';return}
+    if(groups.length)snapshot();
+    groups=a.groups;sel=null;used=o;
+    var t=[];
+    if($('mode').value==='size'){var s=groups.map(function(l){return l.length}),lo=Math.min.apply(null,s),hi=Math.max.apply(null,s);t.push(groups.length+'班になりました（'+(lo===hi?lo:lo+'〜'+hi)+'人）。')}
+    if(o.gender!=='none'&&!o.girls.length)t.push('男女を分けるには「女子の番号」を入れてください。');
+    else if(o.gender==='nolone'&&a.left.gender)t.push('男女どちらかが1人だけの班が、'+a.left.gender+'か所残りました。');
+    else if(o.gender==='even'&&groups.some(function(l){var f=l.filter(function(v){return o.girls.indexOf(v)>=0}).length,all=o.girls.filter(function(v){return o.absent.indexOf(v)<0}).length;return Math.abs(f-l.length*all/(o.n-o.absent.length))>=1}))t.push('ほかの条件があるため、男女は均等にしきれませんでした。');
+    if(o.prev&&a.left.prev)t.push('前回と同じ組み合わせが、'+a.left.prev+'組残っています。');
+    $('stat').textContent=t.join('\n');
+    render();
+  }
+  $('groups').addEventListener('click',function(e){
+    var c=e.target.closest('button.chip');if(!c)return;
+    var v=+c.dataset.v,i=+c.dataset.g;
+    if(document.querySelector('input[name=tap]:checked').value==='lock'){
+      snapshot(); if(locks[v]===undefined)locks[v]=i; else delete locks[v]; sel=null;
+    }else if(sel===null){sel=v}
+    else if(sel===v){sel=null}
+    else{
+      var j=groups.findIndex(function(l){return l.indexOf(sel)>=0});
+      if(j===i){sel=v}
+      else{
+        snapshot();
+        groups[j][groups[j].indexOf(sel)]=v;groups[i][groups[i].indexOf(v)]=sel;
+        if(locks[sel]!==undefined)locks[sel]=i;
+        if(locks[v]!==undefined)locks[v]=j;
+        groups.forEach(function(l){l.sort(function(a,b){return a-b})});
+        sel=null;
+        var b=Hanwake.broken(used||read().o,groups);
+        $('stat').textContent='入れ替えました。';
+        $('why').textContent=b.length?'条件に合わなくなっています: '+b.join('、'):'';
+      }
+    }
+    render();
+    var now=$('groups').querySelector('[data-v="'+v+'"]');if(now)now.focus();
+  });
   $('go').addEventListener('click',go);
+  $('undo').addEventListener('click',function(){var h=history.pop();if(!h)return;groups=h.g;locks=JSON.parse(h.l);sel=null;$('undo').disabled=!history.length;$('why').textContent='';$('stat').textContent='1つ戻しました。';render()});
+  $('unlock').addEventListener('click',function(){snapshot();locks={};$('why').textContent='';render()});
+  $('mode').addEventListener('change',mode);
+  function mode(){var s=$('mode').value==='size';$('lg').hidden=s;$('lsize').hidden=!s;$('lrest').hidden=!s}
+  function close(){$('stage').hidden=true;if(document.fullscreenElement)document.exitFullscreen();$('show').focus()}
+  $('show').addEventListener('click',function(){chips($('big'),true);$('stage').hidden=false;$('close').focus();if($('stage').requestFullscreen)$('stage').requestFullscreen().catch(function(){})});
+  $('close').addEventListener('click',close);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('stage').hidden)close()});
+  document.addEventListener('fullscreenchange',function(){if(!document.fullscreenElement)$('stage').hidden=true});
   $('print').addEventListener('click',function(){window.print()});
+  $('copy').addEventListener('click',function(){
+    var t=groups.map(function(l){return l.join(' ')}).join('\n');
+    function no(){$('stat').textContent='コピーできませんでした。下の内容を選んでコピーしてください。\n'+t}
+    if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){$('stat').textContent='コピーしました（1行が1班です）。'},no); else no();
+  });
+  var FIELDS=['n','mode','g','size','rest','apart','together','spread','girls','gender'];
+  function prevText(){$('prevnote').textContent=prev?'前回の班（'+prev.length+'班）を保存しています。':'前回の班は保存されていません。班を決めたあとで「この班に決める」を押すと、次回から使えます。'}
+  $('keep').addEventListener('click',function(){
+    var d={prev:groups,avoid:$('avoid').checked};FIELDS.forEach(function(k){d[k]=$(k).value});
+    try{localStorage.setItem(KEY,JSON.stringify(d));prev=JSON.parse(JSON.stringify(groups));$('stat').textContent='この班を「前回の班」として、条件と一緒にこの端末に保存しました。'}
+    catch(e){$('stat').textContent='この端末では保存できませんでした。'}
+    prevText();
+  });
+  $('forget').addEventListener('click',function(){
+    try{localStorage.removeItem(KEY)}catch(e){}
+    prev=null;prevText();$('stat').textContent='保存した条件と前回の班を消しました。画面の入力は残っています。';
+  });
+  try{var d=JSON.parse(localStorage.getItem(KEY));
+    if(d){FIELDS.forEach(function(k){if(d[k]!==undefined)$(k).value=d[k]});$('avoid').checked=d.avoid!==false;prev=Array.isArray(d.prev)?d.prev:null}}catch(e){}
+  mode();prevText();
 })();
 </script>
-<!--ak-doc--><div class="ak-doc"><h2>できること</h2><p>出席番号だけで班を分けます。人数はできるだけそろい、欠席の番号は除けます。</p><h2>使い方</h2><ol class="ak-steps"><li>人数と班の数、欠席の番号を入れます。</li><li>「班を決める」を押します。</li><li>決め直すときは、もう一度押します。</li></ol><h2>こんな場面で</h2><p>理科の実験や校外学習の班を、その場で決めたいとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>名前は使いますか。入れた内容は残りますか</dt><dd>名前は使わず、出席番号だけで使います。結果は保存しません。ページを閉じたり読み込み直したりすると消えます。残したいときは印刷してください。</dd><dt>印刷できますか</dt><dd>「印刷する」で、班の一覧を印刷できます。</dd><dt>欠席の人がいるときは、どうすればよいですか</dt><dd>欠席の番号を入れると、その番号を除いて分けます。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。同じ目的のファイル<a href="../#i-meibo">表計算の「座席表・班・係の一覧」</a>もあります。</dd></dl><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../katayori/">班分けの偏りチェック</a><span>同じ人どうしが何度も同じ班になっていないかを調べます。</span></li><li><a href="../yakuwari/">役割決め</a><span>班の中の役割を決めます。</span></li><li><a href="../hansuu/">班の人数の割り振り</a><span>班の人数を先に確かめます。</span></li></ul></div><!--/ak-doc-->
+<!--ak-doc--><div class="ak-doc"><p class="ak-up">更新 2027-01-02:同じ班にしない番号、班長の番号、男女、前回の班などの条件を指定できるようにし、入れ替え・固定・大きく映す画面を足しました。</p><h2>できること</h2><p>出席番号だけで班を分けます。同じ班にしない番号、班長の番号、男女、前回の班などの条件を指定でき、手で入れ替えて、大きく映せます。</p><h2>使い方</h2><ol class="ak-steps"><li>人数と班の数を入れます。条件があれば「条件を指定する」を開きます。</li><li>「班を決める」を押し、必要なら番号を押して入れ替えます。</li><li>「大きく映す」か「印刷する」を使い、「この班に決める」で次回に備えます。</li></ol><h2>こんな場面で</h2><p>離したい2人や、各班に入れたい班長がいて、手で組み直すと時間がかかるとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>名前は使いますか。入れた内容は残りますか</dt><dd>名前は使わず、出席番号だけで使います。条件と決めた班は、「この班に決める」を押したときだけ、この端末のブラウザに番号で残り、外には送りません。共用の端末では「保存した条件と前回の班を消す」を押してください。</dd><dt>条件は生徒に見えますか</dt><dd>「大きく映す」と「印刷する」には、班と番号だけが出ます。画面をそのまま映すと条件の欄が見えるので、生徒に見せるときは「大きく映す」を使ってください。</dd><dt>印刷できますか</dt><dd>「印刷する」で、班の一覧を印刷できます。</dd><dt>条件どおりに分けられないときは</dt><dd>理由が赤い文字で出ます。「同じ班にしない」の組を減らすか、班の数を変えるか、固定を外してください。</dd><dt>男女の条件は必ず守られますか</dt><dd>男女と「前回と違う人」は、できるだけ守る条件です。守りきれないときは、そのことを表示します。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。同じ目的のファイル<a href="../#i-meibo">表計算の「座席表・班・係の一覧」</a>もあります。</dd></dl><h2>名前入りで使いたいときは</h2><p><a href="../sekigae/sheet.html">スプレッドシート版の席替えシート</a>では、名前を入れた名簿から、席と学習班をいっしょに作れます。</p><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../katayori/">班分けの偏りチェック</a><span>班の番号を貼ると、同じ班が続いていないかを調べます。</span></li><li><a href="../yakuwari/">役割決め</a><span>班の中の役割を決めます。</span></li><li><a href="../sekigae/">席替え</a><span>条件を指定して席替えをします。</span></li></ul></div><!--/ak-doc-->
 <style>@media print{.ak-keisoku{display:none!important}}</style><p class="ak-keisoku" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px">このページは、閲覧状況を Cloudflare で集計しています。くわしくは <a href="../privacy.html" style="color:inherit">プライバシーポリシー</a></p><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "97590b34d9364787a3d10c04e94ed76c"}'></script><!-- End Cloudflare Web Analytics --><!--ak-links--><style>@media print{.ak-links{display:none!important}}</style><p class="ak-links" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px"><a href="../terms.html" style="color:inherit">利用条件</a></p><!--/ak-links-->
 </body></html>
