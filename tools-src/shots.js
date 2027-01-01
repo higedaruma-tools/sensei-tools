@@ -19,7 +19,7 @@ timer:['jugyo-timer',async p=>{await p.clock.install();await p.reload();await p.
 stopwatch:['stopwatch',async p=>{await p.clock.install();await p.reload();await p.fill('.row input:not([type=checkbox])','3').catch(()=>{});await p.click('#start');for(const t of [12370,11900,13050]){await p.clock.runFor(t);await p.click('#lap')}await p.clock.runFor(4230)}],
 shimei:['shimei',c('#pick','#pick','#pick')],pair:['pair',c('#go')],happyo:['happyo',c('#go','.it >> nth=0','.it >> nth=1')],yakuwari:['yakuwari',c('#go')],
 tokuten:['tokuten',async p=>{const s=[12,9,15,8,11,10];for(let i=0;i<6;i++){const t=p.locator('.t:has(> .score)').nth(i);for(let k=0;k<(s[i]/10|0);k++)await t.locator('text="+10"').click();for(let k=0;k<(s[i]%10/5|0);k++)await t.locator('text="+5"').click();for(let k=0;k<s[i]%5;k++)await t.locator('text="+1"').click()}}],
-kuji:['kuji',c('#draw','#draw','#draw','#draw','#draw')],saiten:['saiten-goukei',c('#demo')],sekigae:['sekigae',c('#shuffle','.seat >> nth=2','.seat >> nth=9')],
+kuji:['kuji',c('#draw','#draw','#draw','#draw','#draw')],saiten:['saiten-goukei',c('#demo')],sekigae:['sekigae',async p=>{await p.addStyleTag({content:'.ak-up{display:none}'});for(const x of ['#shuffle','.seat >> nth=2','.seat >> nth=9'])await p.click(x)},'h1','#board ~ .row'],
 maeseki:['maeseki',c('#sample','#go'),'#verdict','#seats'],zaseki:['zaseki',sample,'#stage','#stage'],hanwake:['hanwake',c('#go')],
 hansuu:['hansuu',async p=>{await p.locator('input[type=number]').first().fill('34');await p.keyboard.press('Tab')}],
 katayori:['katayori',c('#sample','#go'),'#verdict','.mwrap'],toban:['toban',c('#go')],

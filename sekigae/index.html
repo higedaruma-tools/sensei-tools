@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>席替え - あきこま</title>
+<meta name="description" content="中学校の席替えを、出席番号だけで。前の席にする番号や隣にしない組を指定して、前回と違う席に決められます。名前の入力も登録もいりません。">
 <!--ak-font--><link rel="preload" href="../fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/num.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><!--/ak-font--><style>
 *{box-sizing:border-box}
 body{margin:0;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;color:#000;background:#fff}
@@ -75,10 +76,30 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 }
 /*/ak*/
 /*ak-own*/@media screen{#board{border:0;padding:0}#front{border-radius:0}.seat{border-color:transparent}.seat.empty{border-color:#7d8884}@media(max-width:600px){#grid{gap:5px}.seat{aspect-ratio:auto;height:52px;min-height:0;min-width:0;border-width:1px}.seat.locked::after{right:2px;top:0}}}
+/* 道具の説明(見本)。線で区切る。画面だけ */
+.ak-up{margin-top:0}
+.ak-doc{max-width:46em;margin-top:56px;border-top:2px solid #00523f}
+.ak-doc h2{margin:32px 0 8px}
+.ak-doc p{margin:0}
+.ak-steps{list-style:none;counter-reset:s;margin:0;padding:0}
+.ak-steps li{counter-increment:s;display:flex;gap:14px;align-items:baseline;padding:10px 0;border-bottom:1px solid #dde2e0}
+.ak-steps li::before{content:counter(s);flex:none;width:1.2em;font-family:"Akikoma Num","Akikoma UDP",monospace;font-size:20px;color:#00523f}
+.ak-faq{margin:0}.ak-faq dt{font-weight:700;padding-top:14px}.ak-faq dd{margin:4px 0 0;padding-bottom:14px;border-bottom:1px solid #dde2e0}
+.ak-rel{list-style:none;margin:0;padding:0}.ak-rel li{border-bottom:1px solid #dde2e0}
+.ak-rel a{display:inline-block;padding:10px 0 0;font-weight:700}.ak-rel span{display:block;padding-bottom:10px;font-size:14px;color:#56615d}
+#cond{border-top:1px solid #dde2e0;border-bottom:1px solid #dde2e0;margin:16px 0;max-width:46em}
+#cond summary{cursor:pointer;padding:12px 0;font-weight:700;color:#00523f}
+#cond h3{font-size:16px;margin:20px 0 4px}
+#cond .row{margin:8px 0}
+#cond textarea{width:100%;font:inherit}
+#fnums{font:inherit;padding:8px 12px;border:1px solid #8b9692;border-radius:6px;min-height:46px}
+#why{color:#b3261e;margin:0}#why:empty,#stat:empty{display:none}
+@media print{.seat.locked{background:#f0f3f2;border-color:#d4dad8}.seat.locked::after{content:none}}
 </style></head><body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
 <div id="app">
   <h1>席替え<span class="badge">入力した内容は送信されません</span></h1>
   <p class="note noprint">名前は使わず、出席番号だけで席替えします。席をクリックすると「固定」になり、席替えしても動きません。</p>
+  <p class="note noprint ak-up">更新 2027-01-02:前の席、隣にしない組、前回と違う席の条件を指定できるようにしました。</p>
   <div class="row noprint">
     <label>人数 <input type="number" id="n" min="1" max="60" value="30"></label>
     <label>1列の席数 <input type="number" id="cols" min="1" max="10" value="6"></label>
@@ -89,48 +110,275 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     <button class="main" id="shuffle" type="button">席替え</button>
     <button id="undo" type="button" disabled>ひとつ前に戻す</button>
     <button id="unlock" type="button">固定をすべて外す</button>
+    <button id="keep" type="button">この席に決める</button>
     <button id="print" type="button">印刷</button>
   </div>
-  <p class="note noprint">席替えの結果は、ページを閉じたり読み込み直したりすると消えます(保存しません)。印刷するか、写真に撮って残してください。</p>
+  <p class="noprint" id="stat" role="status"></p>
+  <details class="noprint" id="cond">
+    <summary>条件を指定する</summary>
+    <p class="note">教室に映しているときは、閉じてください。条件はこの端末のブラウザに保存します。</p>
+    <p id="why" role="alert"></p>
+    <h3>前の席にする番号</h3>
+    <div class="row">
+      <input type="text" id="fnums" placeholder="例 3,15" aria-label="前の席にする番号" inputmode="text" autocomplete="off">
+      <label>前から <input type="number" id="frows" min="1" max="10" value="2"> 列まで</label>
+    </div>
+    <h3>隣にしない組</h3>
+    <textarea id="pairs" rows="3" aria-label="隣にしない組" placeholder="例 3-12、5-8" autocomplete="off"></textarea>
+    <p class="note">縦、横、斜めの隣にならないようにします。</p>
+    <h3>前回の席と比べる</h3>
+    <div class="row">
+      <label><input type="checkbox" id="avoid" checked> 同じ席にしない</label>
+      <label><input type="checkbox" id="neighbor" checked> 横に並んだ2人を離す</label>
+    </div>
+    <p class="note" id="prevNote"></p>
+    <h3>番号を好きな席に置く</h3>
+    <div class="row">
+      <label>番号 <input type="number" id="pnum" min="1" max="60"></label>
+      <button id="place" type="button">置く席を選ぶ</button>
+    </div>
+    <div class="row"><button id="forget" type="button">保存した条件と前回の席を消す</button></div>
+  </details>
+  <div class="ak-doc noprint">
+    <h2>できること</h2>
+    <p>出席番号を座席に並べて、ランダムに入れ替えます。前の席にする番号、隣にしない組、前回と違う席という条件を指定でき、好きな番号を好きな席に置くこともできます。</p>
+
+    <h2>使い方</h2>
+    <ol class="ak-steps">
+      <li>人数と1列の席数を入れて、「席をつくる」を押します。</li>
+      <li>必要なら「条件を指定する」を開いて、番号と組を入れます。動かしたくない席は、押して「固定」にします。</li>
+      <li>「席替え」を押します。決まったら「この席に決める」を押して、印刷します。</li>
+    </ol>
+
+    <h2>こんな場面で</h2>
+    <p>黒板が見えにくい生徒がいるときは、その番号を「前の席」に入れます。話し込んでしまう2人は「隣にしない組」に入れます。前回の席を保存しておけば、次の席替えで同じ席になるのを避けられます。</p>
+
+    <h2>よくある質問</h2>
+    <dl class="ak-faq">
+      <dt>生徒の名前や条件は、どこかに送られますか</dt>
+      <dd>名前は入力しません。番号、条件、前回の席は端末の中で処理し、送信しません。閲覧状況の集計については<a href="../privacy.html">プライバシーポリシー</a>をご覧ください。</dd>
+      <dt>何が端末に残りますか</dt>
+      <dd>条件を変えたときと「この席に決める」を押したときに、人数、条件、前回の席を番号でブラウザに保存します。共用の端末では、使い終わったら「保存した条件と前回の席を消す」を押してください。</dd>
+      <dt>条件や「固定」の印は印刷されますか</dt>
+      <dd>印刷されるのは座席表だけです。条件と「固定」の印は紙に出ません。</dd>
+      <dt>「見つかりませんでした」と出ます</dt>
+      <dd>条件が重なりすぎると決められないことがあります。隣にしない組を減らすか、固定を外してください。前回の席との比較は、合わないときは自動で外して、そのことを表示します。</dd>
+      <dt>学校の端末で開けないときは</dt>
+      <dd>表計算のファイル「<a href="../#i-meibo">座席表・班・係の一覧</a>」を使う方法があります。</dd>
+    </dl>
+
+    <h2>名前入りで使いたいときは</h2>
+    <p><a href="sheet.html">席替えシート(配布版)</a>があります。Google スプレッドシートに貼り付けて使い、名前入りの座席表や班の名簿を作れます。</p>
+
+    <h2>関連する道具</h2>
+    <ul class="ak-rel">
+      <li><a href="../maeseki/">席替えの「前の席」チェック</a><span>前と同じ席の人や、また隣になった人を確かめる</span></li>
+      <li><a href="../zaseki/">座席表の拡大表示</a><span>決まった座席表を教室の前に映す</span></li>
+      <li><a href="../hanwake/">班分け</a><span>人数をそろえて班を決める</span></li>
+    </ul>
+  </div>
 </div>
 <script>
 (function(){
+  'use strict';
   var $=function(id){return document.getElementById(id)};
-  var seats=[], locked=[], history=[], cols=6;
+  var KEY='akikoma-sekigae-v1';
+  var seats=[], locked=[], history=[], cols=6, prev=null, placing=0;
+
+  /* ---- 条件の読み取り ---- */
+  function norm(t){return String(t).normalize('NFKC')}
+  function parseNums(text,n){
+    var out=[], bad=[];
+    norm(text).split(/[\s,、・]+/).forEach(function(t){
+      if(!t)return;
+      var v=/^\d+番?$/.test(t)?parseInt(t,10):0;
+      if(v>=1&&v<=n)out.push(v); else bad.push(t);
+    });
+    return {list:out,bad:bad};
+  }
+  function parsePairs(text,n){
+    var out=[], bad=[];
+    norm(text).split(/[\n,、;。]+/).forEach(function(line){
+      line=line.trim(); if(!line)return;
+      var re=/(\d+)番?\s*(?:[-‐‑–—−ー~〜・:と])\s*(\d+)番?/g, m, rest=line.replace(re,'').trim(), found=[];
+      while((m=re.exec(line)))found.push([+m[1],+m[2]]);
+      if(rest||!found.length){bad.push(line);return}
+      found.forEach(function(p){ if(p[0]>=1&&p[0]<=n&&p[1]>=1&&p[1]<=n&&p[0]!==p[1])out.push(p); else bad.push(p.join('-')) });
+    });
+    return {list:out,bad:bad};
+  }
+
+  /* ---- 条件どおりの席を探す ---- */
+  function near(a,b,c){return Math.abs(Math.floor(a/c)-Math.floor(b/c))<=1&&Math.abs(a%c-b%c)<=1}
+  function sideKeys(p){
+    var set={};
+    p.seats.forEach(function(v,i){ var w=p.seats[i+1]; if(v&&w&&(i+1)%p.cols){set[v+'|'+w]=1;set[w+'|'+v]=1} });
+    return set;
+  }
+  function shuffled(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+  /* o = {seats,locked,cols,front,frontRows,pairs,prev,avoid,neighbor} */
+  function solve(o){
+    var c=o.cols, result=o.seats.map(function(v,i){return o.locked[i]?v:0}), at={}, nums=[], free=[];
+    o.seats.forEach(function(v,i){ if(o.locked[i]){ if(v)at[v]=i } else { free.push(i); if(v)nums.push(v) } });
+    var mates={}; o.pairs.forEach(function(p){(mates[p[0]]=mates[p[0]]||[]).push(p[1]);(mates[p[1]]=mates[p[1]]||[]).push(p[0])});
+    var front={}; o.front.forEach(function(v){front[v]=1});
+    var side=o.neighbor&&o.prev?sideKeys(o.prev):null;
+    var same=o.avoid&&o.prev&&o.prev.cols===c?o.prev.seats:null;
+    function ok(v,i){
+      if(front[v]&&Math.floor(i/c)>=o.frontRows)return false;
+      if(same&&same[i]===v)return false;
+      var m=mates[v]||[];
+      for(var k=0;k<m.length;k++){ if(at[m[k]]!==undefined&&near(at[m[k]],i,c))return false }
+      if(side){
+        if(i%c&&result[i-1]&&side[v+'|'+result[i-1]])return false;
+        if((i+1)%c&&result[i+1]&&side[v+'|'+result[i+1]])return false;
+      }
+      return true;
+    }
+    function score(v){return (front[v]?100:0)+(mates[v]?mates[v].length:0)}
+    var nodes=0, order;
+    function place(k){
+      if(k===order.length)return true;
+      var v=order[k], cand=shuffled(free.filter(function(i){return !result[i]}));
+      for(var j=0;j<cand.length;j++){
+        var i=cand[j]; if(!ok(v,i))continue;
+        if(++nodes>3000)return false;
+        result[i]=v; at[v]=i;
+        if(place(k+1))return true;
+        result[i]=0; delete at[v];
+      }
+      return false;
+    }
+    for(var t=0;t<30;t++){
+      order=shuffled(nums.slice()).sort(function(a,b){return score(b)-score(a)});
+      nodes=0; if(place(0))return result;
+    }
+    return null;
+  }
+  /* 固定した席だけで、すでに条件に合わないもの */
+  function lockedProblems(o){
+    var at={}, out=[];
+    o.seats.forEach(function(v,i){ if(o.locked[i]&&v)at[v]=i });
+    o.front.forEach(function(v){ if(at[v]!==undefined&&Math.floor(at[v]/o.cols)>=o.frontRows)out.push(v+'番は「前の席」ですが、後ろの席に固定されています。') });
+    o.pairs.forEach(function(p){ if(at[p[0]]!==undefined&&at[p[1]]!==undefined&&near(at[p[0]],at[p[1]],o.cols))out.push(p[0]+'番と'+p[1]+'番は、隣どうしで固定されています。') });
+    var spots=o.seats.filter(function(v,i){return !o.locked[i]&&Math.floor(i/o.cols)<o.frontRows}).length;
+    var need=o.front.filter(function(v){return at[v]===undefined}).length;
+    if(need>spots)out.push('前の席にする番号が'+need+'人いますが、前の'+o.frontRows+'列で空いている席は'+spots+'席です。');
+    return out;
+  }
+
+  /* ---- 画面 ---- */
   function render(){
     var g=$('grid'); g.style.gridTemplateColumns='repeat(' + cols + ',1fr)'; g.innerHTML='';
     seats.forEach(function(v,i){
       var d=document.createElement('div'); d.className='seat'+(v===0?' empty':'')+(locked[i]?' locked':'');
       d.textContent=v===0?'空席':v;
-      if(v!==0){d.addEventListener('click',function(){locked[i]=!locked[i]; render()})}
+      if(v!==0||placing){d.addEventListener('click',function(){tap(i)})}
       g.appendChild(d);
     });
     $('undo').disabled=history.length===0;
   }
+  function remember(){ history.push({s:seats.slice(), l:locked.slice()}); if(history.length>20) history.shift(); }
+  function tap(i){
+    if(!placing){locked[i]=!locked[i]; render(); return}
+    var j=seats.indexOf(placing);
+    if(j>=0){
+      remember();
+      if(j!==i){var t=seats[i]; seats[i]=seats[j]; seats[j]=t; locked[j]=false}
+      locked[i]=true;
+    }
+    stopPlacing(); render();
+  }
+  function stopPlacing(){ placing=0; $('place').classList.remove('on'); $('place').textContent='置く席を選ぶ'; $('stat').textContent=''; }
+  function count(){var n=parseInt($('n').value,10); return n>=1&&n<=60?n:30}
   function make(){
-    var n=parseInt($('n').value,10), c=parseInt($('cols').value,10);
-    if(!(n>=1&&n<=60)){n=30;$('n').value=30}
+    var n=count(), c=parseInt($('cols').value,10);
+    $('n').value=n;
     if(!(c>=1&&c<=10)){c=6;$('cols').value=6}
-    cols=c; var rows=Math.ceil(n/c), total=rows*c; seats=[]; locked=[]; history=[];
+    cols=c; var total=Math.ceil(n/c)*c; seats=[]; locked=[]; history=[];
     for(var i=0;i<total;i++){seats.push(i<n?i+1:0); locked.push(false)}
-    render();
+    stopPlacing(); $('why').textContent=''; prevText(); render();
+  }
+  function prevText(){
+    var has=!!prev;
+    $('neighbor').disabled=!has;
+    $('avoid').disabled=!has||prev.cols!==cols;
+    $('prevNote').textContent=!has?'まだ前回の席がありません。決まったら「この席に決める」を押すと、次の席替えで比べられます。'
+      :prev.cols!==cols?'前回と1列の席数が違うため、「同じ席にしない」は使えません。':'「この席に決める」で保存した席と比べます。';
+  }
+  function fail(lines){
+    $('why').textContent=lines.join(' ');
+    $('stat').textContent='席替えできませんでした。条件を確かめてください。';
   }
   function shuffle(){
-    var free=[], vals=[];
-    seats.forEach(function(v,i){ if(!locked[i]){free.push(i); vals.push(v)} });
-    if(free.length<2) return;
-    history.push({s:seats.slice(), l:locked.slice()});
-    if(history.length>20) history.shift();
-    for(var i=vals.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)); var t=vals[i]; vals[i]=vals[j]; vals[j]=t}
-    free.forEach(function(idx,k){seats[idx]=vals[k]});
-    render();
+    stopPlacing(); $('why').textContent='';
+    var n=seats.filter(Boolean).length, max=Math.max.apply(null,seats);
+    var f=parseNums($('fnums').value,max), p=parsePairs($('pairs').value,max), lines=[];
+    if(f.bad.length)lines.push('前の席の番号で読めないもの:'+f.bad.join('、'));
+    if(p.bad.length)lines.push('隣にしない組で読めないもの:'+p.bad.join('、')+'(3-12 の形で入れてください)');
+    if(lines.length)return fail(lines);
+    var rows=parseInt($('frows').value,10); if(!(rows>=1)){rows=2;$('frows').value=2}
+    var o={seats:seats,locked:locked,cols:cols,front:f.list,frontRows:rows,pairs:p.list,prev:prev,
+      avoid:!!prev&&!$('avoid').disabled&&$('avoid').checked, neighbor:!!prev&&$('neighbor').checked};
+    lines=lockedProblems(o); if(lines.length)return fail(lines);
+    var free=locked.filter(function(x){return !x}).length;
+    if(free<2||!n)return;
+    var tries=[[o.avoid,o.neighbor,'']];
+    if(o.avoid&&o.neighbor)tries.push([true,false,'「横に並んだ2人を離す」'],[false,true,'「同じ席にしない」']);
+    if(o.avoid||o.neighbor)tries.push([false,false,'前回の席との比較']);
+    for(var i=0;i<tries.length;i++){
+      o.avoid=tries[i][0]; o.neighbor=tries[i][1];
+      var res=solve(o);
+      if(res){
+        remember(); seats=res; render();
+        $('stat').textContent=tries[i][2]?'条件が合わなかったため、'+tries[i][2]+'は外して決めました。':'';
+        return;
+      }
+    }
+    fail(['条件に合う席が見つかりませんでした。隣にしない組を減らすか、固定を外してみてください。']);
   }
-  $('make').addEventListener('click',make);
+
+  /* ---- 保存(番号だけ) ---- */
+  function save(){
+    try{localStorage.setItem(KEY,JSON.stringify({n:$('n').value,cols:$('cols').value,front:$('fnums').value,frows:$('frows').value,
+      pairs:$('pairs').value,avoid:$('avoid').checked,neighbor:$('neighbor').checked,prev:prev}))}catch(e){}
+  }
+  function restore(){
+    var d=null; try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+    if(!d)return make();
+    $('n').value=d.n; $('cols').value=d.cols; $('fnums').value=d.front||''; $('frows').value=d.frows||2; $('pairs').value=d.pairs||'';
+    $('avoid').checked=d.avoid!==false; $('neighbor').checked=d.neighbor!==false;
+    prev=d.prev&&Array.isArray(d.prev.seats)?d.prev:null;
+    make();
+    if(prev&&prev.cols===cols&&prev.seats.length===seats.length&&prev.seats.filter(Boolean).length===count()){
+      seats=prev.seats.slice(); render(); $('stat').textContent='前回決めた席を表示しています。';
+    }
+  }
+
+  $('make').addEventListener('click',function(){make(); if(prev)save()});
   $('shuffle').addEventListener('click',shuffle);
-  $('undo').addEventListener('click',function(){var h=history.pop(); if(h){seats=h.s; locked=h.l; render()}});
+  $('undo').addEventListener('click',function(){var h=history.pop(); if(h){seats=h.s; locked=h.l; stopPlacing(); render()}});
   $('unlock').addEventListener('click',function(){locked=locked.map(function(){return false}); render()});
+  $('keep').addEventListener('click',function(){
+    prev={cols:cols,seats:seats.slice()}; prevText(); save();
+    $('stat').textContent='この席を前回の席として保存しました。';
+  });
+  $('place').addEventListener('click',function(){
+    if(placing){stopPlacing(); render(); return}
+    var v=parseInt($('pnum').value,10);
+    if(seats.indexOf(v)<0||!v){$('why').textContent='座席表にある番号を入れてください。';return}
+    $('why').textContent=''; placing=v; $('place').classList.add('on'); $('place').textContent='やめる';
+    $('stat').textContent=v+'番を置く席を押してください。'; render();
+  });
+  ['fnums','frows','pairs','avoid','neighbor'].forEach(function(id){$(id).addEventListener('change',save)});
+  $('forget').addEventListener('click',function(){
+    try{localStorage.removeItem(KEY)}catch(e){}
+    prev=null; $('fnums').value=''; $('pairs').value=''; $('frows').value=2; prevText(); $('why').textContent='';
+    $('stat').textContent='保存した条件と前回の席を消しました。';
+  });
   $('print').addEventListener('click',function(){window.print()});
-  make();
+  restore();
+  window.Sekigae={solve:solve,parseNums:parseNums,parsePairs:parsePairs,sideKeys:sideKeys,near:near,state:function(){return {seats:seats.slice(),locked:locked.slice(),cols:cols,prev:prev}}};
 })();
 </script>
 <style>@media print{.ak-keisoku{display:none!important}}</style><p class="ak-keisoku" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px">このページは、閲覧状況を Cloudflare で集計しています。くわしくは <a href="../privacy.html" style="color:inherit">プライバシーポリシー</a></p><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "97590b34d9364787a3d10c04e94ed76c"}'></script><!-- End Cloudflare Web Analytics --><!--ak-links--><style>@media print{.ak-links{display:none!important}}</style><p class="ak-links" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px"><a href="../terms.html" style="color:inherit">利用条件</a></p><!--/ak-links-->

@@ -1,0 +1,1447 @@
+/**
+ * @OnlyCurrentDoc
+ * 席替えシート(Google スプレッドシート用)  あきこま https://higedaruma-kobo.com/sekigae/
+ * 学校の授業と校務で使えます。校内での共有と改変はできます。別のサイトでの公開と販売はしないでください。
+ *
+ * 使い方:このコードを Apps Script に貼って保存し、スプレッドシートを開き直して、
+ * 上のメニュー「席替え」→「はじめの準備(シートを整える)」を押します。
+ * このコードは、貼り付けたスプレッドシートの中だけで動き、外部には何も送りません。
+ */
+
+/* =====================================================================
+ * 1. 席替えの計算（シートとは関係のない部分）
+ * ===================================================================== */
+
+var S = null; // いまの状態
+
+const GCOL = ['#cf613c', '#3a7db3', '#4a955a', '#b5861f', '#8857ae', '#c24c7c', '#2b9590', '#77803a', '#5566c4', '#9a6a3c', '#3d8768', '#a24f9c'];
+
+function k(r, c) { return r + '-' + c; }
+function isOff(key) { return S.off.indexOf(key) >= 0; }
+function activeSeats() {
+  const a = [];
+  for (let r = 0; r < S.rows; r++) for (let c = 0; c < S.cols; c++) if (!isOff(k(r, c))) a.push({ r: r, c: c, key: k(r, c) });
+  return a;
+}
+function byId() { const o = {}; S.students.forEach(function (s) { o[s.id] = s; }); return o; }
+function shuffleArr(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+// total を重みに比例して整数で配る（端数は大きい順）
+function apportion(total, weights) {
+  const W = weights.reduce(function (a, b) { return a + b; }, 0) || 1;
+  const raw = weights.map(function (w) { return total * w / W; });
+  const out = raw.map(Math.floor);
+  const rest = total - out.reduce(function (a, b) { return a + b; }, 0);
+  raw.map(function (v, i) { return [v - Math.floor(v), i]; })
+    .sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; })
+    .slice(0, rest).forEach(function (x) { out[x[1]]++; });
+  return out;
+}
+
+// 班の数 N を決めて、座席を自動で区切る（席替えボードと同じ考え方）
+function autoBlocks(N) {
+  const seats = activeSeats(); if (!seats.length) return {};
+  N = Math.max(1, Math.min(N, seats.length));
+  let best = null;
+  const comps = [];
+  for (let b = 1; b <= Math.min(S.rows, N); b++) (function gen(left, parts, acc) {
+    if (parts === 1) { comps.push(acc.concat([left])); return; }
+    for (let h = 1; h <= left - parts + 1; h++) gen(left - h, parts - 1, acc.concat([h]));
+  })(S.rows, b, []);
+  function judge(chunks) {
+    const sizes = chunks.map(function (c) { return c.length; });
+    if (sizes.some(function (n) { return !n; })) return null;
+    const diff = Math.max.apply(null, sizes) - Math.min.apply(null, sizes);
+    let score = diff * 4 + Math.max(0, diff - 1) * 8;
+    const map = {};
+    chunks.forEach(function (chunk, gi) {
+      chunk.forEach(function (s) { map[s.key] = gi; });
+      const rs = chunk.map(function (s) { return s.r; }), cs = chunk.map(function (s) { return s.c; }), n = chunk.length;
+      const h = Math.max.apply(null, rs) - Math.min.apply(null, rs) + 1, w = Math.max.apply(null, cs) - Math.min.apply(null, cs) + 1;
+      score += Math.abs(h - w) * 1.5 + (h * w - n) * 0.5 + (Math.min(h, w) === 1 && n > 2 ? 4 : 0);
+    });
+    return { score: score, map: map };
+  }
+  comps.forEach(function (heights) {
+    const bands = []; let r0 = 0;
+    heights.forEach(function (h) { const lo = r0; bands.push(seats.filter(function (s) { return s.r >= lo && s.r < lo + h; })); r0 += h; });
+    if (bands.some(function (x) { return !x.length; })) return;
+    const colMajor = function (band, rev) { return band.slice().sort(function (a, b) { return (rev ? b.c - a.c : a.c - b.c) || a.r - b.r; }); };
+    const plans = [];
+    const gPer = apportion(N, bands.map(function (x) { return x.length; }));
+    if (gPer.every(function (g) { return g >= 1; })) {
+      const chunks = [];
+      bands.forEach(function (band, bi) {
+        const sorted = colMajor(band, false); let p = 0;
+        apportion(sorted.length, new Array(gPer[bi]).fill(1)).forEach(function (n) { chunks.push(sorted.slice(p, p + n)); p += n; });
+      });
+      plans.push(chunks);
+    }
+    if (bands.length > 1) {
+      const seq = [].concat.apply([], bands.map(function (band, bi) { return colMajor(band, bi % 2 === 1); }));
+      const chunks = []; let p = 0;
+      apportion(seq.length, new Array(N).fill(1)).forEach(function (n) { chunks.push(seq.slice(p, p + n)); p += n; });
+      plans.push(chunks);
+    }
+    plans.forEach(function (pl) { const j = judge(pl); if (j && (!best || j.score < best.score)) best = j; });
+  });
+  return best ? best.map : {};
+}
+// 学習班：4人を基本に、割り切れない分だけ5人班にする（34人 → 5人×2＋4人×6）
+function studySizes(n) {
+  if (n <= 0) return [];
+  const g = Math.floor(n / 4), r = n % 4;
+  if (g === 0) return [n];
+  if (r <= g) { const a = []; for (let i = 0; i < g; i++) a.push(i < r ? 5 : 4); return a; }
+  return apportion(n, new Array(g).fill(1)); // 人数がとても少ないとき
+}
+function combos(n, k, limit) { // n個からk個選ぶ組み合わせ（多すぎるときは途中まで）
+  const out = [];
+  (function rec(start, acc) {
+    if (out.length >= limit) return;
+    if (acc.length === k) { out.push(acc.slice()); return; }
+    for (let i = start; i < n; i++) { acc.push(i); rec(i + 1, acc); acc.pop(); }
+  })(0, []);
+  return out;
+}
+function chunkScore(chunk) { // 形のよさ（小さいほど良い）。つながっていなければ大きく減点
+  const rs = chunk.map(function (x) { return x.r; }), cs = chunk.map(function (x) { return x.c; });
+  const h = Math.max.apply(null, rs) - Math.min.apply(null, rs) + 1, w = Math.max.apply(null, cs) - Math.min.apply(null, cs) + 1;
+  const keys = {}; chunk.forEach(function (x) { keys[x.key] = 1; });
+  const seen = {}; const st = [chunk[0]]; seen[chunk[0].key] = 1; let cnt = 1;
+  while (st.length) { const x = st.pop(); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { const kk = k(x.r + d[0], x.c + d[1]); if (keys[kk] && !seen[kk]) { seen[kk] = 1; cnt++; st.push({ r: x.r + d[0], c: x.c + d[1], key: kk }); } }); }
+  return Math.abs(h - w) * 1.5 + (h * w - chunk.length) * 0.5 + (Math.min(h, w) === 1 && chunk.length > 2 ? 6 : 0) + (cnt < chunk.length ? 100 : 0);
+}
+/* ----- 机をくっつけやすい班の形 ----- */
+// つながった n 席の形をすべて作る（回した向きも別の形。cells は [行, 列]、はじめの席が [0, 0]）
+var shapeCache = {};
+function allShapes(n) {
+  if (shapeCache[n]) return shapeCache[n];
+  const norm = function (cells) {
+    const a = cells.slice().sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; });
+    return a.map(function (x) { return [x[0] - a[0][0], x[1] - a[0][1]]; });
+  };
+  let list = [[[0, 0]]];
+  for (let size = 2; size <= n; size++) {
+    const seen = {}, next = [];
+    list.forEach(function (sh) {
+      const has = {}; sh.forEach(function (x) { has[x[0] + ',' + x[1]] = 1; });
+      sh.forEach(function (x) {
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+          const r = x[0] + d[0], c = x[1] + d[1]; if (has[r + ',' + c]) return;
+          const t = norm(sh.concat([[r, c]])), key = t.join(';');
+          if (!seen[key]) { seen[key] = 1; next.push(t); }
+        });
+      });
+    });
+    list = next;
+  }
+  shapeCache[n] = list.map(function (cells) { return { cells: cells, pen: shapePenalty(cells) }; });
+  return shapeCache[n];
+}
+// 形の悪さ。0＝机をすぐくっつけられる形（4人は2×2の四角、5人は四角に机を1つ足した形、3人は四角から1つ欠けた形）
+function shapePenalty(cells) {
+  const n = cells.length;
+  const rs = cells.map(function (x) { return x[0]; }), cs = cells.map(function (x) { return x[1]; });
+  const r0 = Math.min.apply(null, rs), c0 = Math.min.apply(null, cs);
+  const h = Math.max.apply(null, rs) - r0 + 1, w = Math.max.apply(null, cs) - c0 + 1;
+  if (n <= 2) return 0;
+  if (Math.min(h, w) === 2 && Math.max(h, w) === Math.ceil(n / 2)) {
+    // 欠けているのが角でない形（コの字）は、机の間があく
+    const has = {}; cells.forEach(function (x) { has[(x[0] - r0) + ',' + (x[1] - c0)] = 1; });
+    for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) if (!has[r + ',' + c] && !((r === 0 || r === h - 1) && (c === 0 || c === w - 1))) return 30;
+    return 0;
+  }
+  return 100 + 20 * (h * w - n) + (Math.min(h, w) === 1 ? 30 : 0);
+}
+// 教室を班の形で「敷き詰める」。形のよさが第一、次になるべく前、同じなら2列ずつの組（左から1・2、3・4…）にそろえる。
+// 左前の席から順に「ここから班を置く／空けておく」を考え、よい候補だけを残しながら進む。
+function tilePlan(act, sizes, shapesBySize, width) {
+  const R = S.rows, C = S.cols;
+  const open = new Array(R * C).fill(false); act.forEach(function (x) { open[x.r * C + x.c] = true; });
+  const need = {}; sizes.forEach(function (n) { need[n] = (need[n] || 0) + 1; });
+  const kinds = Object.keys(need).map(Number).sort(function (a, b) { return b - a; });
+  const total = sizes.reduce(function (a, b) { return a + b; }, 0);
+  // 残りの人が、これから先の空いた席を前から使ったときの「後ろ度」。席が足りなければ -1
+  const rest = function (occ, from, left) {
+    let v = 0;
+    for (let i = from; i < R * C && left > 0; i++) if (open[i] && occ.charAt(i) === '0') { v += Math.floor(i / C); left--; }
+    return left > 0 ? -1 : v;
+  };
+  let states = [{ occ: new Array(R * C + 1).join('0'), need: kinds.map(function (n) { return need[n]; }), left: total, cost: 0, est: 0, groups: null }];
+  let best = null;
+  for (let i = 0; i < R * C && states.length; i++) {
+    const r = Math.floor(i / C), c = i % C, next = {};
+    const push = function (st) {
+      if (st.left === 0) { if (!best || st.cost < best.cost) best = st; return; }
+      const lb = rest(st.occ, i + 1, st.left); if (lb < 0) return;
+      st.est = st.cost + lb * 10;
+      const key = st.occ.slice(i + 1) + '|' + st.need.join(',');
+      if (!next[key] || st.est < next[key].est) next[key] = st;
+    };
+    states.forEach(function (st) {
+      push({ occ: st.occ, need: st.need, left: st.left, cost: st.cost, groups: st.groups });
+      if (!open[i] || st.occ.charAt(i) !== '0') return;
+      kinds.forEach(function (n, ki) {
+        if (!st.need[ki]) return;
+        shapesBySize[n].forEach(function (sh) {
+          const idx = []; let rowSum = 0, minC = c;
+          for (let j = 0; j < sh.cells.length; j++) {
+            const rr = r + sh.cells[j][0], cc = c + sh.cells[j][1];
+            if (rr >= R || cc < 0 || cc >= C || !open[rr * C + cc] || st.occ.charAt(rr * C + cc) !== '0') return;
+            idx.push(rr * C + cc); rowSum += rr; if (cc < minC) minC = cc;
+          }
+          const a = st.occ.split(''); idx.forEach(function (x) { a[x] = '1'; });
+          const left = st.need.slice(); left[ki]--;
+          push({ occ: a.join(''), need: left, left: st.left - n, cost: st.cost + sh.pen * 100000 + rowSum * 10 + (minC % 2) * 3 + (r % 2), groups: { cells: idx, prev: st.groups } });
+        });
+      });
+    });
+    states = Object.keys(next).map(function (key) { return next[key]; }).sort(function (a, b) { return a.est - b.est; }).slice(0, width);
+  }
+  if (!best) return null;
+  const map = {}; let gi = 0;
+  for (let g = best.groups; g; g = g.prev) { g.cells.forEach(function (x) { map[k(Math.floor(x / C), x % C)] = gi; }); gi++; }
+  return { map: map };
+}
+// いちばんよい班の形を探す。まず「くっつけやすい形」だけで敷き詰め、無理なときだけ他の形も使う
+function bestTiling(act, sizes) {
+  if (sizes.some(function (n) { return n > 7; })) return null;
+  const good = {}, any = {};
+  sizes.forEach(function (n) { any[n] = allShapes(n); good[n] = any[n].filter(function (x) { return x.pen === 0; }); });
+  return tilePlan(act, sizes, good, 600) || tilePlan(act, sizes, any, 200);
+}
+var studyCache = { key: '', plan: null };
+// 学習班の席の区切りを決める。机をくっつけやすい形を第一にして、その中でなるべく前の席を使う
+function studyPlan() {
+  const N = S.students.length, act = activeSeats();
+  if (!N || N > act.length) return null;
+  const cacheKey = [S.rows, S.cols, N, act.map(function (x) { return x.key; }).join(',')].join('|');
+  if (studyCache.key !== cacheKey) {
+    const sizes = studySizes(N);
+    const found = bestTiling(act, sizes) || loosePlan(act, sizes, N); // loosePlan：席が離れていて敷き詰められないとき用
+    studyCache = { key: cacheKey, plan: numberPlan(found.map, act) };
+  }
+  const p = studyCache.plan;
+  return { map: Object.assign({}, p.map), spare: p.spare.slice() };
+}
+// 班の番号は、前の列・左から順に 1班、2班…（席替えしても同じ場所は同じ番号・同じ色）
+function numberPlan(raw, act) {
+  const firstSeat = {};
+  Object.keys(raw).forEach(function (key) { const p = key.split('-').map(Number), v = p[0] * 100 + p[1], g = raw[key]; if (firstSeat[g] == null || v < firstSeat[g]) firstSeat[g] = v; });
+  const order = Object.keys(firstSeat).sort(function (a, b) { return firstSeat[a] - firstSeat[b]; });
+  const renum = {}; order.forEach(function (g, i) { renum[g] = i; });
+  const map = {}; Object.keys(raw).forEach(function (key) { map[key] = renum[raw[key]]; });
+  return { map: map, spare: act.filter(function (x) { return map[x.key] == null; }).map(function (x) { return x.key; }) };
+}
+// 予備のやり方：前から人数分の席を使って、なるべくまとまるように分ける
+function loosePlan(act, sizes, N) {
+  const used = act.slice().sort(function (a, b) { return a.r - b.r || a.c - b.c; }).slice(0, N);
+  const usedKey = {}; used.forEach(function (x) { usedKey[x.key] = x; });
+  const g = sizes.length;
+  const regular = sizes.every(function (x) { return x === 4 || x === 5; }); // 4人・5人だけのとき、5人班の位置もいろいろ試す
+  const fives = regular ? sizes.filter(function (x) { return x === 5; }).length : 0;
+  const orders = [];
+  // 2つずつ組にした「列」や「行」を、折り返しながらたどる順番。組み方を1つずらした版も試す
+  const pairs = function (n, off) { const g = []; if (off) g.push([0]); for (let i = off; i < n; i += 2) g.push(i + 1 < n ? [i, i + 1] : [i]); return g; };
+  [0, 1].forEach(function (off) {
+    const o1 = []; // 横2席ずつのたてながの帯を、前→後ろ→前…とたどる
+    pairs(S.cols, off).forEach(function (cp, i) { const rows = []; for (let r = 0; r < S.rows; r++) rows.push(r); if (i % 2) rows.reverse(); rows.forEach(function (r) { cp.forEach(function (c) { if (usedKey[k(r, c)]) o1.push(usedKey[k(r, c)]); }); }); });
+    orders.push(o1);
+    const o2 = []; // 前後2列ずつの横ながの帯を、左→右→左…とたどる
+    pairs(S.rows, off).forEach(function (rp, i) { const cols = []; for (let c = 0; c < S.cols; c++) cols.push(c); if (i % 2) cols.reverse(); cols.forEach(function (c) { rp.forEach(function (r) { if (usedKey[k(r, c)]) o2.push(usedKey[k(r, c)]); }); }); });
+    orders.push(o2);
+  });
+  let best = null;
+  orders.forEach(function (seq) {
+    combos(g, fives, 400).forEach(function (pos) {
+      const sz = sizes.map(function (x, i) { return fives ? (pos.indexOf(i) >= 0 ? 5 : 4) : x; });
+      let p = 0, score = 0; const map = {};
+      sz.forEach(function (n, gi) { const ch = seq.slice(p, p + n); p += n; score += chunkScore(ch); ch.forEach(function (x) { map[x.key] = gi; }); });
+      if (!best || score < best.score) best = { score: score, map: map };
+    });
+  });
+  const grown = growPlan(used, sizes, 300);
+  if (grown && grown.score < best.score) best = grown;
+  return best;
+}
+// 同じ種（たね）からは毎回同じ数が出るくじ。学習班の形を、席替えのたびに変えないために使う
+function seededRandom(seed) {
+  let a = seed >>> 0;
+  return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+// 端の席から1班ずつ「まとまるように育てる」やり方をくり返し試し、いちばん形のよい区切りを返す
+function growPlan(used, sizes, trials) {
+  const all = {}; used.forEach(function (x) { all[x.key] = x; });
+  const nb = function (x) { return [[1, 0], [-1, 0], [0, 1], [0, -1]].map(function (d) { return k(x.r + d[0], x.c + d[1]); }); };
+  let best = null;
+  const rnd = seededRandom(used.length * 7919 + S.rows * 131 + S.cols * 17 + used.map(function (x) { return x.r * 13 + x.c; }).reduce(function (a, b) { return a + b; }, 0));
+  const mix = function (a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+  for (let t = 0; t < trials; t++) {
+    const free = {}; used.forEach(function (x) { free[x.key] = 1; });
+    const freeNb = function (x) { return nb(x).filter(function (kk) { return free[kk]; }).length; };
+    const sz = t === 0 ? sizes.slice() : mix(sizes.slice());
+    const map = {}; let score = 0, ok = true;
+    for (let gi = 0; gi < sz.length && ok; gi++) {
+      // 始まりの席：となりの空きがいちばん少ない席（すみっこ）。同じなら前・左
+      let seed = null, sv = Infinity;
+      used.forEach(function (x) { if (!free[x.key]) return; const v = freeNb(x) * 1000 + x.r * 30 + x.c + rnd() * (t ? 40 : 0); if (v < sv) { sv = v; seed = x; } });
+      const chunk = [seed]; delete free[seed.key];
+      while (chunk.length < sz[gi]) {
+        let pick = null, pv = Infinity;
+        const rs = chunk.map(function (x) { return x.r; }), cs = chunk.map(function (x) { return x.c; });
+        chunk.forEach(function (x) {
+          nb(x).forEach(function (kk) {
+            if (!free[kk]) return; const y = all[kk];
+            const h = Math.max(Math.max.apply(null, rs), y.r) - Math.min(Math.min.apply(null, rs), y.r) + 1;
+            const w = Math.max(Math.max.apply(null, cs), y.c) - Math.min(Math.min.apply(null, cs), y.c) + 1;
+            const v = h * w * 10 + Math.abs(h - w) * 6 + freeNb(y) + rnd() * (t ? 3 : 0);
+            if (v < pv) { pv = v; pick = y; }
+          });
+        });
+        if (!pick) { ok = false; break; }
+        chunk.push(pick); delete free[pick.key];
+      }
+      if (!ok) break;
+      score += chunkScore(chunk); chunk.forEach(function (x) { map[x.key] = gi; });
+    }
+    if (ok && (!best || score < best.score)) best = { score: score, map: map };
+  }
+  return best;
+}
+// 学習班のときは、使う席と班の形をここで決める（使わない分の席は「あき」）
+function applyStudy() {
+  S.spare = []; S.roomOff = S.off.slice(); // 「教室の形」で×にした席
+  if (S.group.method !== 'study') return;
+  const plan = studyPlan();
+  if (!plan) return; // 席が足りないなどは planShuffle が知らせる
+  S.group.map = plan.map; S.spare = plan.spare;
+  S.off = S.off.concat(plan.spare);
+}
+// 学習班：班に使う席が全部うまっていて、それ以外の席にはだれも座っていないか
+function studySeatsOk() {
+  const used = Object.keys(S.group.map);
+  return used.every(function (key) { return S.assign[key]; }) && Object.keys(S.assign).every(function (key) { return S.group.map[key] != null; });
+}
+// 学習班で、人数が変わった（欠席など）ために席と班の場所が合わなくなっていたら、席替えし直す
+function ensureStudySeats() {
+  if (S.group.method !== 'study' || !Object.keys(S.group.map).length || studySeatsOk()) return;
+  const p = planShuffle();
+  if (p.error) throw userError(p.error);
+  if (Object.keys(S.assign).length) S.history.push(S.assign);
+  S.assign = p.assign;
+  S.notes.push('人数や班の形が変わったので、空席ができないように学習班を作り直しました（' + S.students.length + '人）' + p.note);
+}
+// 学習班：今の班の場所を「教室の形」シートに書く（数字＝班の番号。人数に合わせて自動で書きかわる）
+function writeStudyRoom() {
+  if (S.group.method !== 'study' || !Object.keys(S.group.map).length) return;
+  const cells = [];
+  for (let r = 0; r < S.rows; r++) { cells.push([]); for (let c = 0; c < S.cols; c++) { const key = k(r, c); cells[r].push((S.roomOff || []).indexOf(key) >= 0 ? 'off' : S.group.map[key] != null ? S.group.map[key] + 1 : ''); } }
+  writeRoom({ rows: S.rows, cols: S.cols, cells: cells }, false);
+}
+var autoCache = { key: '', map: {} };
+function autoMap() {
+  const key = [S.rows, S.cols, S.off.join(','), S.group.count].join('|');
+  if (autoCache.key !== key) autoCache = { key: key, map: autoBlocks(S.group.count) };
+  return autoCache.map;
+}
+// その席が何班か（0から）。班が決まっていない席は null
+function blockOf(r, c) {
+  const v = (S.group.method === 'custom' || S.group.method === 'study') ? S.group.map[k(r, c)] : autoMap()[k(r, c)];
+  return v == null ? null : v;
+}
+function seatGroups() { return S.group.on && S.group.method !== 'random'; }
+// 5人以上の席がある班の番号（5人班を優先する人は、ここに座る）
+function fiveBlocks() {
+  const cap = {};
+  activeSeats().forEach(function (s) { const b = blockOf(s.r, s.c); if (b != null) cap[b] = (cap[b] || 0) + 1; });
+  const out = {}; Object.keys(cap).forEach(function (b) { if (cap[b] >= 5) out[b] = cap[b]; });
+  return out;
+}
+function isFiveSeat(fb, seat) { const b = blockOf(seat.r, seat.c); return b != null && fb[b] != null; }
+// 「5人班」の印がある人（固定していない人）のうち、多くて何人を5人班に入れられるか
+function fiveQuota() {
+  if (!seatGroups()) return 0;
+  const fb = fiveBlocks(), lockedIds = {}; S.locked.forEach(function (key) { lockedIds[S.assign[key]] = 1; });
+  const want = S.students.filter(function (s) { return s.five && !lockedIds[s.id]; });
+  if (!want.length) return 0;
+  const free = activeSeats().filter(function (s) { return S.locked.indexOf(s.key) < 0 && isFiveSeat(fb, s); });
+  const front = want.filter(function (s) { return s.front; }).length;
+  const freeFront = free.filter(function (s) { return s.r < S.frontRows; }).length;
+  return Math.min(free.length, want.length - front + Math.min(front, freeFront));
+}
+function leadRuleOn() { return seatGroups() && S.students.some(function (s) { return s.leader; }); }
+function prevNeighbors(prev) {
+  const set = {};
+  Object.keys(prev).forEach(function (key) {
+    const p = key.split('-').map(Number); const o = prev[k(p[0], p[1] + 1)];
+    if (o) { set[prev[key] + '|' + o] = 1; set[o + '|' + prev[key]] = 1; }
+  });
+  return set;
+}
+
+function solve(opt) {
+  const seats = activeSeats(); const seatMap = {}; seats.forEach(function (s) { seatMap[s.key] = s; });
+  const prev = S.assign; const pn = opt.neighbor ? prevNeighbors(prev) : null;
+  const occ = {}, pos = {};
+  S.locked.forEach(function (key) { if (seatMap[key] && S.assign[key]) { occ[key] = S.assign[key]; pos[S.assign[key]] = seatMap[key]; } });
+  const B = byId();
+  const partners = {};
+  S.pairs.forEach(function (p) { (partners[p[0]] = partners[p[0]] || []).push(p[1]); (partners[p[1]] = partners[p[1]] || []).push(p[0]); });
+  const leadRule = leadRuleOn(), leaders = S.students.filter(function (s) { return s.leader; });
+  let balRule = seatGroups() && S.group.balance && !opt.noBalance;
+  const maxG = { m: {}, f: {} }, cntG = { m: {}, f: {} };
+  if (balRule) {
+    const gm = S.students.filter(function (s) { return s.gender === 'm'; }).length, gf = S.students.filter(function (s) { return s.gender === 'f'; }).length;
+    if (!gm || !gf) balRule = false;
+    else {
+      const cap = {};
+      seats.forEach(function (s) { const b = blockOf(s.r, s.c); if (b != null) cap[b] = (cap[b] || 0) + 1; });
+      Object.keys(cap).forEach(function (b) {
+        maxG.m[b] = Math.ceil(cap[b] * gm / seats.length - 1e-9); maxG.f[b] = Math.ceil(cap[b] * gf / seats.length - 1e-9);
+      });
+      Object.keys(occ).forEach(function (key) {
+        const s = B[occ[key]];
+        if (s && (s.gender === 'm' || s.gender === 'f')) { const b = blockOf(seatMap[key].r, seatMap[key].c); if (b != null) cntG[s.gender][b] = (cntG[s.gender][b] || 0) + 1; }
+      });
+    }
+  }
+  // 5人班を優先：印のある人のうち five 人以上が5人班に入るようにする（印のある人が5人班の外に出られる人数を決める）
+  const fb = opt.five ? fiveBlocks() : null;
+  const fiveOutMax = opt.five ? S.students.filter(function (s) { return s.five && !pos[s.id]; }).length - opt.five : 0;
+  let fiveOut = 0;
+  const bump = function (s, seat, d) {
+    if (fb && s.five && !isFiveSeat(fb, seat)) fiveOut += d;
+    if (balRule && (s.gender === 'm' || s.gender === 'f')) { const b = blockOf(seat.r, seat.c); if (b != null) cntG[s.gender][b] = (cntG[s.gender][b] || 0) + d; }
+  };
+  function score(s) {
+    return (s.front ? 8 : 0) + (fb && s.five ? 7 : 0) + (leadRule && s.leader ? 6 : 0) + (balRule && s.gender ? 1 : 0) +
+      (partners[s.id] ? partners[s.id].length * 2 : 0) + (opt.mix && s.gender ? 1 : 0);
+  }
+  const order = shuffleArr(S.students.filter(function (s) { return !pos[s.id]; })).sort(function (x, y) { return score(y) - score(x); });
+  function ok(s, seat) {
+    if (s.front && seat.r >= S.frontRows) return false;
+    if (opt.avoid && prev[seat.key] === s.id) return false;
+    if (fb && s.five && fiveOut >= fiveOutMax && !isFiveSeat(fb, seat)) return false;
+    if (balRule && (s.gender === 'm' || s.gender === 'f')) {
+      const b = blockOf(seat.r, seat.c); if (b != null && (cntG[s.gender][b] || 0) >= maxG[s.gender][b]) return false;
+    }
+    if (leadRule && s.leader) {
+      const b = blockOf(seat.r, seat.c);
+      if (b != null) for (let i = 0; i < leaders.length; i++) {
+        const l = leaders[i]; const q = l.id !== s.id && pos[l.id];
+        if (q && blockOf(q.r, q.c) === b) return false;
+      }
+    }
+    const ps = partners[s.id] || [];
+    for (let i = 0; i < ps.length; i++) { const q = pos[ps[i]]; if (q && Math.abs(q.r - seat.r) <= 1 && Math.abs(q.c - seat.c) <= 1) return false; }
+    for (const dc of [-1, 1]) {
+      const o = occ[k(seat.r, seat.c + dc)]; if (!o) continue;
+      if (opt.mix && s.gender && B[o].gender === s.gender) return false;
+      if (pn && pn[s.id + '|' + o]) return false;
+    }
+    return true;
+  }
+  const slots = seats.filter(function (x) { return !occ[x.key]; });
+  if (order.length > slots.length) return null;
+  const frontFrom = new Array(slots.length + 1).fill(0);
+  for (let i = slots.length - 1; i >= 0; i--) frontFrom[i] = frontFrom[i + 1] + (slots[i].r < S.frontRows ? 1 : 0);
+  const placed = {}; let nodes = 0;
+  function bt(i, left, empties) {
+    if (left === 0) return true;
+    if (i === slots.length || ++nodes > 4000) return false;
+    const seat = slots[i];
+    const ft = order.filter(function (s) { return s.front && !placed[s.id]; }).length;
+    if (ft > frontFrom[i]) return false;
+    const mustFront = seat.r < S.frontRows && ft === frontFrom[i];
+    const emptyFirst = empties > 0 && !mustFront && Math.random() < empties / (slots.length - i);
+    if (emptyFirst && bt(i + 1, left, empties - 1)) return true;
+    const seen = {};
+    const cands = shuffleArr(order.filter(function (s) { return !placed[s.id]; }));
+    for (let j = 0; j < cands.length; j++) {
+      const s = cands[j];
+      if (mustFront && !s.front) continue;
+      const kind = partners[s.id] ? s.id : s.gender + '|' + s.front + '|' + !!s.leader + '|' + !!s.five;
+      if (seen[kind] || !ok(s, seat)) continue;
+      seen[kind] = 1;
+      occ[seat.key] = s.id; pos[s.id] = seat; bump(s, seat, 1); placed[s.id] = 1;
+      if (bt(i + 1, left - 1, empties)) return true;
+      delete occ[seat.key]; delete pos[s.id]; bump(s, seat, -1); delete placed[s.id];
+    }
+    if (!emptyFirst && empties > 0 && !mustFront) return bt(i + 1, left, empties - 1);
+    return false;
+  }
+  for (let t = 0; t < 40; t++) { nodes = 0; if (bt(0, order.length, slots.length - order.length)) return occ; }
+  return null;
+}
+
+// 席替えの計画を立てる。{assign, note} か {error}
+function planShuffle() {
+  const seats = activeSeats();
+  if (!S.students.length) return { error: '名簿に名前がありません。「名簿」シートの「氏名」の列に名前を入れてください。' };
+  if (S.students.length > seats.length) return { error: '席が足りません。生徒 ' + S.students.length + '人に対して、使える席が ' + seats.length + '席です。「設定」シートで列や席の数を増やすか、「教室の形」シートの「×」を減らしてください。' };
+  const lockedIds = {}; S.locked.forEach(function (key) { lockedIds[S.assign[key]] = 1; });
+  const frontFree = seats.filter(function (s) { return s.r < S.frontRows && S.locked.indexOf(s.key) < 0; }).length;
+  const frontNeed = S.students.filter(function (s) { return s.front && !lockedIds[s.id]; }).length;
+  if (frontNeed > frontFree) return { error: '「前の席」の人が ' + frontNeed + '人いますが、前の席は ' + frontFree + '席しかありません。「設定」シートの「「前の席」とみなす列」を増やしてください。' };
+  if (leadRuleOn()) {
+    const bs = {}; seats.forEach(function (s) { const b = blockOf(s.r, s.c); if (b != null) bs[b] = 1; });
+    const blocks = Object.keys(bs).length, ln = S.students.filter(function (s) { return s.leader; }).length;
+    if (ln > blocks) return { error: '班長が ' + ln + '人いますが、今の班の分け方だと班は ' + blocks + '班です。「設定」シートで班の数を増やすか、名簿の班長を減らしてください。' };
+  }
+  let res = null, note = '', relax = '';
+  // ゆるめる順：①前回と同じ席・隣 ②班の男女バランス ③5人班に入れる人数（1人ずつ減らす）
+  const steps = [{ opt: S.opts, note: '' }];
+  if (S.opts.avoid || S.opts.neighbor) steps.push({ opt: { avoid: false, neighbor: false, mix: S.opts.mix }, note: '（条件が厳しかったため「前回と同じ席にしない」「前回の隣の人と離す」は外して決めました）' });
+  if (seatGroups() && S.group.balance) steps.push({ opt: { avoid: false, neighbor: false, mix: S.opts.mix, noBalance: true }, note: '（条件が厳しかったため、班の男女バランスはそろえきれませんでした）' });
+  for (let five = fiveQuota(); five >= 0 && !res; five--) {
+    for (let i = 0; i < steps.length && !res; i++) {
+      res = solve(Object.assign({}, steps[i].opt, { five: five }));
+      if (res) { relax = steps[i].note; }
+    }
+  }
+  note += relax + fiveNote(res);
+  if (leadRuleOn()) { // 席を固定した班長どうしが同じ班にいると、班長を分けきれない
+    const B0 = byId(), seen = {}, clash = [];
+    S.locked.forEach(function (key) { const st = B0[S.assign[key]]; if (!st || !st.leader) return; const p = key.split('-').map(Number); const b = blockOf(p[0], p[1]); if (b == null) return; if (seen[b]) clash.push(b + 1); seen[b] = 1; });
+    if (clash.length) note += '（「席を固定」した班長が同じ ' + clash.join('・') + '班にいるため、班長を別々の班に分けきれていません。固定を外すと分けられます）';
+  }
+  if (!res) return { error: '条件をすべて満たす席順が見つかりませんでした。「近くにしない」の組み合わせや「男女が横に交互」を減らすか、名簿の「席を固定」を外してみてください。' };
+  return { assign: res, note: note };
+}
+
+// 「5人班」の印がある人が5人班に入れなかったときの一言
+function fiveNote(assign) {
+  if (!assign || !seatGroups()) return '';
+  const want = S.students.filter(function (s) { return s.five; }); if (!want.length) return '';
+  const fb = fiveBlocks();
+  if (!Object.keys(fb).length) return '（今の人数や班の形では5人班がないため、「5人班」の印は使っていません）';
+  const pos = {}; Object.keys(assign).forEach(function (key) { pos[assign[key]] = key.split('-').map(Number); });
+  const out = want.filter(function (s) { return pos[s.id] && !isFiveSeat(fb, { r: pos[s.id][0], c: pos[s.id][1] }); });
+  if (!out.length) return '';
+  const room = Object.keys(fb).reduce(function (a, b) { return a + fb[b]; }, 0);
+  return '（「5人班」の印の「' + out.map(function (s) { return s.name; }).join('」「') + '」は5人班に入れませんでした。印のある人は ' + want.length + '人、5人班の席は ' + room + '席です。「前の席」「席を固定」「班長」「近くにしない」の条件が重なると入れないことがあります）';
+}
+const groupN = function () { return Math.max(1, Math.min(S.group.count, S.students.length || 1)); };
+function randomGroups() {
+  const g = S.group, sizes = apportion(S.students.length, new Array(groupN()).fill(1)), n = sizes.length;
+  const partners = {};
+  S.pairs.forEach(function (p) { (partners[p[0]] = partners[p[0]] || {})[p[1]] = 1; (partners[p[1]] = partners[p[1]] || {})[p[0]] = 1; });
+  const gm = S.students.filter(function (s) { return s.gender === 'm'; }).length, gf = S.students.filter(function (s) { return s.gender === 'f'; }).length;
+  const cap = { m: apportion(gm, sizes), f: apportion(gf, sizes) };
+  const idx = []; for (let i = 0; i < n; i++) idx.push(i);
+  let last = null;
+  for (let t = 0; t < 300; t++) {
+    const leaders = shuffleArr(S.students.filter(function (s) { return s.leader; }));
+    const rest = shuffleArr(S.students.filter(function (s) { return !s.leader; }));
+    const others = rest.filter(function (s) { return !s.five; });
+    const list = leaders.concat(rest.filter(function (s) { return s.five; }), others.filter(function (s) { return s.gender; }), others.filter(function (s) { return !s.gender; }));
+    const gs = idx.map(function () { return []; }), cnt = { m: new Array(n).fill(0), f: new Array(n).fill(0) }; let fail = false;
+    list.forEach(function (s) {
+      let pool = idx.filter(function (i) { return gs[i].length < sizes[i]; });
+      if (!pool.length) pool = idx.slice();
+      if (s.five) { const p = pool.filter(function (i) { return sizes[i] >= 5; }); if (p.length) pool = p; }
+      if (s.leader) { const p = pool.filter(function (i) { return !gs[i].some(function (o) { return o.leader; }); }); if (p.length) pool = p; }
+      if (g.balance && s.gender) { const p = pool.filter(function (i) { return cnt[s.gender][i] < cap[s.gender][i]; }); if (p.length) pool = p; }
+      const p2 = pool.filter(function (i) { return !gs[i].some(function (o) { return partners[s.id] && partners[s.id][o.id]; }); });
+      if (p2.length) pool = p2; else fail = true;
+      const fill = function (i) { return gs[i].length / sizes[i]; };
+      const best = Math.min.apply(null, pool.map(fill));
+      const i = shuffleArr(pool.filter(function (i) { return fill(i) === best; }))[0];
+      gs[i].push(s); if (s.gender === 'm' || s.gender === 'f') cnt[s.gender][i]++;
+    });
+    last = gs.map(function (x) { return x.map(function (s) { return s.id; }); });
+    if (!fail) return { groups: last, ok: true };
+  }
+  return { groups: last, ok: false };
+}
+// くじの班が今の名簿と合っているか
+function randomValid() {
+  const r = S.group.random; if (!r || r.length !== groupN()) return false;
+  const flat = [].concat.apply([], r); const B = byId();
+  return flat.length === S.students.length && flat.every(function (id) { return B[id]; }) && new Set(flat).size === flat.length;
+}
+// 班の一覧（配列の番号＝班の番号。空の班もありうる）
+function groupsNow() {
+  const g = S.group, B = byId();
+  if (g.method === 'random') {
+    if (!randomValid()) g.random = randomGroups().groups;
+    return g.random;
+  }
+  const arr = [];
+  for (let r = 0; r < S.rows; r++) for (let c = 0; c < S.cols; c++) {
+    const key = k(r, c), id = S.assign[key];
+    if (!id || !B[id] || isOff(key)) continue;
+    const b = blockOf(r, c); if (b == null) continue;
+    while (arr.length <= b) arr.push([]);
+    arr[b].push(id);
+  }
+  return arr;
+}
+// 名簿・教室が変わったあとの席の掃除
+function cleanAssign() {
+  const B = byId();
+  Object.keys(S.assign).forEach(function (key) {
+    const p = key.split('-').map(Number);
+    if (!B[S.assign[key]] || p[0] >= S.rows || p[1] >= S.cols || isOff(key)) delete S.assign[key];
+  });
+}
+// 席に座っていない人を、空いている席にくじで入れる（前の席の人はなるべく前へ）
+function placeMissing() {
+  if (S.group.method === 'study' && Object.keys(S.group.map).length) return []; // 学習班は ensureStudySeats で条件どおりに作り直す
+  const placed = {}; Object.keys(S.assign).forEach(function (key) { placed[S.assign[key]] = 1; });
+  const miss = S.students.filter(function (s) { return !placed[s.id]; });
+  if (!miss.length) return [];
+  const free = shuffleArr(activeSeats().filter(function (s) { return !S.assign[s.key]; }));
+  free.sort(function (a, b) { return (a.r < S.frontRows ? 0 : 1) - (b.r < S.frontRows ? 0 : 1); });
+  const fronts = miss.filter(function (s) { return s.front; }), others = miss.filter(function (s) { return !s.front; });
+  const out = [];
+  fronts.concat(others).forEach(function (s) {
+    const seat = s.front ? free.shift() : free.pop();
+    if (seat) { S.assign[seat.key] = s.id; out.push(s.name); }
+  });
+  return out;
+}
+function sizeSummary(gs) {
+  const cnt = {}; gs.forEach(function (x) { cnt[x.length] = (cnt[x.length] || 0) + 1; });
+  return Object.keys(cnt).sort(function (a, b) { return b - a; }).map(function (n) { return n + '人の班が' + cnt[n] + 'つ'; }).join('、');
+}
+// 班についての一言（班長・男女）
+function groupNotes(gs) {
+  const B = byId(); const notes = [];
+  const real = gs.map(function (ids, i) { return { ids: ids, no: i + 1 }; }).filter(function (x) { return x.ids.length; });
+  notes.push(real.length ? real.length + '班（' + sizeSummary(real.map(function (x) { return x.ids; })) + '）' : 'まだ班がありません');
+  const ln = S.students.filter(function (s) { return s.leader; }).length;
+  if (ln) {
+    const noLead = real.filter(function (x) { return !x.ids.some(function (id) { return B[id].leader; }); }).map(function (x) { return x.no; });
+    const multi = real.filter(function (x) { return x.ids.filter(function (id) { return B[id].leader; }).length > 1; }).map(function (x) { return x.no; });
+    if (!noLead.length && !multi.length) notes.push('どの班にも班長が1人ずついます');
+    else {
+      if (multi.length) notes.push('⚠ ' + multi.join('・') + '班に班長が2人以上います');
+      if (noLead.length) notes.push('⚠ ' + noLead.join('・') + '班に班長がいません');
+    }
+  }
+  const gm = S.students.filter(function (s) { return s.gender === 'm'; }).length, gf = S.students.filter(function (s) { return s.gender === 'f'; }).length;
+  if (gm && gf) {
+    const pm = gm / (gm + gf);
+    const off = real.filter(function (x) {
+      const m = x.ids.filter(function (id) { return B[id].gender === 'm'; }).length, f = x.ids.filter(function (id) { return B[id].gender === 'f'; }).length;
+      return Math.abs(m - (m + f) * pm) > 1;
+    }).map(function (x) { return x.no; });
+    if (off.length) notes.push('⚠ ' + off.join('・') + '班の男女の人数がかたよっています');
+  }
+  if (S.group.method === 'custom') {
+    let unp = 0; Object.keys(S.assign).forEach(function (key) { if (S.group.map[key] == null) unp++; });
+    if (!Object.keys(S.group.map).length) notes.push('⚠ 「教室の形」シートに班の番号がまだありません');
+    else if (unp) notes.push('⚠ 班の番号がない席に ' + unp + '人座っています');
+  }
+  return notes;
+}
+
+/* =====================================================================
+ * 2. シートの読み書き
+ * ===================================================================== */
+
+const SH = { seatT: '座席表（教員用）', seatS: '座席表（生徒用）', roster: '名簿', setting: '設定', pairs: '近くにしない', room: '教室の形', help: '使い方', data: '_data' };
+const METHODS = { '席の並びで自動': 'seat', '学習班（4人基本）': 'study', '「教室の形」で決める': 'custom', 'くじ': 'random' };
+const SETTINGS = [
+  { key: 'rows', label: '列の数（前から後ろ）', def: 5, type: 'num', min: 1, max: 12, note: '黒板側から後ろまで、机が何列あるか（1〜12）' },
+  { key: 'cols', label: '横に並ぶ席の数', def: 6, type: 'num', min: 1, max: 12, note: '1列に横に並ぶ机の数（1〜12）。変えると「教室の形」も自動でその大きさになります' },
+  { key: 'frontRows', label: '「前の席」とみなす列', def: 2, type: 'num', min: 1, max: 3, note: '名簿で「前の席」にチェックした人は、前からこの列までに座ります（1〜3）' },
+  { key: 'avoid', label: '前回と同じ席にしない', def: true, type: 'bool', note: '直前と同じ場所に座る人が出ないようにします' },
+  { key: 'neighbor', label: '前回の隣の人と離す', def: true, type: 'bool', note: '直前に左右で隣だった2人が、また左右の隣にならないようにします' },
+  { key: 'mix', label: '男女が横に交互になるように', def: false, type: 'bool', note: '左右の隣が同じ性別にならないようにします（名簿で性別を入れた人だけ）' },
+  { key: 'gOn', label: '班を表示する', def: true, type: 'bool', note: '座席表に班の色と番号を付け、下に班の一覧を出します' },
+  { key: 'gMethod', label: '班の決め方', def: '席の並びで自動', type: 'list', choices: Object.keys(METHODS), note: '席の並びで自動＝近くの席どうしを自動で区切る／学習班（4人基本）＝4人班を基本に、割り切れない分だけ5人班を作る（班の数は自動）／「教室の形」で決める＝「教室の形」シートの数字で決める／くじ＝席と関係なく分ける（同じ班の人が教室のあちこちに散らばります。席ごとにまとまった班にしたいときは「学習班」か「席の並びで自動」）' },
+  { key: 'gCount', label: '班の数', def: 6, type: 'num', min: 1, max: 12, note: '「席の並びで自動」と「くじ」のときに使います（学習班では使いません）' },
+  { key: 'gBalance', label: '班の男女バランスをそろえる', def: true, type: 'bool', note: 'どの班も男女の人数が近くなるようにします' },
+  { key: 'title', label: '座席表のタイトル', def: '座席表', type: 'text', note: '座席表のいちばん上に出ます（印刷にも出ます）' },
+  { key: 'kana', label: 'ふりがなを表示する', def: true, type: 'bool', note: '座席表の名前の上に、名簿の「ふりがな」を小さく出します' },
+];
+const ROSTER_HEAD = ['番号', '氏名', 'ふりがな', '性別', '前の席', '班長', '席を固定', '欠席', '5人班'];
+const RC = { no: 1, name: 2, kana: 3, gender: 4, front: 5, leader: 6, lock: 7, absent: 8, five: 9, note: 11 }; // 名簿の列（1から）
+const ROSTER_MAX = 200;
+
+function userError(msg) { const e = new Error(msg); e.userMsg = msg; return e; }
+function book() { return SpreadsheetApp.getActiveSpreadsheet(); }
+function sheetOf(name) { return book().getSheetByName(name); }
+function cellStr(v) { return v == null ? '' : String(v).trim(); }
+function normName(v) { return cellStr(v).replace(/[ 　]+/g, ' '); }
+function truthy(v) { return v === true || /^(TRUE|true|はい|○|◯|✓|✔|1)$/.test(cellStr(v)); }
+function tint(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  const f = function (v) { return ('0' + Math.round(255 + (v - 255) * a).toString(16)).slice(-2); };
+  return '#' + f(n >> 16) + f((n >> 8) & 255) + f(n & 255);
+}
+
+function readSettings() {
+  const out = {}; SETTINGS.forEach(function (d) { out[d.key] = d.def; });
+  const sh = sheetOf(SH.setting); if (!sh) return out;
+  const vals = sh.getDataRange().getValues();
+  const byLabel = {}; vals.forEach(function (row) { byLabel[cellStr(row[0])] = row[1]; });
+  SETTINGS.forEach(function (d) {
+    if (!(d.label in byLabel)) return;
+    const v = byLabel[d.label];
+    if (d.type === 'num') { const n = parseInt(v, 10); if (!isNaN(n)) out[d.key] = Math.max(d.min, Math.min(d.max, n)); }
+    else if (d.type === 'bool') out[d.key] = truthy(v);
+    else if (d.type === 'list') { if (d.choices.indexOf(cellStr(v)) >= 0) out[d.key] = cellStr(v); }
+    else if (cellStr(v)) out[d.key] = cellStr(v);
+  });
+  return out;
+}
+function readRoster() {
+  const sh = sheetOf(SH.roster); if (!sh) return [];
+  const vals = sh.getDataRange().getValues();
+  // 見出しの名前で列を探す（列の並びが変わっても読めるように）
+  const head = (vals[0] || []).map(cellStr);
+  const col = function (label, def) { const i = head.indexOf(label); return i >= 0 ? i : def; };
+  const ci = { no: col('番号', 0), name: col('氏名', 1), kana: col('ふりがな', -1), gender: col('性別', -1), front: col('前の席', -1), leader: col('班長', -1), lock: col('席を固定', -1), absent: col('欠席', -1), five: col('5人班', -1) };
+  const at = function (row, key) { return ci[key] >= 0 ? row[ci[key]] : ''; };
+  const list = [], seen = {};
+  for (let i = 1; i < vals.length; i++) {
+    const row = vals[i]; const name = normName(at(row, 'name')); if (!name) continue;
+    if (seen[name]) throw userError('名簿に「' + name + '」が2人います。同じ名前の人がいるときは「山田 太郎A」のように区別してください。');
+    seen[name] = 1;
+    const g = cellStr(at(row, 'gender'));
+    const no = parseInt(at(row, 'no'), 10);
+    list.push({
+      id: name, name: name, kana: normName(at(row, 'kana')), no: isNaN(no) ? list.length + 1 : no,
+      gender: /^(男|男子|M|m)/.test(g) ? 'm' : /^(女|女子|F|f)/.test(g) ? 'f' : '',
+      front: truthy(at(row, 'front')), leader: truthy(at(row, 'leader')), lock: truthy(at(row, 'lock')), absent: truthy(at(row, 'absent')), five: truthy(at(row, 'five')),
+    });
+  }
+  return list;
+}
+function readPairs() {
+  const sh = sheetOf(SH.pairs); if (!sh) return { pairs: [], bad: 0 };
+  const vals = sh.getDataRange().getValues(); const B = byId(); const pairs = []; let bad = 0;
+  const away = {}; (S.absent || []).forEach(function (n) { away[n] = 1; });
+  for (let i = 1; i < vals.length; i++) {
+    const a = normName(vals[i][0]), b = normName(vals[i][1]);
+    if (!a && !b) continue;
+    if (away[a] || away[b]) continue; // 欠席の人がいる組は、今日は関係なし
+    if (!B[a] || !B[b] || a === b) { bad++; continue; }
+    pairs.push([a, b]);
+  }
+  return { pairs: pairs, bad: bad };
+}
+function readData() {
+  const sh = sheetOf(SH.data); if (!sh) return {};
+  const raw = cellStr(sh.getRange(1, 1).getValue()); if (!raw) return {};
+  try { return JSON.parse(raw) || {}; } catch (e) { return {}; }
+}
+function writeData() {
+  let sh = sheetOf(SH.data);
+  if (!sh) { sh = book().insertSheet(SH.data); sh.hideSheet(); }
+  const d = { assign: S.assign, history: S.history.slice(-10), random: S.group.random || null, layouts: S.layouts || {}, savedAt: new Date().toISOString() };
+  sh.getRange(1, 1).setValue(JSON.stringify(d));
+}
+
+// 名簿の右側の説明
+function writeRosterNotes(ro) {
+  ro.getRange(1, RC.note, 9, 1).setValues([
+    ['使い方'],
+    ['・1行に1人、出席番号順に入れます。'],
+    ['・ふりがな … 座席表の名前の上に小さく出ます（例：やまだ たろう）'],
+    ['・前の席 … 視力などで前の方の席が必要な人'],
+    ['・班長 … 班長どうしは必ず別の班になります'],
+    ['・席を固定 … 席替えしても今の席から動きません'],
+    ['・欠席 … チェックした人は席にも班にも入れません（終わったらメニュー「欠席のチェックをすべて外す」）'],
+    ['・5人班 … 5人班に優先して入れたい人（人数が多いときや、ほかの条件と重なるときは入れないことがあります）'],
+    ['・名前を変えたり人を増やしたら、メニュー「席替え」→「座席表を描き直す」'],
+  ]).setFontColor('#5b6862').setBackground(null).setFontWeight('normal');
+  ro.getRange(1, RC.note).setFontWeight('bold').setFontColor('#1d2824');
+  ro.setColumnWidth(RC.note, 460);
+}
+/* ----- 教室の形 ----- */
+const ROOM_TOP = 3, ROOM_LEFT = 2; // 席の左上（B3）
+function roomCellToValue(v) {
+  const t = cellStr(v);
+  if (/^(×|x|X|✕|✖|使わない)$/.test(t)) return 'off';
+  const n = parseInt(t.replace(/班$/, ''), 10);
+  return isNaN(n) || n < 1 || n > 12 ? '' : n;
+}
+// 今の「教室の形」シートの席の部分を読む（大きさはシートの見出しから判断）
+function readRoomGrid() {
+  const sh = sheetOf(SH.room); if (!sh) return null;
+  const lr = sh.getLastRow(), lc = sh.getLastColumn(); if (lr < ROOM_TOP || lc < ROOM_LEFT) return { rows: 0, cols: 0, cells: [] };
+  const vals = sh.getRange(1, 1, lr, lc).getValues();
+  let cols = 0; while (ROOM_LEFT - 1 + cols < lc && /^左から/.test(cellStr(vals[1][ROOM_LEFT - 1 + cols]))) cols++;
+  let rows = 0; while (ROOM_TOP - 1 + rows < lr && /列目$/.test(cellStr(vals[ROOM_TOP - 1 + rows][0]))) rows++;
+  const cells = [];
+  for (let r = 0; r < rows; r++) { cells.push([]); for (let c = 0; c < cols; c++) cells[r].push(roomCellToValue(vals[ROOM_TOP - 1 + r][ROOM_LEFT - 1 + c])); }
+  return { rows: rows, cols: cols, cells: cells };
+}
+function applyRoomGrid(grid) {
+  S.off = []; S.group.map = {};
+  for (let r = 0; r < S.rows; r++) for (let c = 0; c < S.cols; c++) {
+    const v = grid.cells[r] && grid.cells[r][c];
+    if (v === 'off') S.off.push(k(r, c)); else if (typeof v === 'number') S.group.map[k(r, c)] = v - 1;
+  }
+}
+// 「教室の形」シートを今の列・席の数で描き直す（入っている値はできるだけ残す）
+function writeRoom(grid, draft) {
+  let sh = sheetOf(SH.room); if (!sh) sh = book().insertSheet(SH.room);
+  const R = S.rows, C = S.cols;
+  const cells = [];
+  for (let r = 0; r < R; r++) { cells.push([]); for (let c = 0; c < C; c++) cells[r].push(grid && grid.cells[r] && grid.cells[r][c] !== undefined ? grid.cells[r][c] : ''); }
+  if (draft) {
+    const hasNum = cells.some(function (row) { return row.some(function (v) { return typeof v === 'number'; }); });
+    if (!hasNum) {
+      const saveOff = S.off; S.off = []; for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (cells[r][c] === 'off') S.off.push(k(r, c));
+      const m = autoBlocks(S.group.count);
+      for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (cells[r][c] !== 'off' && m[k(r, c)] != null) cells[r][c] = m[k(r, c)] + 1;
+      S.off = saveOff;
+    }
+  }
+  const W = ROOM_LEFT + C - 1, H = ROOM_TOP + R + 6;
+  ensureSize(sh, H, W + 1);
+  sh.clear(); sh.clearConditionalFormatRules();
+  sh.getRange(1, 1, sh.getMaxRows(), sh.getMaxColumns()).breakApart();
+  sh.getRange(1, ROOM_LEFT, 1, C).merge().setValue('黒　板（前）').setBackground('#2b4a3d').setFontColor('#f1f4ec').setFontWeight('bold').setHorizontalAlignment('center');
+  const head = []; for (let c = 0; c < C; c++) head.push('左から' + (c + 1));
+  sh.getRange(2, ROOM_LEFT, 1, C).setValues([head]).setFontColor('#5b6862').setFontSize(9).setHorizontalAlignment('center');
+  const side = []; for (let r = 0; r < R; r++) side.push([(r + 1) + '列目']);
+  sh.getRange(ROOM_TOP, 1, R, 1).setValues(side).setFontColor('#5b6862').setFontSize(9).setHorizontalAlignment('right');
+  const vals = cells.map(function (row) { return row.map(function (v) { return v === 'off' ? '×' : v; }); });
+  const body = sh.getRange(ROOM_TOP, ROOM_LEFT, R, C);
+  body.setValues(vals).setHorizontalAlignment('center').setVerticalAlignment('middle').setFontSize(14).setFontWeight('bold')
+    .setBorder(true, true, true, true, true, true, '#c8a56c', SpreadsheetApp.BorderStyle.SOLID);
+  const rules = [SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('×').setBackground('#dde3df').setFontColor('#5b6862').setRanges([body]).build()];
+  GCOL.forEach(function (col, i) { rules.push(SpreadsheetApp.newConditionalFormatRule().whenNumberEqualTo(i + 1).setBackground(tint(col, 0.35)).setRanges([body]).build()); });
+  sh.setConditionalFormatRules(rules);
+  sh.setColumnWidth(1, 56); for (let c = 0; c < C; c++) sh.setColumnWidth(ROOM_LEFT + c, 64);
+  sh.setRowHeights(ROOM_TOP, R, 40);
+  const nr = ROOM_TOP + R + 1;
+  sh.getRange(nr, 1, 5, 1).setValues([
+    ['空欄 … 使う席（学習班のときは、人数より多い分の「あき」の席）'],
+    ['× … 使わない席（窓際の後ろ、ロッカー前など）'],
+    ['数字 … 班の番号（設定の「班の決め方」を「「教室の形」で決める」にしたときに使います。席替えしても班の形はそのままで、座る人だけが入れ替わります）'],
+    ['列や席の数を変えたら、メニュー「席替え」→「「教室の形」を今の設定に合わせる」で、この表の大きさが変わります。'],
+    ['学習班（4人基本）のときは、数字（班の場所）は出席している人数に合わせて自動で書きかわります。変えられるのは「×」だけです。'],
+  ]).setFontColor('#5b6862').setFontSize(10);
+  sh.setHiddenGridlines(true);
+}
+function ensureSize(sh, rows, cols) {
+  if (sh.getMaxRows() < rows) sh.insertRowsAfter(sh.getMaxRows(), rows - sh.getMaxRows());
+  if (sh.getMaxColumns() < cols) sh.insertColumnsAfter(sh.getMaxColumns(), cols - sh.getMaxColumns());
+}
+
+/* ----- 座席表 ----- */
+// 座席表シートでの机の位置（名前を書くセル）
+function deskCell(layout, r, c) {
+  const vr = layout.view === 'teacher' ? layout.rows - 1 - r : r;
+  const vc = layout.view === 'teacher' ? layout.cols - 1 - c : c;
+  return { row: layout.top + vr * (layout.stride || 3) + (layout.nameOff || 0), col: 2 + vc * 2 };
+}
+// 机1つぶんの行数。ふりがなを出すときは「ふりがな・名前・番号など・すき間」の4行
+function deskLayout(top, view) {
+  const kana = !!S.kana;
+  return { view: view, rows: S.rows, cols: S.cols, top: top, stride: kana ? 4 : 3, nameOff: kana ? 1 : 0 };
+}
+// 座席表シートに書いてある名前を読む（手で入れ替えた席を取り込むため）
+function readSeatSheet(sheetName, layout) {
+  const sh = sheetOf(sheetName); if (!sh || !layout || !layout.rows) return null;
+  const maxR = layout.top + layout.rows * (layout.stride || 3), maxC = 2 + layout.cols * 2;
+  if (sh.getMaxRows() < maxR || sh.getMaxColumns() < maxC) return null;
+  const vals = sh.getRange(1, 1, maxR, maxC).getValues();
+  const B = byId(); const out = {}, seen = {}; const dropped = [];
+  for (let r = 0; r < layout.rows; r++) for (let c = 0; c < layout.cols; c++) {
+    const p = deskCell(layout, r, c); const name = normName(cellStr(vals[p.row - 1][p.col - 1]).replace(/^◎\s*/, ''));
+    if (!name || /^（.*）$/.test(name)) continue;
+    if (!B[name]) { if ((S.absent || []).indexOf(name) < 0) dropped.push(name); continue; }
+    if (seen[name]) continue;
+    seen[name] = 1; out[k(r, c)] = name;
+  }
+  return { assign: out, dropped: dropped };
+}
+function nameSize(n) { const L = n.replace(/ /g, '').length; return L <= 4 ? 15 : L <= 6 ? 13 : L <= 8 ? 11 : 10; }
+
+function renderSeat(sheetName, view) {
+  let sh = sheetOf(sheetName); if (!sh) { sh = book().insertSheet(sheetName, view === 'teacher' ? 0 : 1); }
+  const B = byId(); const teacher = view === 'teacher';
+  const gs = S.group.on ? groupsNow() : [];
+  const gOf = {}; gs.forEach(function (ids, i) { ids.forEach(function (id) { gOf[id] = i; }); });
+  const W = 1 + S.cols * 2;
+  const top = teacher ? 4 : 7;
+  const L = deskLayout(top, view), ST = L.stride, NO = L.nameOff;
+  const boardRow = teacher ? top + S.rows * ST + 1 : 4;
+  const lecternRow = teacher ? boardRow - 1 : 5;
+  const gridEnd = teacher ? boardRow : top + S.rows * ST - 1;
+  // 班の一覧の行数
+  const real = gs.map(function (ids, i) { return { ids: ids, no: i + 1 }; }).filter(function (x) { return x.ids.length; });
+  const notes = S.group.on && teacher ? groupNotes(gs) : []; // 気になる点は教員用にだけ出す
+  const perLine = Math.max(1, S.cols);
+  const blocks = []; for (let i = 0; i < real.length; i += perLine) blocks.push(real.slice(i, i + perLine));
+  let H = gridEnd + 1;
+  const gTitleRow = H + 1;
+  if (S.group.on) { H = gTitleRow + 1; blocks.forEach(function (bl) { H += 1 + Math.max.apply(null, bl.map(function (x) { return x.ids.length; })) + 1; }); }
+  H = Math.max(H, gridEnd + 2);
+
+  const blank = function (v) { const a = []; for (let i = 0; i < H; i++) a.push(new Array(W).fill(v)); return a; };
+  const V = blank(''), BG = blank('#ffffff'), FC = blank('#1d2824'), FS = blank(10), FW = blank('normal');
+  const put = function (r, c, v, o) { V[r - 1][c - 1] = v; o = o || {}; if (o.bg) BG[r - 1][c - 1] = o.bg; if (o.fc) FC[r - 1][c - 1] = o.fc; if (o.fs) FS[r - 1][c - 1] = o.fs; if (o.fw) FW[r - 1][c - 1] = o.fw; };
+
+  put(1, 2, S.title + (teacher ? '（教員用）' : '（生徒用）'), { fs: 18, fw: 'bold' });
+  put(2, 2, (S.students.length ? S.students.length + '人　' : '') + (S.absent && S.absent.length ? '（欠席 ' + S.absent.length + '人：' + S.absent.join('、') + '）　' : '') + (teacher ? '教卓から見た向き（いちばん下が前の列）　※入れ替え：机を2つ選んで（2つ目は⌘/Ctrl＋クリック）メニュー「席替え」→「2人を入れ替える」' : '生徒から見た向き（いちばん上が前の列）'), { fc: '#5b6862', fs: 9 });
+  put(boardRow, 2, '黒　板', { bg: '#2b4a3d', fc: '#f1f4ec', fs: 13, fw: 'bold' });
+  for (let c = 3; c <= W; c++) BG[boardRow - 1][c - 1] = '#2b4a3d';
+  put(lecternRow, 2, '教卓', { fc: '#5b6862', fs: 9 });
+
+  const desks = [];
+  for (let r = 0; r < S.rows; r++) for (let c = 0; c < S.cols; c++) {
+    const key = k(r, c), p = deskCell(L, r, c);
+    const sid = S.assign[key], s = sid && B[sid];
+    if (isOff(key)) {
+      const spare = S.spare && S.spare.indexOf(key) >= 0; // 学習班で人数より多い分の席
+      if (NO) put(p.row - 1, p.col, '', { bg: '#f1f3f1' });
+      put(p.row, p.col, spare ? '（あき）' : '（使わない席）', { bg: '#f1f3f1', fc: '#9aa5a0', fs: 8 });
+      put(p.row + 1, p.col, '', { bg: '#f1f3f1' });
+      desks.push({ p: p, off: true });
+      continue;
+    }
+    let gi = null;
+    if (S.group.on) gi = (S.group.method === 'custom' || S.group.method === 'study') ? (S.group.map[key] == null ? null : S.group.map[key]) : (s ? (gOf[sid] == null ? null : gOf[sid]) : null);
+    const col = gi != null ? GCOL[gi % 12] : null;
+    if (s) {
+      if (NO) put(p.row - 1, p.col, s.kana || '', { bg: col ? tint(col, 0.16) : '#f6ecd8', fs: 8, fc: '#5b4a2e' });
+      const shown = (s.leader ? '◎' : '') + s.name;
+      put(p.row, p.col, shown, { bg: col ? tint(col, 0.16) : '#f6ecd8', fs: nameSize(shown), fw: 'bold', fc: '#3b2e1a' });
+      const info = [s.no + '番'];
+      if (gi != null) info.push((gi + 1) + '班');
+      put(p.row + 1, p.col, info.join('・'), { bg: col || '#e8d9b8', fc: col ? '#ffffff' : '#3b2e1a', fs: 8, fw: 'bold' });
+    } else {
+      if (NO) put(p.row - 1, p.col, '', { bg: col ? tint(col, 0.08) : '#faf5ea' });
+      put(p.row, p.col, '（空席）', { bg: col ? tint(col, 0.08) : '#faf5ea', fc: '#9aa5a0', fs: 9 });
+      put(p.row + 1, p.col, gi != null ? (gi + 1) + '班' : '', { bg: col ? tint(col, 0.5) : '#f0e6d0', fc: '#ffffff', fs: 8 });
+    }
+    desks.push({ p: p });
+  }
+
+  if (S.group.on) {
+    put(gTitleRow, 2, '班の一覧', { fs: 13, fw: 'bold' });
+    if (W >= 4) put(gTitleRow, 4, notes.join('　／　'), { fc: notes.some(function (n) { return n.indexOf('⚠') === 0; }) ? '#b8452c' : '#5b6862', fs: 9 });
+    let row = gTitleRow + 1;
+    blocks.forEach(function (bl) {
+      bl.forEach(function (g, j) {
+        const c = 2 + j * 2, col = GCOL[(g.no - 1) % 12];
+        const m = g.ids.filter(function (id) { return B[id].gender === 'm'; }).length, f = g.ids.filter(function (id) { return B[id].gender === 'f'; }).length;
+        put(row, c, g.no + '班　' + g.ids.length + '人' + (m || f ? '（男' + m + '・女' + f + '）' : ''), { bg: col, fc: '#ffffff', fw: 'bold', fs: 9 });
+        const sorted = g.ids.slice().sort(function (a, b) { return (B[b].leader ? 1 : 0) - (B[a].leader ? 1 : 0) || B[a].no - B[b].no; });
+        sorted.forEach(function (id, i) { put(row + 1 + i, c, B[id].no + '  ' + (B[id].leader ? '◎' : '') + B[id].name, { bg: tint(col, 0.1), fs: 10 }); });
+      });
+      row += 1 + Math.max.apply(null, bl.map(function (x) { return x.ids.length; })) + 1;
+    });
+  }
+
+  // 書き込み
+  ensureSize(sh, H, W);
+  sh.clear();
+  sh.getRange(1, 1, sh.getMaxRows(), sh.getMaxColumns()).breakApart();
+  const all = sh.getRange(1, 1, H, W);
+  all.setNumberFormat('@').setValues(V).setBackgrounds(BG).setFontColors(FC).setFontSizes(FS).setFontWeights(FW)
+    .setVerticalAlignment('middle').setHorizontalAlignment('center').setWrap(true);
+  sh.getRange(1, 2, 2, W - 1).setHorizontalAlignment('left').setWrap(false);
+  sh.getRange(1, 2, 1, W - 1).merge(); sh.getRange(2, 2, 1, W - 1).merge();
+  sh.getRange(boardRow, 2, 1, W - 1).merge();
+  sh.getRange(lecternRow, 2, 1, W - 1).merge();
+  if (S.group.on) {
+    sh.getRange(gTitleRow, 2, 1, Math.min(2, W - 1)).merge().setHorizontalAlignment('left');
+    if (W >= 4) sh.getRange(gTitleRow, 4, 1, W - 3).merge().setHorizontalAlignment('left').setWrap(false);
+    if (H > gTitleRow) sh.getRange(gTitleRow + 1, 2, H - gTitleRow, W - 1).setHorizontalAlignment('left');
+  }
+  desks.forEach(function (d) {
+    const box = sh.getRange(d.p.row - NO, d.p.col, 2 + NO, 1);
+    if (d.off) box.setBorder(true, true, true, true, false, false, '#cfd8d2', SpreadsheetApp.BorderStyle.DASHED);
+    else box.setBorder(true, true, true, true, false, false, '#b89255', SpreadsheetApp.BorderStyle.SOLID_MEDIUM);
+  });
+  sh.setColumnWidth(1, 14);
+  for (let c = 0; c < S.cols; c++) { sh.setColumnWidth(2 + c * 2, 112); if (c < S.cols - 1) sh.setColumnWidth(3 + c * 2, 8); }
+  sh.setRowHeight(1, 34); sh.setRowHeight(2, 20); sh.setRowHeight(3, 8);
+  sh.setRowHeight(boardRow, 30); sh.setRowHeight(lecternRow, 18);
+  if (!teacher) sh.setRowHeight(6, 8);
+  for (let r = 0; r < S.rows; r++) {
+    const rr = top + r * ST;
+    if (NO) sh.setRowHeight(rr, 15);
+    sh.setRowHeight(rr + NO, NO ? 32 : 38); sh.setRowHeight(rr + NO + 1, 18); sh.setRowHeight(rr + NO + 2, 8);
+  }
+  sh.setHiddenGridlines(true);
+  return L;
+}
+// 教員用（教卓から見る）と生徒用（生徒から見る）の2枚を描く
+function renderAll() {
+  ensureStudySeats();
+  writeStudyRoom();
+  S.layouts = { teacher: renderSeat(SH.seatT, 'teacher'), student: renderSeat(SH.seatS, 'student') };
+}
+function sameAssign(a, b) {
+  const ka = Object.keys(a || {}), kb = Object.keys(b || {});
+  return ka.length === kb.length && ka.every(function (key) { return a[key] === b[key]; });
+}
+
+/* ----- 状態をまとめて読む ----- */
+function readState() {
+  const st = readSettings();
+  const data = readData();
+  const everyone = readRoster();
+  const students = everyone.filter(function (s) { return !s.absent; });
+  S = {
+    students: students, absent: everyone.filter(function (s) { return s.absent; }).map(function (s) { return s.name; }), rows: st.rows, cols: st.cols, frontRows: Math.min(st.frontRows, st.rows), off: [], pairs: [],
+    opts: { avoid: st.avoid, neighbor: st.neighbor, mix: st.mix },
+    assign: data.assign || {}, history: Array.isArray(data.history) ? data.history : [],
+    title: st.title, kana: st.kana, layouts: data.layouts || {}, notes: [],
+    group: { on: st.gOn, method: METHODS[st.gMethod] || 'seat', count: st.gCount, balance: st.gBalance, map: {}, random: data.random || null },
+  };
+  // 教室の形（大きさが設定と違えば合わせる）
+  let grid = readRoomGrid();
+  if (!grid || grid.rows !== S.rows || grid.cols !== S.cols) {
+    writeRoom(grid, S.group.method === 'custom');
+    grid = readRoomGrid();
+  }
+  applyRoomGrid(grid);
+  applyStudy();
+  const pr = readPairs(); S.pairs = pr.pairs;
+  if (pr.bad) S.notes.push('「近くにしない」の ' + pr.bad + '組は、名簿にない名前などのため使っていません');
+  // 座席表シートで手で入れ替えた分を取り込む
+  let parsed = null;
+  {
+    const pt = readSeatSheet(SH.seatT, S.layouts.teacher), ps = readSeatSheet(SH.seatS, S.layouts.student);
+    if (pt && !sameAssign(pt.assign, S.assign)) parsed = pt;
+    else if (ps && !sameAssign(ps.assign, S.assign)) parsed = ps;
+  }
+  if (parsed) {
+    S.assign = parsed.assign;
+    if (parsed.dropped.length) S.notes.push('座席表にあった「' + parsed.dropped.join('」「') + '」は名簿にないため外しました');
+  }
+  cleanAssign();
+  const B = byId();
+  S.locked = Object.keys(S.assign).filter(function (key) { return B[S.assign[key]].lock; });
+  return S;
+}
+
+/* =====================================================================
+ * 3. メニュー
+ * ===================================================================== */
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('席替え')
+    .addItem('席替えする', 'menuShuffle')
+    .addItem('2人を入れ替える', 'menuSwap')
+    .addItem('座席表を印刷する（A4・両面）', 'menuPrint')
+    .addItem('ひとつ前に戻す', 'menuUndo')
+    .addSeparator()
+    .addItem('座席表を描き直す（名簿や設定を変えたあと）', 'menuRedraw')
+    .addItem('くじで班を作り直す', 'menuRandomGroups')
+    .addItem('欠席のチェックをすべて外す', 'menuClearAbsent')
+    .addItem('「教室の形」を今の設定に合わせる', 'menuRoom')
+    .addSeparator()
+    .addItem('はじめの準備（シートを整える）', 'menuSetup')
+    .addToUi();
+}
+function run(fn) {
+  const lock = LockService.getDocumentLock();
+  if (!lock.tryLock(15000)) { SpreadsheetApp.getUi().alert('ほかの操作が終わるのを待っています。少ししてからもう一度押してください。'); return; }
+  try { fn(); }
+  catch (e) { SpreadsheetApp.getUi().alert('席替え', e.userMsg || ('うまくいきませんでした：' + e.message), SpreadsheetApp.getUi().ButtonSet.OK); }
+  finally { lock.releaseLock(); }
+}
+function toast(msg) { book().toast(msg, '席替え', 8); }
+function withNotes(msg) { return S.notes && S.notes.length ? msg + '\n' + S.notes.join('\n') : msg; }
+
+function menuShuffle() {
+  run(function () {
+    if (!sheetOf(SH.roster) || !sheetOf(SH.setting)) setupSheets();
+    readState();
+    const lockedSkip = S.students.filter(function (s) { return s.lock && !S.locked.some(function (key) { return S.assign[key] === s.id; }); });
+    if (lockedSkip.length) S.notes.push('「' + lockedSkip.map(function (s) { return s.name; }).join('」「') + '」は今まだ席がないため、固定せずに決めました');
+    const p = planShuffle();
+    if (p.error) throw userError(p.error);
+    if (Object.keys(S.assign).length) S.history.push(S.assign);
+    S.assign = p.assign;
+    if (S.group.method === 'random' && !randomValid()) S.group.random = randomGroups().groups;
+    renderAll(); writeData();
+    sheetOf(SH.seatT).activate();
+    toast(withNotes('席替えしました' + p.note + '。'));
+  });
+}
+function menuUndo() {
+  run(function () {
+    readState();
+    if (!S.history.length) throw userError('戻せる席順がありません（さかのぼれるのは10回までです）。');
+    S.assign = S.history.pop(); cleanAssign();
+    const B = byId(); S.locked = Object.keys(S.assign).filter(function (key) { return B[S.assign[key]].lock; });
+    placeMissing();
+    renderAll(); writeData();
+    sheetOf(SH.seatT).activate();
+    toast(withNotes('ひとつ前の席順に戻しました。'));
+  });
+}
+function menuRedraw() {
+  run(function () {
+    readState();
+    const added = placeMissing();
+    if (S.students.length > activeSeats().length) S.notes.push('席が足りないため、席がない人がいます（生徒 ' + S.students.length + '人・使える席 ' + activeSeats().length + '席）');
+    if (added.length) S.notes.push('「' + added.join('」「') + '」を空いている席に入れました');
+    renderAll(); writeData();
+    sheetOf(SH.seatT).activate();
+    toast(withNotes('座席表を描き直しました。'));
+  });
+}
+function menuRandomGroups() {
+  run(function () {
+    readState();
+    if (S.group.method !== 'random') throw userError('「設定」シートの「班の決め方」を「くじ」にすると使えます。');
+    const r = randomGroups(); S.group.random = r.groups; S.group.on = true;
+    renderAll(); writeData();
+    sheetOf(SH.seatT).activate();
+    toast(withNotes(r.ok ? 'くじで班を作りました。' : '「近くにしない」の組み合わせをすべて守る班分けが見つからなかったため、一部は同じ班になっています。班の数を増やしてみてください。'));
+  });
+}
+function menuRoom() {
+  run(function () {
+    readState();
+    writeRoom(readRoomGrid(), S.group.method === 'custom');
+    applyRoomGrid(readRoomGrid()); applyStudy(); cleanAssign();
+    renderAll(); writeData();
+    sheetOf(SH.room).activate();
+    toast('「教室の形」を ' + S.rows + '列 × ' + S.cols + '席 にしました。');
+  });
+}
+/* ----- 印刷（A4横。1ページ目＝座席表、2ページ目＝班の名簿 → 両面印刷で表と裏） ----- */
+function esc(v) { return String(v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function mm(v) { return (Math.round(v * 10) / 10) + 'mm'; }
+// 名前の字の大きさ：枠の幅に1行で入る大きさ
+function fitFont(text, width, max) { return Math.min(max, (width - 3) / Math.max(1, String(text).length)); }
+function printHead(view, sub) {
+  return '<header><h1>' + esc(S.title) + '</h1><p>' + esc([view === 'teacher' ? '教員用' : '', sub].filter(String).join('　')) + '</p></header>';
+}
+// 座席表のページ。紙のまん中に、左右・上下の余白がそろうように置く
+function printSeatPage(view, gOf) {
+  const B = byId(), teacher = view === 'teacher';
+  // 外側の、席が1つもない列・行（使わない席・あき）は詰めて、まん中に寄せる
+  const seats = activeSeats(); if (!seats.length) return '';
+  const rs = seats.map(function (x) { return x.r; }), cs = seats.map(function (x) { return x.c; });
+  const r0 = Math.min.apply(null, rs), r1 = Math.max.apply(null, rs), c0 = Math.min.apply(null, cs), c1 = Math.max.apply(null, cs);
+  const rows = r1 - r0 + 1, cols = c1 - c0 + 1, GAP = 3;
+  const w = Math.min(42, (273 - GAP * (cols - 1)) / cols), h = Math.min(28, (150 - GAP * (rows - 1)) / rows);
+  const gridW = w * cols + GAP * (cols - 1);
+  let desks = '';
+  for (let vr = 0; vr < rows; vr++) for (let vc = 0; vc < cols; vc++) {
+    const r = teacher ? r1 - vr : r0 + vr, c = teacher ? c1 - vc : c0 + vc, key = k(r, c);
+    if (isOff(key)) { desks += '<div></div>'; continue; }
+    const s = S.assign[key] && B[S.assign[key]];
+    const gi = !S.group.on ? null : (S.group.method === 'custom' || S.group.method === 'study') ? S.group.map[key] : s ? gOf[s.id] : S.group.method === 'seat' ? blockOf(r, c) : null;
+    const col = gi != null ? GCOL[gi % 12] : '#8a8f8c';
+    if (!s) { desks += '<div class="desk empty"></div>'; continue; }
+    const name = (s.leader ? '◎' : '') + s.name, tall = h >= 20;
+    desks += '<div class="desk" data-key="' + key + '" style="border-color:' + col + ';background:' + (gi != null ? tint(col, 0.13) : '#ffffff') + '">' +
+      '<div class="kana" style="font-size:' + mm(fitFont(s.kana, w, 2.7)) + '">' + (S.kana && tall ? esc(s.kana) : '') + '</div>' +
+      '<div class="name" style="font-size:' + mm(Math.min(fitFont(name, w, 6.4), (w - 3) / 7, h * 0.3)) + '">' + esc(name) + '</div>' +
+      '<div class="info" style="background:' + col + '">' + esc(s.no + '番' + (gi != null ? '　' + (gi + 1) + '班' : '')) + '</div></div>';
+  }
+  const board = '<div class="board" style="width:' + mm(Math.min(gridW, 150)) + '">黒　板</div><div class="lectern">教　卓</div>';
+  const grid = '<div class="grid" style="grid-template-columns:repeat(' + cols + ',' + mm(w) + ');grid-auto-rows:' + mm(h) + ';gap:' + mm(GAP) + '">' + desks + '</div>';
+  const front = teacher ? '<div class="front down">' + board + '</div>' : '<div class="front">' + board + '</div>';
+  return '<section class="page ' + view + '">' + printHead(view, '') + (teacher ? grid + front : front + grid) + '</section>';
+}
+// 班の名簿のページ。班のわくは同じ大きさで、段ごとに中央にそろえる
+function printListPage(view, gs) {
+  const B = byId();
+  const real = gs.map(function (ids, i) { return { ids: ids, no: i + 1 }; }).filter(function (x) { return x.ids.length; });
+  if (!real.length) return '';
+  const n = real.length, per = n <= 4 ? n : n <= 10 ? Math.ceil(n / 2) : 4, lines = Math.ceil(n / per), GAP = 7;
+  const most = Math.max.apply(null, real.map(function (x) { return x.ids.length; }));
+  const w = Math.min(70, (273 - GAP * (per - 1)) / per);
+  const lh = Math.max(5, Math.min(12.5, ((165 - GAP * (lines - 1)) / lines - 10) / most));
+  let out = '';
+  for (let i = 0; i < n; i += per) {
+    out += '<div class="line" style="gap:' + mm(GAP) + '">' + real.slice(i, i + per).map(function (g) {
+      const col = GCOL[(g.no - 1) % 12];
+      const sorted = g.ids.slice().sort(function (a, b) { return (B[b].leader ? 1 : 0) - (B[a].leader ? 1 : 0) || B[a].no - B[b].no; });
+      let li = '';
+      for (let j = 0; j < most; j++) {
+        const s = sorted[j] && B[sorted[j]], name = s ? (s.leader ? '◎' : '') + s.name : '';
+        li += '<div class="member" style="height:' + mm(lh) + '">' + (s ? '<span class="no">' + esc(s.no) + '</span><span class="who">' +
+          (S.kana && lh >= 8 ? '<small>' + esc(s.kana) + '</small>' : '') + '<b style="font-size:' + mm(Math.min(fitFont(name, w - 9, 5.2), lh * 0.55)) + '">' + esc(name) + '</b></span>' : '') + '</div>';
+      }
+      return '<div class="card" style="width:' + mm(w) + ';border-color:' + col + '"><h2 style="background:' + col + '">' + g.no + '班</h2>' + li + '</div>';
+    }).join('') + '</div>';
+  }
+  return '<section class="page ' + view + '">' + printHead(view, '班の名簿') + '<div class="list" style="gap:' + mm(GAP) + '">' + out + '</div></section>';
+}
+const PRINT_CSS = '@page{size:A4 landscape;margin:0}*{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+  'body{font-family:"Hiragino Kaku Gothic ProN","BIZ UDPGothic","Yu Gothic","Meiryo",sans-serif;color:#1d2824;background:#fff}' +
+  '.page{width:297mm;height:209mm;padding:10mm 12mm;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:#fff;break-after:page;page-break-after:always}' +
+  '.page.last{break-after:auto;page-break-after:auto}' +
+  'header{text-align:center;margin-bottom:6mm}h1{font-size:7.5mm;letter-spacing:.08em}header p{font-size:3.6mm;color:#5b6862;margin-top:1mm;min-height:4.5mm}' +
+  '.front{display:flex;flex-direction:column;align-items:center;margin-bottom:6mm}.front.down{flex-direction:column-reverse;margin:6mm 0 0}' +
+  '.board{height:9mm;background:#2b4a3d;color:#fff;font-size:4.5mm;font-weight:bold;display:flex;align-items:center;justify-content:center;border-radius:1mm}' +
+  '.lectern{width:30mm;height:6mm;margin:1.5mm 0;border:.3mm solid #8a8f8c;font-size:3.2mm;display:flex;align-items:center;justify-content:center;color:#5b6862}' +
+  '.grid{display:grid;justify-content:center}.desk{border:.5mm solid;border-radius:1.2mm;display:flex;flex-direction:column;overflow:hidden;text-align:center;white-space:nowrap}' +
+  '.desk.empty{border:.3mm dashed #b5bcb8}.kana{height:4mm;padding-top:.8mm;line-height:1.1;color:#46524c}.name{flex:1;display:flex;align-items:center;justify-content:center;font-weight:bold}' +
+  '.info{color:#fff;font-size:2.8mm;font-weight:bold;line-height:4.4mm}' +
+  '.list{display:flex;flex-direction:column;align-items:center}.line{display:flex;justify-content:center}' +
+  '.card{border:.5mm solid;border-radius:1.5mm;overflow:hidden}.card h2{color:#fff;font-size:4.6mm;text-align:center;height:9mm;line-height:9mm}' +
+  '.member{display:flex;align-items:center;border-top:.2mm solid #d5ddd8;white-space:nowrap}.card h2+.member{border-top:0}' +
+  '.no{width:8mm;text-align:right;font-size:3.4mm;color:#5b6862;margin-right:2.5mm}.who{display:flex;flex-direction:column;justify-content:center;line-height:1.15}.who small{font-size:2.5mm;color:#5b6862}' +
+  '.bar{position:sticky;top:0;z-index:1;background:#eef2ef;padding:10px 14px;font-size:13px;line-height:1.7}.bar select,.bar button{font-size:14px;padding:6px 12px;margin-right:8px}' +
+  '.bar button.main{background:#2b4a3d;color:#fff;border:0;border-radius:6px;font-weight:bold;cursor:pointer}' +
+  'body[data-show=student] .page.teacher,body[data-show=teacher] .page.student{display:none}' +
+  '@media screen{body{background:#7d8782}.page{margin:12px auto;zoom:.72;box-shadow:0 1mm 4mm rgba(0,0,0,.35)}}' +
+  '@media print{.bar{display:none}}';
+// 印刷する画面（そのままブラウザで開ける1つのHTML）
+function printDocument(show) {
+  const gs = S.group.on ? groupsNow() : [];
+  const gOf = {}; gs.forEach(function (ids, i) { ids.forEach(function (id) { gOf[id] = i; }); });
+  const pages = [];
+  ['student', 'teacher'].forEach(function (view) {
+    [printSeatPage(view, gOf), S.group.on ? printListPage(view, gs) : ''].forEach(function (h) { if (h) pages.push(h); });
+  });
+  // どの選び方でも、最後のページのあとに白紙が出ないようにする
+  ['student', 'teacher'].forEach(function (view) {
+    for (let i = pages.length - 1; i >= 0; i--) if (pages[i].indexOf('<section class="page ' + view + '"') === 0) { pages[i] = pages[i].replace('class="page ' + view + '"', 'class="page ' + view + (view === 'teacher' ? ' last' : ' last-student') + '"'); break; }
+  });
+  return '<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>' + esc(S.title) + '</title><style>' + PRINT_CSS +
+    'body[data-show=student] .page.last-student{break-after:auto;page-break-after:auto}</style></head><body data-show="' + show + '">' +
+    '<div class="bar"><select onchange="document.body.setAttribute(\'data-show\',this.value)">' +
+    [['student', '生徒用（表：座席表・裏：班の名簿）'], ['teacher', '教員用（表：座席表・裏：班の名簿）'], ['both', '両方（4ページ）']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === show ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
+    '</select><button class="main" onclick="window.print()">印刷する</button>' +
+    '<button onclick="var a=document.createElement(\'a\');a.href=URL.createObjectURL(new Blob([\'<!doctype html>\'+document.documentElement.outerHTML],{type:\'text/html\'}));a.download=\'座席表_印刷用.html\';a.click()">ファイルに保存</button><br>' +
+    '印刷の画面で：用紙 A4・横向き／余白「デフォルト」／倍率「デフォルト」（または100%）／両面印刷は「短辺を綴じる」（左右にめくって裏が読めます）<br>' +
+    '「印刷する」でうまくいかないときは「ファイルに保存」→ 保存したファイルを開いて印刷してください。</div>' + pages.join('') + '</body></html>';
+}
+function menuPrint() {
+  run(function () {
+    const view = book().getActiveSheet() && book().getActiveSheet().getName() === SH.seatT ? 'teacher' : 'student';
+    readState();
+    // 印刷では席を決め直さない
+    if (!Object.keys(S.assign).length) throw userError('まだ席が決まっていません。先に「席替えする」を押してください。');
+    if (S.group.method === 'study' && !studySeatsOk()) throw userError('名簿や班の形が変わっていて、今の席順と合っていません。先に「座席表を描き直す」を押してから印刷してください（席が決め直されます）。');
+    const placed = {}; Object.keys(S.assign).forEach(function (key) { placed[S.assign[key]] = 1; });
+    if (S.students.some(function (s) { return !placed[s.id]; })) throw userError('席のない人がいます。先に「座席表を描き直す」を押してから印刷してください。');
+    SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(printDocument(view)).setWidth(900).setHeight(620), '座席表を印刷');
+  });
+}
+
+/* ----- 2人を入れ替える ----- */
+// 座席表で選んでいるセルが、どの机（席）にあたるか
+function selectedDesks() {
+  const sh = book().getActiveSheet(); if (!sh) return null;
+  const name = sh.getName(), view = name === SH.seatT ? 'teacher' : name === SH.seatS ? 'student' : null;
+  if (!view) return null;
+  const L = S.layouts && S.layouts[view]; if (!L) return null;
+  const cellToKey = {};
+  for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) {
+    const p = deskCell(L, r, c);
+    for (let dr = -(L.nameOff || 0); dr <= 1; dr++) cellToKey[(p.row + dr) + ',' + p.col] = k(r, c);
+  }
+  const keys = [];
+  const list = book().getActiveRangeList(); if (!list) return [];
+  list.getRanges().forEach(function (rg) {
+    for (let i = 0; i < rg.getNumRows(); i++) for (let j = 0; j < rg.getNumColumns(); j++) {
+      const key = cellToKey[(rg.getRow() + i) + ',' + (rg.getColumn() + j)];
+      if (key && keys.indexOf(key) < 0) keys.push(key);
+    }
+  });
+  return keys;
+}
+function seatLabel(key) {
+  const p = key.split('-').map(Number), g = S.group.on && S.group.map[key] != null ? (S.group.map[key] + 1) + '班・' : '';
+  return '（' + g + '前から' + (p[0] + 1) + '列目・左から' + (p[1] + 1) + '番目）';
+}
+// 席 a と席 b の人を入れ替える（片方が空席なら移動）
+function swapSeats(a, b) {
+  if (a === b) throw userError('同じ机が選ばれています。別の2つの机を選んでください。');
+  [a, b].forEach(function (key) { if (isOff(key)) throw userError((S.spare && S.spare.indexOf(key) >= 0 ? '「あき」の席' : '使わない席') + 'には動かせません。人が座っている机どうしを選んでください。'); });
+  const x = S.assign[a], y = S.assign[b];
+  if (!x && !y) throw userError('選んだ2つの机は、どちらも空席です。');
+  S.history.push(Object.assign({}, S.assign));
+  if (y) S.assign[a] = y; else delete S.assign[a];
+  if (x) S.assign[b] = x; else delete S.assign[b];
+  renderAll(); writeData();
+  return (x || '空席') + ' と ' + (y || '空席') + ' を入れ替えました。';
+}
+function menuSwap() {
+  run(function () {
+    readState();
+    const keys = selectedDesks();
+    if (keys && keys.length === 2) { const msg = swapSeats(keys[0], keys[1]); toast(withNotes(msg)); return; }
+    if (keys && keys.length > 2) throw userError('机が ' + keys.length + 'つ選ばれています。入れ替えたい2つの机だけを選んでください（2つ目は ⌘ か Ctrl を押しながらクリック）。');
+    showSwapDialog(keys && keys.length === 1 ? S.assign[keys[0]] : '');
+  });
+}
+// 名前を選んで入れ替える小さな画面
+function swapChoices() {
+  const B = byId(); const pos = {}; Object.keys(S.assign).forEach(function (key) { pos[S.assign[key]] = key; });
+  return S.students.filter(function (s) { return pos[s.id]; }).sort(function (a, b) { return a.no - b.no; })
+    .map(function (s) { return { name: s.name, label: s.no + '  ' + s.name + ' ' + seatLabel(pos[s.id]) }; });
+}
+function showSwapDialog(first) {
+  const t = HtmlService.createTemplate(SWAP_HTML);
+  t.data = JSON.stringify({ list: swapChoices(), first: first || '' });
+  SpreadsheetApp.getUi().showModelessDialog(t.evaluate().setWidth(420).setHeight(300), '2人を入れ替える');
+}
+function swapByNames(a, b) { // 画面のボタンから呼ばれる。うまくいかないときは画面の中にメッセージを出す
+  const lock = LockService.getDocumentLock();
+  if (!lock.tryLock(15000)) throw new Error('ほかの操作が終わるのを待っています。少ししてからもう一度押してください。');
+  try {
+    readState();
+    const pos = {}; Object.keys(S.assign).forEach(function (key) { pos[S.assign[key]] = key; });
+    if (!pos[a] || !pos[b]) throw userError('選んだ人が座席表に見つかりません。画面を閉じて、もう一度メニューから開いてください。');
+    const msg = swapSeats(pos[a], pos[b]);
+    return { msg: withNotes(msg), list: swapChoices() };
+  } catch (e) { throw new Error(e.userMsg || ('うまくいきませんでした：' + e.message)); }
+  finally { lock.releaseLock(); }
+}
+const SWAP_HTML = '<!doctype html><html><head><base target="_top"><style>' +
+  'body{font-family:sans-serif;font-size:14px;margin:12px;color:#1d2824}select{width:100%;font-size:14px;padding:6px;margin:4px 0 10px}' +
+  'button{font-size:15px;font-weight:bold;padding:8px 18px;background:#2b4a3d;color:#fff;border:0;border-radius:6px;cursor:pointer}button:disabled{opacity:.5}' +
+  '#msg{margin-top:10px;color:#2f6b4f;min-height:1.4em}.hint{color:#5b6862;font-size:12px}</style></head><body>' +
+  '<div>1人目</div><select id="a"></select><div>2人目</div><select id="b"></select>' +
+  '<button id="go">入れ替える</button><div id="msg"></div>' +
+  '<p class="hint">この画面は開いたままで、続けて何組でも入れ替えられます。座席表で2つの机を選んでからメニューを押しても入れ替えられます。</p>' +
+  '<script>var D=<?!= data ?>;' +
+  'function fill(list,keepA,keepB){["a","b"].forEach(function(id,i){var s=document.getElementById(id);s.innerHTML="<option value=\'\'>（えらんでください）</option>";' +
+  'list.forEach(function(x){var o=document.createElement("option");o.value=x.name;o.textContent=x.label;s.appendChild(o);});s.value=i?keepB:keepA;});}' +
+  'fill(D.list,D.first,"");' +
+  'document.getElementById("go").onclick=function(){var a=document.getElementById("a").value,b=document.getElementById("b").value,m=document.getElementById("msg");' +
+  'if(!a||!b||a===b){m.style.color="#b8452c";m.textContent="ちがう2人を選んでください。";return;}' +
+  'var btn=this;btn.disabled=true;m.style.color="#5b6862";m.textContent="入れ替えています…";' +
+  'google.script.run.withSuccessHandler(function(r){btn.disabled=false;if(!r){m.style.color="#b8452c";m.textContent="入れ替えられませんでした。";return;}m.style.color="#2f6b4f";m.textContent=r.msg;fill(r.list,"","");})' +
+  '.withFailureHandler(function(e){btn.disabled=false;m.style.color="#b8452c";m.textContent=e.message;}).swapByNames(a,b);};' +
+  '</script></body></html>';
+
+function menuClearAbsent() {
+  run(function () {
+    const ro = sheetOf(SH.roster); if (!ro) return;
+    const head = ro.getRange(1, 1, 1, Math.max(1, ro.getLastColumn())).getValues()[0].map(cellStr);
+    const c = head.indexOf('欠席'); if (c < 0) throw userError('「名簿」シートに「欠席」の列がありません。「はじめの準備」を押してください。');
+    const n = Math.max(1, ro.getLastRow() - 1);
+    ro.getRange(2, c + 1, n, 1).setValues(new Array(n).fill([false]));
+    readState(); placeMissing();
+    renderAll(); writeData();
+    sheetOf(SH.roster).activate();
+    toast(withNotes('欠席のチェックをすべて外しました。全員で「席替えする」を押すと、全員の学習班になります。'));
+  });
+}
+function menuSetup() {
+  run(function () {
+    setupSheets();
+    readState();
+    if (!Object.keys(S.assign).length && S.students.length) { const p = planShuffle(); if (p.assign) S.assign = p.assign; } // はじめて：条件どおりに席を決める
+    placeMissing();
+    renderAll(); writeData();
+    sheetOf(SH.help).activate();
+    toast(withNotes('準備ができました。メニュー「席替え」→「席替えする」で席替えできます。'));
+  });
+}
+
+/* ----- はじめの準備：足りないシートを作り、見た目と入力のしかけを整える（中身は消さない） ----- */
+function setupSheets() {
+  const ssb = book();
+  // 名簿
+  let ro = sheetOf(SH.roster);
+  if (!ro) { ro = ssb.insertSheet(SH.roster); ro.getRange(1, 1, 1, ROSTER_HEAD.length).setValues([ROSTER_HEAD]); }
+  ensureSize(ro, ROSTER_MAX + 1, RC.note);
+  ro.getRange(1, 1, 1, ROSTER_HEAD.length).setValues([ROSTER_HEAD]).setFontWeight('bold').setBackground('#2b4a3d').setFontColor('#ffffff').setHorizontalAlignment('center');
+  ro.setFrozenRows(1);
+  ro.getRange(2, RC.kana, ROSTER_MAX, 1).clearDataValidations().setHorizontalAlignment('left');
+  ro.getRange(2, RC.gender, ROSTER_MAX, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['男', '女'], true).setAllowInvalid(true).build()).setHorizontalAlignment('center');
+  const chk = ro.getRange(2, RC.front, ROSTER_MAX, RC.five - RC.front + 1);
+  const cv = chk.getValues().map(function (row) { return row.map(truthy); });
+  chk.insertCheckboxes(); chk.setValues(cv);
+  ro.getRange(2, RC.no, ROSTER_MAX, 1).setHorizontalAlignment('center');
+  ro.setColumnWidth(RC.no, 48); ro.setColumnWidth(RC.name, 150); ro.setColumnWidth(RC.kana, 170); ro.setColumnWidths(RC.gender, RC.five - RC.gender + 1, 72); ro.setColumnWidth(RC.note, 460);
+  writeRosterNotes(ro);
+
+  // 設定
+  let se = sheetOf(SH.setting);
+  if (!se) { se = ssb.insertSheet(SH.setting); se.getRange(1, 1, 1, 3).setValues([['項目', '値', '説明']]); }
+  const labelRows = function () { const h = {}; se.getDataRange().getValues().forEach(function (row, i) { h[cellStr(row[0])] = i + 1; }); return h; };
+  const have = labelRows();
+  SETTINGS.forEach(function (d) {
+    if (!have[d.label]) { const r = se.getLastRow() + 1; se.getRange(r, 1, 1, 2).setValues([[d.label, d.def]]); have[d.label] = r; }
+    const r = have[d.label];
+    se.getRange(r, 3).setValue(d.note);
+    const cell = se.getRange(r, 2);
+    if (d.type === 'bool') { const v = truthy(cell.getValue()); cell.insertCheckboxes(); cell.setValue(v); }
+    else if (d.type === 'list') cell.setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(d.choices, true).setAllowInvalid(false).build());
+    else if (d.type === 'num') cell.setDataValidation(SpreadsheetApp.newDataValidation().requireNumberBetween(d.min, d.max).setAllowInvalid(false).build());
+  });
+  se.getRange(1, 1, 1, 3).setValues([['項目', '値', '説明']]).setFontWeight('bold').setBackground('#2b4a3d').setFontColor('#ffffff');
+  se.setFrozenRows(1);
+  se.setColumnWidth(1, 210); se.setColumnWidth(2, 170); se.setColumnWidth(3, 520);
+  se.getRange(2, 3, SETTINGS.length, 1).setFontColor('#5b6862').setWrap(true);
+  se.getRange(2, 2, SETTINGS.length, 1).setHorizontalAlignment('center');
+
+  // 近くにしない
+  let pa = sheetOf(SH.pairs);
+  if (!pa) pa = ssb.insertSheet(SH.pairs);
+  ensureSize(pa, 101, 4);
+  pa.getRange(1, 1, 1, 2).setValues([['1人目', '2人目']]).setFontWeight('bold').setBackground('#2b4a3d').setFontColor('#ffffff');
+  pa.setFrozenRows(1);
+  pa.getRange(2, 1, 100, 2).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInRange(ro.getRange(2, RC.name, ROSTER_MAX, 1), true).setAllowInvalid(true).build());
+  pa.setColumnWidths(1, 2, 160);
+  pa.getRange(1, 4).setValue('この2人は、前後・左右・斜めのどれでも隣り合わない席にします（くじの班では同じ班にもなりません）。').setFontColor('#5b6862');
+
+  // 教室の形
+  const st = readSettings();
+  S = { rows: st.rows, cols: st.cols, off: [], students: [], notes: [], group: { count: st.gCount, method: METHODS[st.gMethod] || 'seat', map: {} } };
+  writeRoom(readRoomGrid(), S.group.method === 'custom'); // 入っている値は残して、見た目だけ整える
+
+  // 使い方
+  let he = sheetOf(SH.help);
+  if (!he) he = ssb.insertSheet(SH.help);
+  he.clear();
+  const lines = [
+    ['席替えシートの使い方'],
+    [''],
+    ['1. 「名簿」シートに、番号と氏名を1行に1人ずつ入れます（ふりがな・性別は入れなくても使えます）。'],
+    ['2. 「名簿」シートで、班長・前の席・席を固定・5人班に入れたい人にチェックを入れます。「設定」シートで、机の数や条件を決めます。'],
+    ['3. 上のメニュー「席替え」→「席替えする」を押すと、「座席表（教員用）」と「座席表（生徒用）」に新しい席順が出ます。'],
+    ['4. 気に入らなければ、もう一度「席替えする」。戻したいときは「ひとつ前に戻す」（10回まで）。'],
+    [''],
+    ['手で2人を入れ替えたいとき'],
+    ['  やり方1：座席表（教員用・生徒用どちらでも）で1つ目の机をクリック → ⌘（WindowsはCtrl）を押しながら2つ目の机をクリック → メニュー「席替え」→「2人を入れ替える」。'],
+    ['  やり方2：何も選ばずにメニュー「席替え」→「2人を入れ替える」→ 出てきた画面で名前を2人選んで「入れ替える」。画面を開いたまま続けて入れ替えられます。'],
+    [''],
+    ['使わない席・班の形'],
+    ['  「教室の形」シートで、使わない席に「×」を入れます。'],
+    ['  学習班は、机をすぐくっつけられる形（4人は四角、5人は四角に机を1つ足した形）を優先して場所を決めます。そのため、前の列に「あき」の席ができることがあります。'],
+    ['  班の形を自分で決めたいときは、班の番号（1〜12）を入れて、設定の「班の決め方」を「「教室の形」で決める」にします。'],
+    [''],
+    ['印刷・PDF'],
+    ['  メニュー「席替え」→「座席表を印刷する（A4・両面）」。表が座席表、裏が班の名簿になります。両面印刷は「短辺を綴じる」を選びます。'],
+    [''],
+    ['注意'],
+    ['  「_data」という隠しシートに席順の記録が入っています。消したり書き換えたりしないでください。'],
+    ['  初めてメニューを使うときに Google の「承認が必要です」という画面が出ます。自分のアカウントを選んで「許可」してください。'],
+  ];
+  he.getRange(1, 1, lines.length, 1).setValues(lines);
+  he.getRange(1, 1).setFontSize(16).setFontWeight('bold');
+  [8, 12, 17, 20].forEach(function (r) { he.getRange(r, 1).setFontWeight('bold'); });
+  he.setColumnWidth(1, 900);
+
+  // 並び順
+  const order = [SH.seatT, SH.seatS, SH.roster, SH.setting, SH.pairs, SH.room, SH.help];
+  if (!sheetOf(SH.seatT)) ssb.insertSheet(SH.seatT, 0);
+  if (!sheetOf(SH.seatS)) ssb.insertSheet(SH.seatS, 1);
+  order.forEach(function (name, i) { const s = sheetOf(name); if (s) { ssb.setActiveSheet(s); ssb.moveActiveSheet(i + 1); } });
+  let da = sheetOf(SH.data); if (!da) da = ssb.insertSheet(SH.data);
+  da.hideSheet();
+  // もとからある空の「シート1」は消す
+  ssb.getSheets().forEach(function (s) {
+    if (order.indexOf(s.getName()) < 0 && s.getName() !== SH.data && /^(シート|Sheet)\d+$/.test(s.getName()) && s.getLastRow() === 0) ssb.deleteSheet(s);
+  });
+}
+
+// テスト（node）用。Apps Script では使われません
+if (typeof module !== 'undefined') module.exports = {
+  getS: function () { return S; }, setS: function (v) { S = v; }, resetCache: function () { autoCache = { key: '', map: {} }; studyCache = { key: '', plan: null }; },
+  studySizes: studySizes, studyPlan: studyPlan, shapePenalty: shapePenalty, fiveBlocks: fiveBlocks, menuSwap: menuSwap, swapByNames: swapByNames, swapChoices: swapChoices, menuClearAbsent: menuClearAbsent, menuPrint: menuPrint, printDocument: printDocument, planShuffle: planShuffle, solve: solve, autoBlocks: autoBlocks, randomGroups: randomGroups, groupsNow: groupsNow, blockOf: blockOf,
+  cleanAssign: cleanAssign, placeMissing: placeMissing, groupNotes: groupNotes, activeSeats: activeSeats, readSeatSheet: readSeatSheet, deskCell: deskCell,
+  readState: readState, setupSheets: setupSheets, onOpen: onOpen,
+  menuShuffle: menuShuffle, menuUndo: menuUndo, menuRedraw: menuRedraw, menuRoom: menuRoom, menuRandomGroups: menuRandomGroups, menuSetup: menuSetup,
+};
