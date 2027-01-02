@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<title>ペアトーク対戦：班対抗の一問一答と会話練習プリント - あきこま</title>
-<meta name="description" content="お題と答えの表から、班対抗のタイムアタックと、ペアで言い合うプリントを作ります。英語の会話練習にも、各教科の一問一答にも使えます。">
+<title>ペアトーク対戦：班対抗の一問一答クイズと会話練習プリント - あきこま</title>
+<meta name="description" content="お題と答えの表から、班対抗の対戦画面と、ペアで言い合うプリントを作ります。対戦は、交代で言うタイムアタックと、全部の班が同じ問題に答えるクイズから選べます。英語の会話練習にも、各教科の一問一答にも使えます。">
 <!--ak-font--><link rel="preload" href="../fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/num.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22-4%20-4%2032%2032%22%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M-4-4h32v32H-4z%22/%3E%3Cpath%20fill%3D%22%2300523f%22%20d%3D%22M0%200h7v7H0zM8.5%200h7v7h-7zM17%200h7v7h-7zM0%208.5h7v7H0zM17%208.5h7v7h-7zM0%2017h7v7H0zM8.5%2017h7v7h-7zM17%2017h7v7h-7z%22/%3E%3C/svg%3E" type="image/svg+xml"><!--/ak-font--><style>
 *{box-sizing:border-box}
 body{margin:0;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;color:#000;background:#fff}
@@ -50,6 +50,10 @@ details{margin:10px 0}summary{cursor:pointer;color:#00523f;font-weight:700;paddi
 #show .tk-time.tk-low{color:#b3261e}
 #show .tk-q{flex:none;font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;font-weight:700;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap;max-width:100%;margin:2vh 0}
 #show .tk-sub{font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;font-size:clamp(16px,2.2vw,28px);color:#56615d;white-space:pre-wrap;overflow-wrap:anywhere}
+#show .tk-ans{flex:none;font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;font-size:clamp(24px,4.5vw,64px);font-weight:700;color:#00523f;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;border-top:2px solid #00523f;padding-top:1vh;margin-bottom:1vh}
+#show .tk-pick{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:2vh}
+#show .tk-pick p{width:100%;margin:0;font-size:16px;color:#56615d}
+#show .tk-pick button{min-width:4.5em;min-height:52px;font-size:20px}
 #show .tk-btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:10px}
 #show .tk-btns button{min-height:52px;font-size:18px}
 #show .tk-list{width:100%;max-width:60em;text-align:left;font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;font-size:clamp(16px,2vw,24px)}
@@ -145,18 +149,20 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     <p class="note">1行が1組です。行の先頭に ■ を付けると、プリントの小見出しになります。[[ ]] で囲むと下線、(( )) で囲むと四角の囲みになります。<br>1行目に「お題」「答え」「ヒント」の見出しがあれば、その列を使います。列が4つ以上ある選択問題の表は、1列目をお題、2列目を答えにして、残りは使いません。</p>
   </details>
   <div class="row">
+    <label>進め方 <select id="mode"><option value="turn">交代で言う(時間で勝負)</option><option value="all">全班で答える(正解した班に点)</option></select></label>
     <label>名前 <input id="title" value="ペアトーク"></label>
     <label>班の数 <select id="teams"><option>2</option><option>3</option><option>4</option><option>5</option><option selected>6</option><option>7</option><option>8</option></select></label>
-    <label>1つの班の時間 <input id="sec" type="number" min="10" max="600" value="60"> 秒</label>
+    <label id="secrow">1つの班の時間 <input id="sec" type="number" min="10" max="600" value="60"> 秒</label>
   </div>
   <div class="row">
+    <p id="modenote" class="note" hidden>全部の班が同じお題に答えます。「答えを見る」を押してから、正解した班を押してください。3列目は解説として、答えと一緒に出ます。</p>
     <label><input id="mix" type="checkbox" checked> お題の順を混ぜる</label>
     <label><input id="flip" type="checkbox"> 答えを見て、お題を言う</label>
     <button id="start" type="button" class="main">対戦を始める</button>
   </div>
   <h2>ペアで使うプリント</h2>
   <div class="row">
-    <label>右の列 <select id="kind"><option value="both">答えを印刷する</option><option value="blank">書き込む欄にする</option></select></label>
+    <label>右の列 <select id="kind"><option value="both">答えを印刷する</option><option value="blank">書き込む欄にする</option><option value="list">解説つきの一覧にする</option></select></label>
     <label>文字 <select id="size"><option value="10pt">小さめ</option><option value="12pt" selected>ふつう</option><option value="15pt">大きめ</option></select></label>
     <label><input id="check" type="checkbox" checked> 自己評価の表を付ける</label>
     <button id="print" type="button">プリントを印刷する</button>
@@ -167,7 +173,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 <script>
 (function(){
   var $=function(id){return document.getElementById(id)};
-  var OPTS=['title','teams','sec','mix','flip','kind','size','check'],dirty=false,data={items:[],blocks:[],errors:[]};
+  var OPTS=['mode','title','teams','sec','mix','flip','kind','size','check'],dirty=false,data={items:[],blocks:[],errors:[]};
   function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
   // 下線と囲み。入力は文字として入れる(タグとして解釈しない)
   function rich(into,text){
@@ -201,7 +207,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
         first=false;
         var find=function(re){for(var i=0;i<r.length;i++)if(re.test(r[i]))return i;return -1};
         var a=find(/^(お題|問題|問い|日本語)$/),b=find(/^(答え|正答|解答|英語|英文)$/);
-        if(a>=0&&b>=0){col=[a,b,find(/^ヒント$/)];return}
+        if(a>=0&&b>=0){col=[a,b,find(/^(ヒント|解説)$/)];return}
       }
       var c=col||[0,1,r.length===3?2:-1];
       if(!col&&r.length>3)wide=true;
@@ -218,18 +224,20 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     var box=$('paper');box.textContent='';box.style.fontSize=$('size').value;
     if(!data.items.length){box.append(el('p','','ここに、プリントが出ます。表を貼るか、見本を入れてください。'));return}
     var top=el('div','tk-top');top.append(el('h2','',$('title').value||'ペアトーク'),el('span','tk-name','　　年　　組　　番　名前　　　　　　　　'));box.append(top);
-    var no=0,flip=$('flip').checked,blank=$('kind').value==='blank';
+    var no=0,flip=$('flip').checked,blank=$('kind').value==='blank',list=$('kind').value==='list';
     data.blocks.forEach(function(b){
       if(b.head!==undefined){box.append(rich(el('div','tk-sec'),b.head));return}
       no++;
       var row=el('div','tk-pair'),L=el('div','tk-cell'),R=el('div','tk-cell'),body=el('div');
       rich(body,flip?b.a:b.q);
-      if(b.h&&!flip)body.append(rich(el('span','tk-hint','ヒント '),b.h));
+      if(b.h&&!flip&&!list)body.append(rich(el('span','tk-hint','ヒント '),b.h));
       L.append(el('span','tk-num',no),body);
-      R.append(el('span','tk-num',no),blank?el('span','tk-line'):rich(el('div'),flip?b.q:b.a));
+      var ab=el('div');
+      if(!blank){rich(ab,flip?b.q:b.a);if(list&&b.h)ab.append(rich(el('span','tk-hint','解説 '),b.h))}
+      R.append(el('span','tk-num',no),blank?el('span','tk-line'):ab);
       row.append(L,R);box.append(row);
     });
-    if($('check').checked){
+    if($('check').checked&&!list){
       var t=el('table'),h=t.insertRow();h.append(el('th','','ふり返り　◎よくできた ○できた △もう少し'));
       for(var i=0;i<6;i++)h.append(el('th','','／'));
       ['相手を見て話せた','聞こえる声で言えた','つまらずに言えた'].forEach(function(x){var r=t.insertRow();r.insertCell().textContent=x;for(var j=0;j<6;j++)r.insertCell()});
@@ -240,6 +248,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     data=parse($('src').value);
     $('warn').textContent=data.errors.slice(0,6).join('\n');
     paper();
+    var all=$('mode').value==='all';$('secrow').hidden=all;$('modenote').hidden=!all;
   }
   var timer;function later(){dirty=true;clearTimeout(timer);timer=setTimeout(refresh,200)}
 
@@ -253,6 +262,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     var n=+$('teams').value;
     G={pool:data.items,queue:order(data.items),pos:0,n:n,team:0,score:[],missed:[],phase:'ready',sec:Math.max(10,Math.min(600,+$('sec').value||60)),flip:$('flip').checked,prev:null,undo:[],wrapped:false,review:false,hint:false};
     for(var i=0;i<n;i++)G.score.push(0);
+    if($('mode').value==='all'){G.all=true;G.phase='q';G.res=[]}
     $('show').hidden=false;$('app').inert=true;document.body.style.overflow='hidden';document.activeElement.blur();draw();
   }
   function quit(){
@@ -304,10 +314,46 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     else if(G.phase==='last'){G.phase='done';draw()}
   }
   function restart(list,review){
-    G.team=0;G.phase='ready';G.prev=null;G.review=review;
+    G.team=0;G.phase=G.all?'q':'ready';G.res=[];G.prev=null;G.review=review;
     if(!review){G.score=G.score.map(function(){return 0});G.missed=[]}G.queue=order(list);G.pos=0;G.wrapped=false;draw();
   }
   function add(i,d){G.score[i]=Math.max(0,G.score[i]+d);draw()}
+
+  // ---- 全班で答える。G.res[何問目] に、その問いで正解した班を持つ。点はその出し入れと一緒に増減するので、戻っても二重にならない
+  function reveal(){if(G.phase==='q'){G.phase='a';G.res[G.pos]=G.res[G.pos]||[];draw()}}
+  function mark(i){
+    if(G.phase!=='a'||i>=G.n)return;
+    var r=G.res[G.pos],k=r.indexOf(i);
+    if(k<0){r.push(i);if(!G.review)G.score[i]++}else{r.splice(k,1);if(!G.review)G.score[i]=Math.max(0,G.score[i]-1)}
+    draw();
+  }
+  function forward(){
+    if(G.phase!=='a')return;
+    G.pos++;
+    if(G.pos<G.queue.length)G.phase=G.res[G.pos]?'a':'q';
+    else{G.phase='done';G.missed=G.queue.filter(function(_,i){return !(G.res[i]&&G.res[i].length)})}
+    draw();
+  }
+  function rewind(){
+    if(G.phase==='q'&&G.pos===0)return;
+    G.pos--;G.phase='a';draw();
+  }
+  function drawAll(mid,btns){
+    var it=G.queue[G.pos],info=el('div','tk-info');
+    info.append(el('span','',(G.review?'正解が出なかったお題 ':'')+(G.pos+1)+'問目 / '+G.queue.length+'問'));
+    var q=rich(el('div','tk-q'),G.flip?it.a:it.q);mid.append(info,q);
+    if(G.phase==='q')btns.append(btn('答えを見る','スペース',reveal,true));
+    else{
+      mid.append(rich(el('div','tk-ans'),G.flip?it.q:it.a));
+      if(it.h)mid.append(rich(el('div','tk-sub','解説 '),it.h));
+      var pick=el('div','tk-pick');pick.append(el('p','','正解した班を押してください(数字のキーでも押せます)'));
+      for(var i=0;i<G.n;i++)(function(i){var on=G.res[G.pos].indexOf(i)>=0,b=btn((i+1)+'班','',function(){mark(i)},on);b.setAttribute('aria-pressed',on);pick.append(b)})(i);
+      mid.append(pick);
+      btns.append(btn(G.pos===G.queue.length-1?'結果を見る':'次の問題','Enter',forward,true));
+    }
+    if(G.pos>0||G.phase==='a')btns.append(btn('1つ戻す','U',rewind));
+    return q;
+  }
 
   function btn(text,key,fn,main){
     var b=el('button',main?'main':'',text+(key?'('+key+')':''));b.type='button';b.tabIndex=-1;
@@ -318,15 +364,20 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
   function fit(q){
     var box=q.parentNode,size=Math.max(24,Math.min(96,Math.round(window.innerWidth/13)));
     q.style.fontSize=size+'px';
-    while(size>20&&box.scrollHeight>box.clientHeight){size-=4;q.style.fontSize=size+'px'}
+    var a=box.querySelector('.tk-ans');if(a)a.style.fontSize='';
+    function set(){q.style.fontSize=size+'px';if(a&&parseFloat(getComputedStyle(a).fontSize)>size)a.style.fontSize=size+'px'}
+    set();
+    while(size>20&&box.scrollHeight>box.clientHeight){size-=4;set()}
   }
   function draw(){
     var s=$('show');s.textContent='';
     var bar=el('div','tk-scores');
-    for(var i=0;i<G.n;i++){var t=el('div','tk-team'+(i===G.team&&G.phase!=='done'?' now':''),(i+1)+'班');t.append(el('b','',G.score[i]));bar.append(t)}
+    for(var i=0;i<G.n;i++){var t=el('div','tk-team'+(!G.all&&i===G.team&&G.phase!=='done'?' now':''),(i+1)+'班');t.append(el('b','',G.score[i]));bar.append(t)}
     var mid=el('div','tk-mid'),btns=el('div','tk-btns'),q=null;
     var front=function(it){return G.flip?it.a:it.q},rear=function(it){return G.flip?it.q:it.a};
-    if(G.phase==='ready'){
+    if(G.all&&G.phase!=='done'){
+      q=drawAll(mid,btns);
+    }else if(G.phase==='ready'){
       if(G.review)mid.append(el('div','tk-info','言えなかった文に、もう一度'));
       mid.append(q=el('div','tk-q',(G.team+1)+'班の番です'),el('div','tk-sub',G.review?G.sec+'秒です。この回は、点は入りません。':G.sec+'秒で、言えた数が点になります。'));
       btns.append(btn('始める','スペース',startTurn,true));
@@ -352,11 +403,12 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
       });
       mid.append(el('div','tk-info','結果'),rank);
       if(G.missed.length){
-        var lst=el('div','tk-list');lst.append(el('p','','言えなかった文(声に出して確かめましょう)'));
+        var lst=el('div','tk-list');lst.append(el('p','',G.all?'どの班も正解しなかったお題':'言えなかった文(声に出して確かめましょう)'));
         G.missed.forEach(function(it){var r=el('div');r.append(rich(el('span'),front(it)),rich(el('span'),rear(it)));lst.append(r)});
         mid.append(lst);
-        btns.append(btn('言えなかった文だけもう一度','',function(){restart(G.missed,true)},true));
+        btns.append(btn(G.all?'正解が出なかったお題だけもう一度':'言えなかった文だけもう一度','',function(){restart(G.missed,true)},true));
       }
+      if(G.all)btns.append(btn('1つ戻す','U',rewind));
       btns.append(btn('もう一回戦う','',function(){restart(G.pool,false)}));
     }
     btns.append(btn('全画面','F',full),btn('終わる','',ask));
@@ -374,6 +426,14 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     if(k==='Space'||enter||k==='Backspace')e.preventDefault();
     if(e.repeat)return;
     if(k==='KeyF')return full();
+    if(G.all){
+      var num=/^(?:Digit|Numpad)([1-8])$/.exec(k);
+      if(num)mark(num[1]-1);
+      else if(k==='KeyU'||k==='Backspace')rewind();
+      else if(k==='Space')reveal();
+      else if(enter)forward();
+      return;
+    }
     if(G.phase==='ready'){if(k==='Space')startTurn()}
     else if(G.phase==='run'){
       if(enter||k==='KeyO')judge(true);
@@ -409,7 +469,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     f.text().then(function(t){
       var d;try{d=JSON.parse(t)}catch(e){}
       if(!d||d.app!=='akikoma-pairtalk'){$('warn').textContent='この道具で保存したファイルではありません。';return}
-      $('src').value=d.src||'';OPTS.forEach(function(i){if(d[i]===undefined)return;if($(i).type==='checkbox')$(i).checked=d[i];else $(i).value=d[i]});
+      $('src').value=d.src||'';$('mode').value='turn';OPTS.forEach(function(i){if(d[i]===undefined)return;if($(i).type==='checkbox')$(i).checked=d[i];else $(i).value=d[i]});
       refresh();dirty=false;
     });
   });
@@ -430,6 +490,6 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
   refresh();
 })();
 </script>
-<!--ak-doc--><div class="ak-doc"><h2>できること</h2><p>お題と答えの表を貼ると、班対抗のタイムアタックを教室に映せます。同じ表から、ペアで言い合うプリントも印刷できます。</p><h2>使い方</h2><ol class="ak-steps"><li>「お題・答え」の表を貼り付けるか、見本を入れます。</li><li>班の数と時間を選んで「対戦を始める」を押します。</li><li>プリントは、右の列と文字の大きさを選んで印刷します。</li></ol><h2>こんな場面で</h2><p>ペアトークで言った文を、班対抗でもう一度言わせて定着させたいとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>入れた内容は送られますか</dt><dd>送りません。保存もされないので、次も使うときは「ファイルに保存」を使ってください。</dd><dt>印刷できますか</dt><dd>「プリントを印刷する」で、左にお題、右に答えが並ぶプリントになります。右を書き込む欄にすることもできます。</dd><dt>キーボードだけで進められますか</dt><dd>スペースで始め、言えたら Enter、言えなければ P、まちがえて押したら U で戻します。画面のボタンでも同じことができます。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。</dd></dl><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../tokuten/">得点集計</a><span>授業のほかの活動の得点を付けます。</span></li><li><a href="../pair/">ペア作り</a><span>2人組を作ります。</span></li></ul></div><!--/ak-doc-->
+<!--ak-doc--><div class="ak-doc"><h2>できること</h2><p>お題と答えの表を貼ると、班対抗のタイムアタックや全班参加のクイズを教室に映せます。同じ表から、ペアで言い合うプリントも印刷できます。</p><h2>使い方</h2><ol class="ak-steps"><li>「お題・答え」の表を貼り付けるか、見本を入れます。</li><li>班の数と時間を選んで「対戦を始める」を押します。</li><li>プリントは、右の列と文字の大きさを選んで印刷します。</li></ol><h2>こんな場面で</h2><p>ペアトークで言った文を、班対抗でもう一度言わせて定着させたいとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>入れた内容は送られますか</dt><dd>送りません。保存もされないので、次も使うときは「ファイルに保存」を使ってください。</dd><dt>印刷できますか</dt><dd>「プリントを印刷する」で、左にお題、右に答えが並ぶプリントになります。右を書き込む欄にすることもできます。解説つきの一覧にも切り替えられます。</dd><dt>全部の班が一斉に答える遊び方はできますか</dt><dd>「進め方」で「全班で答える」を選びます。「答えを見る」のあと、正解した班を押すと点が入ります。表の3列目は解説として出ます。早押しの順番は画面では判定しないので、先生が見て決めてください。</dd><dt>キーボードだけで進められますか</dt><dd>スペースで始め、言えたら Enter、言えなければ P、まちがえて押したら U で戻します。全班で答えるときは、スペースで答えを出し、班の番号の数字で点を入れ、Enter で次へ進みます。画面のボタンでも同じことができます。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。</dd></dl><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../tokuten/">得点集計</a><span>授業のほかの活動の得点を付けます。</span></li><li><a href="../pair/">ペア作り</a><span>2人組を作ります。</span></li></ul></div><!--/ak-doc-->
 <!--ak-links--><style>@media print{.ak-links{display:none!important}}</style><p class="ak-links" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px"><a href="../terms.html" style="color:inherit">利用条件</a>　<a href="../privacy.html" style="color:inherit">プライバシーポリシー</a></p><!--/ak-links-->
 </body></html>
