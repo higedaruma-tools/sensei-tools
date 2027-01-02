@@ -39,6 +39,12 @@ summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px}
 #passign th,#passign td{border:1px solid #d4dad8;padding:4px 8px;text-align:center;white-space:nowrap}
 #passign th{background:#f0f3f2;font-weight:400}
 #passign input[type=number]{width:5em}
+#peekbody{display:flex;flex-wrap:wrap;gap:8px 40px;padding-bottom:10px}
+#peekbody h2{font-size:1rem;margin:0 0 4px}
+#peekbody ul{list-style:none;margin:0;padding:0}
+#peekbody li{display:flex;gap:10px;border-bottom:1px solid #d4dad8;padding:4px 0}
+#peekbody li b{min-width:1.4em}
+#peekbody li small{display:block;color:#56615d}
 #exlist div{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid #d4dad8;padding:4px 0}
 #weekbar strong{font-size:1.15rem;min-width:13em;text-align:center}
 
@@ -171,6 +177,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 </header>
 
 <div class="noprint">
+<details id="peek" hidden><summary>今日と次の授業の日</summary><div id="peekbody"></div></details>
 <details id="setbase"><summary>① 基本時間割</summary>
 <div class="row">
 <label>曜日 <select id="ndays"><option value="5">月〜金</option><option value="6">月〜土</option></select></label>
@@ -599,6 +606,39 @@ var Shuan=(function(){
   $('asof').onchange=function(){if(ok(this.value)){asOf=this.value;renderHours(true)}};
   $('mins').onchange=function(){st.mins=+this.value;save();renderHours()};
 
+  /* 今日と、次に授業のある日。画面を開きっぱなしでも、戻ったときに日付を取り直す */
+  function dayPlan(date){
+    var m=S.monday(date),d=S.week(st,m).days.filter(function(x){return x.date===date})[0];
+    var plan=S.assign(st,S.yearOf(date)).cells,list=[];
+    if(d)d.cells.forEach(function(c,i){
+      if(!c.on||!c.cls&&!c.text)return;
+      var p=plan[c.key];list.push({n:i+1,cls:c.cls,more:[p&&p.text,c.text].filter(Boolean).join(' / ')});
+    });
+    return {date:date,info:S.dayInfo(st,date),list:list};
+  }
+  function renderPeek(){
+    var has=st.tables.some(function(t){return Object.keys(t.cells).length});$('peek').hidden=!has;
+    if(!has||!$('peek').open)return;
+    var box=$('peekbody');box.textContent='';
+    function block(title,p){
+      var d=S.date(p.date),div=el('div');
+      div.appendChild(el('h2',null,title+' '+(d.getMonth()+1)+'/'+d.getDate()+'('+S.WD[d.getDay()]+')'+(p.info.text.length?' '+p.info.text.join('・'):'')));
+      var ul=el('ul');
+      p.list.forEach(function(x){var li=el('li'),sp=el('span',null,x.cls||'(空き)');li.appendChild(el('b',null,x.n));if(x.more)sp.appendChild(el('small',null,x.more));li.appendChild(sp);ul.appendChild(li)});
+      if(!p.list.length)ul.appendChild(el('li',null,'授業はありません'));
+      div.appendChild(ul);box.appendChild(div);
+    }
+    block('今日',dayPlan(today));
+    for(var i=1;i<=60;i++){var n=dayPlan(S.add(today,i));if(n.list.length){block('次の授業の日',n);break}}
+  }
+  $('peek').addEventListener('toggle',function(){st.peek=$('peek').open;save();renderPeek()});
+  function newDay(){
+    var now=S.iso(new Date());if(now===today){renderPeek();return}
+    if(asOf===today)asOf=now;today=now;renderWeek();
+  }
+  window.addEventListener('focus',newDay);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)newDay()});
+
   /* 年度: 表示している週で決まる。選ぶと、その年度の最初の週へ移る */
   function renderYear(table){
     var y=Y(),list=Object.keys(st.years).map(Number);
@@ -785,7 +825,7 @@ var Shuan=(function(){
     $('sub').textContent=st.sub||'';
     $('stamps').classList.toggle('on',!!st.stamp);$('stamp').checked=!!st.stamp;
     if(!typing)$('jump').value=mon;
-    renderYear(w.table);renderHours();renderAssign();
+    renderYear(w.table);renderHours();renderAssign();renderPeek();
   }
   /* 計画の行だけを書きかえる(入力中の欄は作り直さない) */
   function paintPlans(){
@@ -796,7 +836,7 @@ var Shuan=(function(){
       var key=box.dataset.key,c=plan[key];box.textContent='';if(!c)return;
       if(!c.skip)box.appendChild(el('div','plan-line',c.text));
       var b=el('button','pbtn'+(c.skip?'':' quiet'),c.skip?'計画を飛ばし中(戻す)':'飛ばす');b.type='button';
-      b.onclick=function(){var own=st.cells[key]||{};if(c.skip)delete own.n;else own.n=0;keepCell(key,own);save();paintPlans();renderAssign()};
+      b.onclick=function(){var own=st.cells[key]||{};if(c.skip)delete own.n;else own.n=0;keepCell(key,own);save();paintPlans();renderAssign();renderPeek()};
       box.appendChild(b);
     });
   }
@@ -809,6 +849,7 @@ var Shuan=(function(){
     else if(v)own.t=v;else delete own.t;
     keepCell(key,own);
     save();
+    renderPeek();
     if(t.dataset.f==='c'){renderHours();paintPlans();renderAssign()}
   });
   $('grid').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing&&e.target.dataset.f==='c'){e.preventDefault();if(e.target.nextSibling)e.target.nextSibling.focus()}});
@@ -853,12 +894,13 @@ var Shuan=(function(){
       st=S.migrate(o);ver=tab=0;planId=null;save();all()});
   };
 
-  function all(){renderSchool();renderBase();renderEx();renderWeek();renderPlans()}
+  function all(){$('peek').open=st.peek!==false;renderSchool();renderBase();renderEx();renderWeek();renderPlans()}
   opt($('nper'),range(3,10).map(function(i){return [i,i]}),st.periods);
   opt($('exlim'),range(1,9).map(function(i){return [i,i+'時限']}),4);
   opt($('exwd'),range(1,6).map(function(i){return [i,S.WD[i]+'曜']}),1);
   exUi();
   if(!Object.keys(st.tables[0].cells).length)$('setbase').open=true;
+  $('peek').open=st.peek!==false;
   all();
 })();
 </script>
