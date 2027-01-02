@@ -33,7 +33,7 @@ button.main{background:#00523f;color:#fff}
 .two .in{aspect-ratio:190/134}
 .two .name{margin:1.5cqw 0}.two .name span{padding-bottom:3cqw}.two .face{flex-basis:18cqw;height:18cqw}
 .two .in h3{font-size:3.8cqw}
-.two .items{grid-template-columns:1fr 1fr 1fr}
+.two .items.three{grid-template-columns:1fr 1fr 1fr}
 @media screen{.page ~ .page{display:none}}
 @media print{
   @page{size:A4 portrait;margin:10mm}
@@ -117,7 +117,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
   <p class="note">見本を選んで、質問を書き換えてから印刷します。名前や答えは、児童・生徒が紙に手で書きます。</p>
   <div class="row">
     <label>見本 <select id="sample" autocomplete="off"><option value="low">小学校 低学年</option><option value="el">小学校 高学年</option><option value="jr" selected>中学・高校</option><option value="en">英語(About Me)</option></select></label>
-    <label>A4に <select id="per" autocomplete="off"><option value="1">1枚</option><option value="2">2枚(切って使う)</option></select></label>
+    <label>A4に <select id="per" autocomplete="off"><option value="1">1枚</option><option value="2">2枚(切って使う・短い答え向け)</option></select></label>
     <label><input id="face" type="checkbox" checked autocomplete="off"> 似顔絵の欄</label>
   </div>
   <label>見出し<br><input id="head" maxlength="30" autocomplete="off"></label>
@@ -147,7 +147,9 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     if($('face').checked)n.appendChild(el('div','face',s.face));
     box.appendChild(n);
     var grid=el('div','items');
-    var cols=$('per').value==='2'?3:2,col=0,lastItem=null;
+    var narrow=lines().slice(0,12).filter(function(t){return !/[*＊]$/.test(t)}).length;
+    var cols=$('per').value==='2'&&narrow>4?3:2,col=0,lastItem=null;
+    if(cols===3)grid.className+=' three';
     function fill(){if(col)lastItem.style.gridColumn='span '+(cols-col+1);col=0}
     lines().slice(0,12).forEach(function(t){
       var wide=/[*＊]$/.test(t);
