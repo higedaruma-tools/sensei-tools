@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>面談の時間割り - あきこま</title>
-<meta name="description" content="面談の時間の割り振りに。番号ごとの第1〜第3希望から、重ならない時間割りを作ります。">
+<meta name="description" content="面談や懇談の時間の割り振りに。番号ごとの希望から重ならない時間割りを作り、家庭へのお知らせも印刷できます。">
 <!--ak-font--><link rel="preload" href="../fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/num.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><!--/ak-font--><style>
 *{box-sizing:border-box}
 body{margin:0;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;color:#000;background:#fff}
@@ -31,7 +31,16 @@ th{background:#f0f3f2;font-size:.95rem;white-space:nowrap}
 .ng{color:#e53935;font-weight:800;margin-top:8px}
 .err{color:#e53935;font-weight:700}
 @media (max-width:600px){#prefs select{min-width:0;width:6.8em;font-size:.9rem;padding:6px 2px}#prefs th,#prefs td{padding:4px}#times th,#times td{min-width:0;padding:4px 3px;font-size:.85rem}#times td b{font-size:1.05rem}#times td span{font-size:.68rem}#res{padding:10px;overflow-x:auto}#head{font-size:1.4rem}}
-@media print{body{background:#fff}#app{padding:0}#input,.row,h1+.note,.foot,.badge{display:none}#res{border:0;padding:0;overflow:visible}}
+#prefs{overflow-x:auto}#act[hidden],#how[hidden]{display:none}#times td[data-k]{cursor:pointer}#times td.sel{outline:3px solid #00523f;outline-offset:-3px}#times td.closed b{color:#999;font-weight:400}#times td i{display:block;font-style:normal;font-size:.75rem;color:#00523f}
+.tk-cond{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:8px 0;padding-bottom:8px;border-bottom:1px solid #d4dad8}
+details{margin:12px 0}summary{cursor:pointer;color:#00523f;font-weight:700;padding:6px 0}
+textarea{width:100%;font:inherit;padding:8px;border:1px solid #7d8884;border-radius:6px}
+#pinfo,#preport{white-space:pre-line}
+#slips{display:none}
+@media print{body{background:#fff}#app{padding:0}#input,.row,h1+.note,.foot,.badge,.noprint,#app>h2{display:none!important}#res{border:0;padding:0;overflow:visible}
+#times{width:100%;table-layout:fixed}#times th{width:5.4em;padding:3px 2px}#times td{min-width:0!important;padding:3px 1px!important;white-space:normal!important;overflow-wrap:anywhere}#times td b{font-size:11pt!important;line-height:1.4}#times td span{font-size:7pt!important;line-height:1.4;display:block}
+body.slips #app>*:not(#slips){display:none!important}body.slips #slips{display:block;font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif}
+.slip{break-inside:avoid;border-bottom:1px dashed #000;padding:9mm 2mm;color:#000}.slip h3{margin:0 0 6px;font-size:14pt}.slip p{margin:4px 0;white-space:pre-wrap}.slip .when{font-size:16pt;font-weight:700}}
 /*ak*/
 /* 道具の共通デザイン。直すときは tools-src/tool.css を直して python3 tools-src/apply.py
    書体は fonts/ の BIZ UDPゴシック(400と700だけ)。太字=見出し・主なボタン・数字と結果 / 普通=説明・ラベル・ほかのボタン
@@ -119,41 +128,115 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     </div>
     <h2>番号ごとの希望</h2>
     <div class="row"><label>人数 <input id="num" type="number" min="0" max="45"> 人</label></div>
+    <details id="pbox"><summary>集めた希望を、まとめて貼る</summary>
+      <p class="note">フォームの選択肢には、下のボタンでコピーした時間帯の名前をそのまま使います。回答の表(番号と、第1〜第3希望の列)を貼ると、番号ごとの希望に入れます。</p>
+      <div class="row"><button id="copyl" type="button">時間帯の名前をコピー</button><span id="pinfo" class="note"></span></div>
+      <textarea id="paste" rows="5" aria-label="希望の回答の表"></textarea>
+      <div class="row"><button id="take" type="button">希望に入れる</button></div>
+      <p id="preport" class="err"></p>
+    </details>
     <div id="prefs"></div>
+    <details id="cbox"><summary>番号ごとの条件(長めの面談、きょうだい)</summary>
+      <p class="note">長めの面談は、続いた2枠を先に取ります。きょうだいは、もう一方の面談の日と時刻を入れると、重ならないようにして、近い時間を選びます。</p>
+      <div id="conds"></div>
+      <div class="row"><button id="addc" type="button">条件を足す</button></div>
+    </details>
   </div>
   <h2>面談の時間割り</h2>
+  <div class="row" id="act"><button id="decide" type="button">この時間割りで決める</button><button id="fill" type="button" hidden>まだの番号だけ、空きに入れる</button><button id="redo" type="button" hidden>希望から組み直す</button><button id="unpin" type="button" hidden>固定を外す</button></div>
+  <p class="note noprint" id="how">時間のますを2つ順に押すと、入れ替えや移動ができます。空きのますを2回押すと「使わない」になります。手で直すと、その番号は固定され、希望を直しても時間割りは動きません。</p>
+  <p class="note noprint" id="fillmsg" role="status"></p>
   <div id="res"></div>
+  <details class="noprint"><summary>家庭へのお知らせを印刷する</summary>
+    <div class="row"><label>題 <input id="ntitle" maxlength="40"></label></div>
+    <textarea id="nmsg" rows="3" maxlength="300" aria-label="お知らせの文"></textarea>
+    <p class="note">番号ごとに切り取れる形で出ます。名前は入りません。</p>
+    <div class="row"><button id="nprint" type="button">お知らせを印刷する</button></div>
+  </details>
+  <div id="slips"></div>
   <p class="note foot">入れた内容は、この端末のブラウザにだけ残ります。名前などの個人情報は入れないでください。配る前に、結果を必ず見直してください。</p>
 </div>
 <script>
 /*core-start*/
-// 入る人数をいちばん多くし、その中で希望の順位の合計をいちばん小さくする(最小費用の流れ)
-// cap: 時間帯ごとの枠の数 / prefs: 番号ごとの希望(時間帯の番号を順に)
-function assign(cap, prefs){
-  var P=prefs.length, B=cap.length, S=P+B, T=S+1, g=[], i;
+// 入る人数をいちばん多くし、その中でかかる値(希望の順位が先、きょうだいの近さが後)の合計をいちばん小さくする(最小費用の流れ)
+// opts: 番号ごとに [[枠の番号, かかる値], ...] / n: 枠の数
+function solve(n, opts){
+  var P=opts.length, S=P+n, T=S+1, g=[], i;
   for(i=0;i<=T;i++)g.push([]);
-  function edge(a,b,c,w){var e={to:b,c:c,w:w},r={to:a,c:0,w:-w};e.r=r;r.r=e;g[a].push(e);g[b].push(r)}
-  prefs.forEach(function(list,p){edge(S,p,1,0);list.forEach(function(b,k){edge(p,P+b,1,k)})});
-  cap.forEach(function(c,b){edge(P+b,T,c,0)});
+  function edge(a,b,w){var e={to:b,c:1,w:w},r={to:a,c:0,w:-w};e.r=r;r.r=e;g[a].push(e);g[b].push(r)}
+  opts.forEach(function(list,p){edge(S,p,0);list.forEach(function(o){edge(p,P+o[0],o[1])})});
+  for(i=0;i<n;i++)edge(P+i,T,0);
   for(;;){
     var d=g.map(function(){return Infinity}), prev=[], changed=true; d[S]=0;
     while(changed){changed=false;g.forEach(function(es,v){if(d[v]===Infinity)return;es.forEach(function(e){if(e.c>0&&d[v]+e.w<d[e.to]){d[e.to]=d[v]+e.w;prev[e.to]=e;changed=true}})})}
     if(d[T]===Infinity)break;
     for(var v=T;v!==S;v=prev[v].r.to){prev[v].c--;prev[v].r.c++}
   }
-  return prefs.map(function(_,p){var hit=-1;g[p].forEach(function(e){if(e.to>=P&&e.to<P+B&&e.c===0)hit=e.to-P});return hit});
+  return opts.map(function(_,p){var hit=-1;g[p].forEach(function(e){if(e.to>=P&&e.to<S&&e.c===0)hit=e.to-P});return hit});
+}
+// きょうだいの面談(日 d、開始 t 分、長さ len 分)と、枠(日、開始、終わり)の関係。null は重なる、0 は続けて受けられる、1 は同じ日、2 は別の日
+function sibCost(sib, d, s, e, len){
+  if(!sib)return 0;
+  if(sib.d!==d)return 2;
+  if(s<sib.t+len&&sib.t<e)return null;
+  return Math.max(s-(sib.t+len), sib.t-e)<=len?0:1;
+}
+// slots: {key,d,s,e,b(時間帯の番号),i(時間帯の中で何番目)} / people: {n,prefs:[時間帯の番号],long,sib,pin} / closed: 使わない枠の key
+function plan(slots, people, closed, len){
+  var used={}, at={}, out={};
+  slots.forEach(function(x){at[x.key]=x});
+  closed.forEach(function(k){used[k]=true});
+  function next(x){return slots.filter(function(y){return y.b===x.b&&y.i===x.i+1})[0]}
+  // 固定した番号を先に置く
+  people.forEach(function(p){
+    var x=p.pin&&at[p.pin]; if(!x||used[x.key])return;
+    out[p.n]=x.key; used[x.key]=true;
+  });
+  people.forEach(function(p){
+    var x=p.long&&at[out[p.n]], y=x&&next(x); if(y)used[y.key]=true;
+  });
+  // 長めの番号は、続いた2枠が要るので、次に置く
+  people.filter(function(p){return p.long&&!out[p.n]}).forEach(function(p){
+    var best=null,bc=Infinity;
+    p.prefs.forEach(function(b,rank){slots.forEach(function(x){
+      if(x.b!==b||used[x.key])return;var y=next(x);if(!y||used[y.key])return;
+      var c=sibCost(p.sib,x.d,x.s,y.e,len);if(c===null)return;
+      if(rank*100+c<bc){bc=rank*100+c;best=[x,y]}
+    })});
+    if(best){out[p.n]=best[0].key;used[best[0].key]=used[best[1].key]=true}
+  });
+  var free=slots.filter(function(x){return !used[x.key]}), rest=people.filter(function(p){return !p.long&&!out[p.n]});
+  var opts=rest.map(function(p){
+    var list=[];
+    p.prefs.forEach(function(b,rank){free.forEach(function(x,j){if(x.b!==b)return;var c=sibCost(p.sib,x.d,x.s,x.e,len);if(c!==null)list.push([j,rank*100+c])})});
+    return list;
+  });
+  solve(free.length,opts).forEach(function(j,i){if(j>=0)out[rest[i].n]=free[j].key});
+  return out;
 }
 /*core-end*/
 (function(){
   var $=function(id){return document.getElementById(id)};
   var KEY='sensei-tools-mendan', W='日月火水木金土';
-  var st;
-  function blank(){st={len:15,gap:5,blocks:[],num:0,prefs:[]}}
-  function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&Array.isArray(d.blocks)&&Array.isArray(d.prefs)){st=d;return}}catch(e){} blank()}
+  var NMSG='面談の日時をお知らせします。都合が悪いときは、担任にお知らせください。';
+  var st, sel=null;
+  function blank(){st=fill({len:15,gap:5,blocks:[],num:0,prefs:[]})}
+  // 前の版で保存した内容には無い項目を、ここで足す
+  function fill(d){
+    if(!d.extra||typeof d.extra!=='object')d.extra={};
+    if(!Array.isArray(d.closed))d.closed=[];
+    if(!d.pins||typeof d.pins!=='object')d.pins={};
+    if(!d.fixed||typeof d.fixed!=='object')d.fixed=null;
+    if(typeof d.ntitle!=='string')d.ntitle='面談のお知らせ';
+    if(typeof d.nmsg!=='string')d.nmsg=NMSG;
+    return d;
+  }
+  function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&Array.isArray(d.blocks)&&Array.isArray(d.prefs)){st=fill(d);return}}catch(e){} blank()}
   function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+  function hasData(){return st.blocks.length>0||st.num>0}
   function sample(){
-    st={len:15,gap:5,num:10,blocks:[{d:'2027-03-08',s:'15:30',e:'16:30'},{d:'2027-03-09',s:'15:30',e:'16:30'},{d:'2027-03-10',s:'15:30',e:'16:30'}],
-    prefs:[[0,1,''],[0,'',''],[0,2,''],[1,0,''],[1,2,''],[1,'',''],[2,0,''],[2,1,''],[0,1,2],['','','']]};
+    st=fill({len:15,gap:5,num:10,blocks:[{d:'2027-03-08',s:'15:30',e:'16:30'},{d:'2027-03-09',s:'15:30',e:'16:30'},{d:'2027-03-10',s:'15:30',e:'16:30'}],
+    prefs:[[0,1,''],[0,'',''],[0,2,''],[1,0,''],[1,2,''],[1,'',''],[2,0,''],[2,1,''],[0,1,2],['','','']]});
   }
   function min(t){var m=/^(\d{1,2}):(\d{2})/.exec(t||'');return m?+m[1]*60+ +m[2]:null}
   function hm(n){return Math.floor(n/60)+':'+('0'+n%60).slice(-2)}
@@ -177,6 +260,25 @@ function assign(cap, prefs){
     return '';
   }
   function cntText(b){return complete(b)?starts(b).length+'人まで':''}
+  function slots(){
+    var out=[];
+    st.blocks.forEach(function(b,bi){starts(b).forEach(function(t,i){out.push({key:b.d+'|'+t,d:b.d,s:t,e:t+(+st.len),b:bi,i:i})})});
+    return out.sort(function(x,y){return x.d<y.d?-1:x.d>y.d?1:x.s-y.s});
+  }
+  function cond(n){return st.extra[n]||{}}
+  function sibOf(n){var c=cond(n),t=min(c.t);return c.d&&t!==null?{d:c.d,t:t}:null}
+  function wishes(n){
+    var seen=[];
+    (st.prefs[n-1]||[]).forEach(function(v){if(v!==''&&st.blocks[v]&&starts(st.blocks[v]).length&&seen.indexOf(v)<0)seen.push(v)});
+    return seen;
+  }
+  function people(){
+    var out=[];
+    for(var n=1;n<=st.num;n++)out.push({n:n,prefs:wishes(n),long:!!cond(n).long,sib:sibOf(n),pin:st.pins[n]});
+    return out;
+  }
+  function current(list){return st.fixed||plan(list,people(),st.closed,+st.len)}
+
   function renderBlocks(){
     var box=$('blocks'); box.innerHTML='';
     st.blocks.forEach(function(b,i){
@@ -213,54 +315,230 @@ function assign(cap, prefs){
     }
     box.appendChild(t);
   }
+  function renderConds(){
+    var box=$('conds'); box.innerHTML='';
+    Object.keys(st.extra).forEach(function(n){
+      var c=st.extra[n], r=document.createElement('div'); r.className='tk-cond';
+      r.innerHTML='<label>番号 <select></select></label><label><input type="checkbox"> 長め(2枠)</label><label>きょうだいの面談 <input type="date"> <input type="time" step="300"></label><button type="button">この条件を消す</button>';
+      var s=r.querySelector('select'), i=r.querySelectorAll('input');
+      for(var k=1;k<=Math.max(st.num,+n);k++)if(k===+n||!st.extra[k])s.add(new Option(k+'番',k));
+      s.value=n; i[0].checked=!!c.long; i[1].value=c.d||''; i[2].value=c.t||'';
+      s.onchange=function(){delete st.extra[n];st.extra[s.value]=c;save();renderConds();calc()};
+      i[0].onchange=function(){c.long=i[0].checked;save();calc()};
+      i[1].onchange=function(){c.d=i[1].value;save();calc()};
+      i[2].onchange=function(){c.t=i[2].value;save();calc()};
+      r.querySelector('button').onclick=function(){delete st.extra[n];save();renderConds();calc()};
+      box.appendChild(r);
+    });
+  }
+
+  // 事実だけを並べる(入れなかった理由の手がかり)
+  function why(n,list){
+    var w=wishes(n), lines=w.map(function(b,rank){
+      var cap=starts(st.blocks[b]).length, many=0;
+      for(var m=1;m<=st.num;m++)if(wishes(m).indexOf(b)>=0)many++;
+      var shut=list.filter(function(x){return x.b===b&&st.closed.indexOf(x.key)>=0}).length;
+      return '第'+(rank+1)+'希望 '+label(st.blocks[b],b)+' は'+cap+'枠に希望'+many+'人'+(shut?'(使わない枠が'+shut+')':'');
+    });
+    if(cond(n).long)lines.push('長めの面談なので、続いた2枠が必要です');
+    if(sibOf(n))lines.push('きょうだいの面談と重なる時間は外しています');
+    return lines.join('、');
+  }
   function calc(){
     var R=$('res'), msg=problem();
+    $('act').hidden=$('how').hidden=true;$('slips').innerHTML='';
     if(msg){R.innerHTML='<span class="err">'+msg+'</span>';return}
-    var cap=st.blocks.map(function(b){return starts(b).length});
-    var all=cap.reduce(function(a,b){return a+b},0);
-    if(!all&&st.blocks.some(complete)){R.innerHTML='<span class="err">どの時間帯にも、面談が1人も入りません。時間帯か、1人の面談の時間を見直してください。</span>';return}
+    var list=slots(), all=list.length;
+    if(!all&&st.blocks.some(complete)&&!st.fixed){R.innerHTML='<span class="err">どの時間帯にも、面談が1人も入りません。時間帯か、1人の面談の時間を見直してください。</span>';return}
     if(!all||!(st.num>0)){R.innerHTML='<span class="note">面談できる時間帯と、人数を入れてください。</span>';return}
-    var list=[], none=[];
-    for(var p=0;p<st.num;p++){
-      var seen=[];
-      (st.prefs[p]||[]).forEach(function(v){if(v!==''&&cap[v]!==undefined&&seen.indexOf(v)<0)seen.push(v)});
-      list.push(seen); if(!seen.length)none.push(p+1);
+    $('act').hidden=$('how').hidden=false;
+    $('decide').hidden=!!st.fixed; $('redo').hidden=!st.fixed; $('unpin').hidden=!Object.keys(st.pins).length;
+    var lay=layout(list,current(list)), who=lay.who, tail=lay.tail, placed=lay.placed;
+    var ok=0, rank=[0,0,0], ng=[], none=[], lost=[], bad=[];
+    for(n=1;n<=st.num;n++){
+      var w=wishes(n), s=placed[n], sib=sibOf(n);
+      if(s){
+        ok++; var k=w.indexOf(s.b);
+        if(k>=0)rank[k]++; else if(w.length)bad.push(n+'番は、希望にない時間です');
+        var end=s.e; list.forEach(function(z){if(tail[z.key]===n)end=z.e});
+        if(sib&&sibCost(sib,s.d,s.s,end,+st.len)===null)bad.push(n+'番は、きょうだいの面談と重なります');
+        if(cond(n).long&&end===s.e)bad.push(n+'番は長めの面談ですが、1枠だけです');
+      }
+      else if(st.fixed&&st.fixed[n])lost.push(n);
+      else if(w.length)ng.push(n);
+      if(!w.length&&!s)none.push(n);
     }
-    var got=assign(cap,list), ok=0, ng=[], rank=[0,0,0];
-    got.forEach(function(b,p){if(b>=0){ok++;rank[list[p].indexOf(b)]++}else if(list[p].length)ng.push(p+1)});
     var h='<div id="head">'+st.num+'人中 '+ok+'人の時間が決まりました</div>';
     h+='<div id="ranks">第1希望 '+rank[0]+'人 ／ 第2希望 '+rank[1]+'人 ／ 第3希望 '+rank[2]+'人</div>';
-    var most=Math.max.apply(null,cap);
-    // 時間帯を日付と時刻の順に並べる
-    var order=st.blocks.map(function(_,i){return i}).filter(function(i){return cap[i]}).sort(function(x,y){var a=st.blocks[x],b=st.blocks[y];return a.d<b.d?-1:a.d>b.d?1:min(a.s)-min(b.s)});
+    if(st.fixed)h+='<p class="note noprint">決めた時間割りを表示しています。希望や条件を直しても、時間割りは動きません。</p>';
+    var days=[]; list.forEach(function(x){if(days.indexOf(x.b)<0)days.push(x.b)});
+    var most=Math.max.apply(null,days.map(function(b){return starts(st.blocks[b]).length}));
     h+='<table id="times">';
-    order.forEach(function(i){
-      var b=st.blocks[i], who=[]; got.forEach(function(x,p){if(x===i)who.push(p+1)});
-      h+='<tr><th>'+day(b.d)+'</th>';
-      starts(b).forEach(function(t,k){
-        var time='<span>'+hm(t)+'〜'+hm(t+(+st.len))+'</span></td>';
-        h+=who[k]?'<td><b>'+who[k]+'番</b>'+time:'<td class="free"><b>空き</b>'+time;
+    days.forEach(function(bi){
+      var row=list.filter(function(x){return x.b===bi});
+      h+='<tr><th>'+day(row[0].d)+'</th>';
+      row.forEach(function(x){
+        var n=who[x.key], t=tail[x.key], shut=!n&&!t&&st.closed.indexOf(x.key)>=0;
+        var name=n?n+'番':t?t+'番の続き':shut?'使わない':'空き';
+        h+='<td data-k="'+x.key+'" tabindex="0" role="button" class="'+(n||t?'':shut?'closed':'free')+(sel===x.key?' sel':'')+'"><b>'+name+'</b><span>'+hm(x.s)+'〜'+hm(x.e)+'</span>'+(n&&st.pins[n]===x.key?'<i class="noprint">固定</i>':'')+'</td>';
       });
-      for(var k=cap[i];k<most;k++)h+='<td></td>';
+      for(var k=row.length;k<most;k++)h+='<td></td>';
       h+='</tr>';
     });
     h+='</table>';
-    if(ng.length)h+='<div class="ng" id="ng">希望の時間帯に入れなかった番号：'+ng.join('、')+'</div>';
+    if(ng.length)h+='<div class="ng" id="ng">'+(st.fixed?'まだ時間が決まっていない番号：':'希望の時間帯に入れなかった番号：')+ng.join('、')+'</div><div class="note noprint" id="why">'+ng.map(function(n){return n+'番…'+why(n,list)}).join('<br>')+'</div>';
+    if(lost.length)h+='<div class="ng" id="lost">時間が未定になった番号(時間帯の変更や、長めの面談との重なり)：'+lost.join('、')+'</div>';
+    if(bad.length)h+='<div class="ng noprint" id="bad">確かめてください：'+bad.join('。')+'</div>';
     if(none.length)h+='<div class="ng" id="none">希望がまだの番号：'+none.join('、')+'</div>';
+    var rest=[];for(n=1;n<=st.num;n++)if(!placed[n])rest.push(n);
+    if(rest.length)h+='<div class="row noprint" id="rest"><span class="note">手で入れるときは、番号を押してから、空きのますを押します。</span>'+rest.map(function(n){return '<button type="button" data-n="'+n+'"'+(sel===n?' class="on" aria-pressed="true"':'')+'>'+n+'番</button>'}).join('')+'</div>';
     R.innerHTML=h;
+    $('fill').hidden=!(st.fixed&&rest.some(function(n){return wishes(n).length}));$('fillmsg').textContent='';
+    slips(list,placed,tail);
   }
-  function render(){$('len').value=st.len;$('gap').value=st.gap;$('num').value=st.num||'';renderBlocks();renderPrefs();calc()}
+  function slips(list,placed,tail){
+    var box=$('slips');
+    Object.keys(placed).forEach(function(n){
+      var x=placed[n], end=x.e; list.forEach(function(z){if(tail[z.key]===+n)end=z.e});
+      var d=document.createElement('div'); d.className='slip';
+      [['h3',st.ntitle],['p','出席番号 '+n+'番'],['p',day(x.d)+' '+hm(x.s)+'〜'+hm(end)],['p',st.nmsg]].forEach(function(a,i){var e=document.createElement(a[0]);e.textContent=a[1];if(i===2)e.className='when';d.appendChild(e)});
+      box.appendChild(d);
+    });
+  }
+
+  // 時間割りの中身から、どの枠にだれがいるかを作る。1枠目を全員分置いてから、長めの2枠目を空いている所にだけ置く
+  function layout(list,got){
+    var at={}, who={}, tail={}, placed={}, n;
+    list.forEach(function(x){at[x.key]=x});
+    for(n=1;n<=st.num;n++){var x=at[got[n]];if(x&&!who[x.key]){who[x.key]=n;placed[n]=x}}
+    Object.keys(placed).forEach(function(k){
+      if(!cond(k).long)return;var x=placed[k];
+      var y=list.filter(function(z){return z.b===x.b&&z.i===x.i+1})[0];
+      if(y&&!who[y.key]&&!tail[y.key])tail[y.key]=+k;
+    });
+    return {who:who,tail:tail,placed:placed};
+  }
+  // 決めた時間割りはそのままにして、まだの番号だけを空きに入れる
+  function fillRest(){
+    var list=slots(), placed=layout(list,current(list)).placed;
+    var ps=people().map(function(p){p.pin=placed[p.n]?placed[p.n].key:null;return p});
+    var got=plan(list,ps,st.closed,+st.len);
+    var added=[];
+    for(var n=1;n<=st.num;n++)if(!placed[n]&&got[n]){st.fixed[n]=got[n];added.push(n)}
+    save();calc();
+    $('fillmsg').textContent=added.length?added.join('、')+'番を、空きに入れました。':'希望の時間帯に空きがないので、入れられませんでした。';
+  }
+
+  // ---- 手で直す
+  function freeze(){if(!st.fixed)st.fixed=current(slots())}
+  function press(key){
+    var list=slots(), got=current(list);
+    var owner=function(k){
+      for(var n=1;n<=st.num;n++)if(got[n]===k)return n;
+      var x=list.filter(function(z){return z.key===k})[0];
+      var prev=x&&list.filter(function(z){return z.b===x.b&&z.i===x.i-1})[0];
+      if(prev)for(n=1;n<=st.num;n++)if(got[n]===prev.key&&cond(n).long)return n;
+      return 0;
+    };
+    var shut=st.closed.indexOf(key);
+    if(typeof sel==='number'){
+      var num=sel;sel=null;
+      if(owner(key))return calc();
+      freeze();st.fixed[num]=key;st.pins[num]=key;if(shut>=0)st.closed.splice(shut,1);
+      save();return calc();
+    }
+    if(!sel){
+      if(shut>=0&&!owner(key)){st.closed.splice(shut,1);save();return calc()}
+      sel=key;return calc();
+    }
+    var a=sel, na=owner(a), nb=owner(key); sel=null;
+    if(a===key){
+      if(!na){st.closed.push(key);save()}
+      return calc();
+    }
+    if((!na&&!nb)||na===nb){sel=key;return calc()}
+    freeze();
+    var from=na?got[na]:a, to=nb?got[nb]:key;
+    [[na,to],[nb,from]].forEach(function(m){
+      if(!m[0])return;
+      st.fixed[m[0]]=m[1];st.pins[m[0]]=m[1];
+      var i=st.closed.indexOf(m[1]);if(i>=0)st.closed.splice(i,1);
+    });
+    save();calc();
+  }
+  $('res').addEventListener('click',function(e){
+    var b=e.target.closest('button[data-n]');if(b){var n=+b.dataset.n;sel=sel===n?null:n;return calc()}
+    var td=e.target.closest('td[data-k]');if(td)press(td.dataset.k);
+  });
+  $('fill').onclick=fillRest;
+  $('res').addEventListener('keydown',function(e){
+    var td=e.target.closest('td[data-k]');if(!td||(e.key!=='Enter'&&e.key!==' '))return;
+    e.preventDefault();var k=td.dataset.k;press(k);var n=$('res').querySelector('td[data-k="'+k+'"]');if(n)n.focus();
+  });
+  $('decide').onclick=function(){freeze();save();calc()};
+  $('redo').onclick=function(){
+    if(!confirm('今の時間割りをやめて、希望から組み直します。固定した番号は動きません。家庭に知らせた後の場合は、時間が変わることがあります。よろしいですか。'))return;
+    st.fixed=null;sel=null;save();calc();
+  };
+  $('unpin').onclick=function(){st.pins={};save();calc()};
+
+  // ---- 希望の貼り付け
+  function norm(v){return String(v).normalize('NFKC').replace(/\s/g,'').replace(/[～~−-]/g,'〜')}
+  function take(){
+    var map={};st.blocks.forEach(function(b,i){if(complete(b))map[norm(label(b,i))]=i});
+    if(!Object.keys(map).length){$('preport').textContent='先に、面談できる時間帯を入れてください。';return}
+    var lines=$('paste').value.split(/\r?\n/), seen={}, bad=[], done=0, max=st.num;
+    var head=(lines[0]||'').split('\t'), col=-1;
+    head.forEach(function(c,i){if(col<0&&/番号/.test(c))col=i});
+    lines.forEach(function(line,li){
+      if(!line.trim()||(li===0&&col>=0))return;
+      var cells=line.split('\t'), n=0, w=[], unknown=[];
+      var numOf=function(c){var m=/^(\d{1,2})番?$/.exec(norm(c));return m&&+m[1]>=1&&+m[1]<=45?+m[1]:0};
+      if(col>=0)n=numOf(cells[col]||'');else cells.some(function(c){n=numOf(c);return n});
+      cells.forEach(function(c){
+        if(map[norm(c)]!==undefined)w.push(map[norm(c)]);
+        else if(/\d+\/\d+|\d+:\d\d〜/.test(norm(c))&&!/^\d{4}[\/〜]/.test(norm(c)))unknown.push(c.trim());
+      });
+      if(!n){bad.push((li+1)+'行目：番号が読めないので、入れていません');return}
+      if(!w.length){bad.push((li+1)+'行目('+n+'番)：時間帯の名前に合う希望がないので、入れていません');return}
+      if(unknown.length)bad.push((li+1)+'行目('+n+'番)：合わない希望があります「'+unknown.join('」「')+'」');
+      if(seen[n])bad.push(n+'番の回答が2つ以上あります。下の行を使いました');
+      seen[n]=true;max=Math.max(max,n);
+      st.prefs[n-1]=[0,1,2].map(function(k){return w[k]===undefined?'':w[k]});
+    });
+    done=Object.keys(seen).length;st.num=max;
+    for(var i=0;i<max;i++)if(!st.prefs[i])st.prefs[i]=['','',''];
+    save();render();
+    $('preport').textContent=done+'人の希望を入れました。'+(bad.length?'\n'+bad.join('\n'):'');
+  }
+  $('take').onclick=take;
+  $('copyl').onclick=function(){
+    var t=st.blocks.map(function(b,i){return complete(b)?label(b,i):''}).filter(Boolean).join('\n');
+    if(!t){$('pinfo').textContent='先に、面談できる時間帯を入れてください。';return}
+    var no=function(){$('pinfo').textContent='コピーできませんでした。次を選んでコピーしてください。\n'+t};
+    if(!navigator.clipboard)return no();
+    navigator.clipboard.writeText(t).then(function(){$('pinfo').textContent='コピーしました。'},no);
+  };
+
+  function render(){$('len').value=st.len;$('gap').value=st.gap;$('num').value=st.num||'';$('ntitle').value=st.ntitle;$('nmsg').value=st.nmsg;renderBlocks();renderPrefs();renderConds();calc()}
   function counts(){var c=document.querySelectorAll('.blk .cnt');st.blocks.forEach(function(b,i){if(c[i])c[i].textContent=cntText(b)})}
   $('len').oninput=function(){st.len=$('len').value;save();counts();calc()};
   $('gap').oninput=function(){st.gap=$('gap').value;save();counts();calc()};
   $('num').onchange=function(){st.num=Math.min(45,Math.max(0,Math.floor(+$('num').value)||0));save();render()};
   $('add').onclick=function(){var l=st.blocks[st.blocks.length-1];st.blocks.push({d:'',s:l?l.s:'15:30',e:l?l.e:'16:30'});save();render()};
-  $('sample').onclick=function(){sample();save();render()};
-  $('clear').onclick=function(){blank();save();render()};
-  $('print').onclick=function(){window.print()};
+  $('addc').onclick=function(){
+    for(var n=1;n<=st.num;n++)if(!st.extra[n]){st.extra[n]={long:false,d:'',t:''};save();renderConds();return calc()}
+  };
+  $('ntitle').oninput=function(){st.ntitle=$('ntitle').value;save();calc()};
+  $('nmsg').oninput=function(){st.nmsg=$('nmsg').value;save();calc()};
+  $('sample').onclick=function(){if(hasData()&&!confirm('今の内容を消して、例を入れます。よろしいですか。'))return;sample();sel=null;save();render()};
+  $('clear').onclick=function(){if(hasData()&&!confirm('入れた内容を全部消します。よろしいですか。'))return;blank();sel=null;$('paste').value='';$('preport').textContent='';save();render()};
+  $('print').onclick=function(){document.body.classList.remove('slips');window.print()};
+  $('nprint').onclick=function(){if(!$('slips').children.length)return;document.body.classList.add('slips');window.print()};
+  window.addEventListener('afterprint',function(){document.body.classList.remove('slips')});
   load(); render();
 })();
 </script>
-<!--ak-doc--><div class="ak-doc"><h2>できること</h2><p>面談できる時間帯を入れて、番号ごとの第1〜第3希望を選ぶと、時間が重ならないように割り振ります。入れなかった番号や、希望がまだの番号も分かります。</p><h2>使い方</h2><ol class="ak-steps"><li>面談できる日と時間帯を入れます。</li><li>番号ごとに第1〜第3希望を選びます。</li><li>時間割りを見直してから印刷します。</li></ol><h2>こんな場面で</h2><p>三者面談の希望調査を集めたあと、時間が重ならないように予定を組みたいとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>入れた内容はどこに残りますか</dt><dd>この端末のブラウザにだけ残り、外には送りません。共用の端末では、使い終わったら「全部消す」を押してください。名前などの個人情報は入れないでください。</dd><dt>印刷できますか</dt><dd>「結果を印刷する」で印刷できます。配る前に、結果を必ず見直してください。</dd><dt>希望が出ていない番号はどうなりますか</dt><dd>入れなかった番号や、希望がまだの番号として分かります。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。</dd></dl><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../gyakusan/">締切の逆算表</a><span>準備の締切を逆算します。</span></li><li><a href="../matome/">取りまとめ集計</a><span>Formsの回答でまだの番号を確かめます。</span></li></ul></div><!--/ak-doc-->
+<!--ak-doc--><div class="ak-doc"><p class="ak-up">更新 2027-01-02:手での入れ替えと固定、長めの面談、きょうだいの条件、希望の表の貼り付け、家庭へのお知らせの印刷を足しました。</p><h2>できること</h2><p>番号ごとの第1〜第3希望から、重ならない面談の時間割りを作ります。手で入れ替えて固定でき、長めの面談ときょうだいの条件にも対応。家庭へのお知らせも印刷できます。</p><h2>使い方</h2><ol class="ak-steps"><li>面談できる日と時間帯を入れます。</li><li>番号ごとの第1〜第3希望を、選ぶか表で貼ります。</li><li>時間のますを2つ押して直し、時間割りとお知らせを印刷します。</li></ol><h2>こんな場面で</h2><p>三者面談の希望調査を集めたあと、時間が重ならないように予定を組みたいとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>入れた内容はどこに残りますか</dt><dd>この端末のブラウザにだけ残り、外には送りません。共用の端末では、使い終わったら「全部消す」を押してください。名前などの個人情報は入れないでください。</dd><dt>印刷できますか</dt><dd>時間割りは「結果を印刷する」、番号ごとに切り取るお知らせは「お知らせを印刷する」で印刷できます。配る前に、結果を必ず見直してください。</dd><dt>知らせた後に、時間が勝手に変わりませんか</dt><dd>「この時間割りで決める」を押すか、ますを手で直すと、希望を直しても時間割りは動きません。面談の長さや時間帯を変えて枠がなくなった番号は、未定として知らせます。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。</dd></dl><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../gyakusan/">締切の逆算表</a><span>準備の締切を逆算します。</span></li><li><a href="../matome/">取りまとめ集計</a><span>Formsの回答でまだの番号を確かめます。</span></li></ul></div><!--/ak-doc-->
 <style>@media print{.ak-keisoku{display:none!important}}</style><p class="ak-keisoku" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px">このページは、閲覧状況を Cloudflare で集計しています。くわしくは <a href="../privacy.html" style="color:inherit">プライバシーポリシー</a></p><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "97590b34d9364787a3d10c04e94ed76c"}'></script><!-- End Cloudflare Web Analytics --><!--ak-links--><style>@media print{.ak-links{display:none!important}}</style><p class="ak-links" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px"><a href="../terms.html" style="color:inherit">利用条件</a></p><!--/ak-links-->
 </body></html>

@@ -5,6 +5,7 @@ const c=(...s)=>async p=>{for(const x of s)await p.click(x)};
 const sample=c('#sample');
 // id:[フォルダ, 操作, 切り出しの始まり, 終わり, 高さの上限]
 const T={
+"pairtalk":["pairtalk",async p=>{await p.selectOption('#sample','talk');await p.waitForTimeout(400)},"h2","#scroll",1100],
 "tairyoku":["tairyoku",async p=>{await p.click('#sample')},"h1","#big",1100],
 "link":["link",async p=>{for(const [g,n,u] of [['校務','出張の手引き','https://example.com/trip'],['校務','行事予定表','https://example.com/calendar'],['授業','英語の音声教材','https://example.com/audio']]){await p.fill('#name',n);await p.fill('#group',g);await p.fill('#url',u);await p.click('#form button')}},"h1","#list",1100],
 "bingo":["bingo",async p=>{},"#pnote","#out",1100],

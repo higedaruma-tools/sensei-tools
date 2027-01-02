@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>ペアトーク対戦 - あきこま</title>
+<meta name="description" content="お題と答えの表から、班対抗のタイムアタックと、ペアで言い合うプリントを作ります。英語の会話練習にも、各教科の一問一答にも使えます。">
+<!--ak-font--><link rel="preload" href="../fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/num.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22-4%20-4%2032%2032%22%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M-4-4h32v32H-4z%22/%3E%3Cpath%20fill%3D%22%2300523f%22%20d%3D%22M0%200h7v7H0zM8.5%200h7v7h-7zM17%200h7v7h-7zM0%208.5h7v7H0zM17%208.5h7v7h-7zM0%2017h7v7H0zM8.5%2017h7v7h-7zM17%2017h7v7h-7z%22/%3E%3C/svg%3E" type="image/svg+xml"><!--/ak-font--><style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;color:#000;background:#fff}
+#app{max-width:900px;margin:0 auto;padding:16px}
+h1{font-size:1.2rem;margin:0 0 6px}
+.badge{display:inline-block;font-size:.8rem;color:#00523f;margin-left:8px}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:10px 0}
+input,select,textarea{font:inherit;font-size:1.05rem;padding:7px;border:1px solid #7d8884;border-radius:6px}
+input[type=number]{width:5.5em}
+button{font:inherit;font-size:1.05rem;padding:10px 18px;border:1px solid #7d8884;background:#fff;border-radius:6px;cursor:pointer}
+button.main{background:#00523f;border-color:#00523f;color:#fff;font-weight:700}
+.note{color:#56615d;font-size:.9rem;margin:4px 0}
+#src{width:100%;font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;line-height:1.7;tab-size:24;white-space:pre;overflow:auto}
+#warn{color:#b3261e;font-weight:700;white-space:pre-line}
+details{margin:10px 0}summary{cursor:pointer;color:#00523f;font-weight:700;padding:6px 0}
+#scroll{overflow-x:auto;border:1px solid #7d8884}
+/* 紙。端末の書体を使う(同梱の書体は字が限られるため) */
+#paper{width:210mm;margin:0 auto;padding:10mm;background:#fff;color:#000;font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;font-size:12pt;line-height:1.6}
+#paper h2{font-size:1.5em;margin:0;padding:0;line-height:1.4}
+#paper .tk-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:2px solid #000;padding-bottom:4px;margin-bottom:8px}
+#paper .tk-name{white-space:pre;font-size:.85em;border-bottom:1px solid #000}
+#paper .tk-sec{font-weight:700;margin:8px 0 0;break-after:avoid}
+#paper .tk-pair{display:grid;grid-template-columns:1fr 1fr;break-inside:avoid}
+#paper .tk-cell{display:flex;gap:.6em;padding:6px 10px 6px 0;overflow-wrap:anywhere;white-space:pre-wrap;min-width:0}
+#paper .tk-cell+.tk-cell{border-left:2px dotted #000;padding-left:14px}
+#paper .tk-num{flex:none;display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.5em;border:1px solid #000;border-radius:50%;font-size:.8em;line-height:1;margin-top:.15em}
+#paper .tk-cell+.tk-cell .tk-num{background:#000;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#paper .tk-line{flex:1;border-bottom:1px solid #000;min-height:1.6em}
+#paper .tk-hint{display:block;font-size:.8em}
+#paper u{text-underline-offset:3px}
+#paper .tk-box,#show .tk-box{border:1px solid currentColor;padding:0 .15em}
+#paper table{border-collapse:collapse;width:100%;margin-top:12px;font-size:.8em;break-inside:avoid}
+#paper th,#paper td{border:1px solid #000;padding:3px 6px;background:#fff;color:#000;font-weight:400;text-align:left;height:2em}
+#paper td+td,#paper th+th{width:3.6em}
+/* 対戦の画面 */
+#show{position:fixed;inset:0;z-index:20;background:#fff;color:#1c211f;display:flex;flex-direction:column;overflow:auto}
+#show[hidden]{display:none}
+#show .tk-scores{display:flex;flex-wrap:wrap;border-bottom:2px solid #00523f}
+#show .tk-team{flex:1;min-width:5em;text-align:center;padding:6px 4px;border-right:1px solid #dde2e0}
+#show .tk-team b{display:block;font-size:clamp(24px,4vw,48px);line-height:1.2}
+#show .tk-team.now{background:#00523f;color:#fff}
+#show .tk-mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:safe center;text-align:center;padding:12px 4vw;min-height:0;overflow:auto}
+#show .tk-info{display:flex;flex-wrap:wrap;justify-content:center;gap:24px;align-items:baseline;font-size:clamp(18px,2.4vw,28px)}
+#show .tk-time{font-size:clamp(36px,6vw,72px);font-weight:700;font-variant-numeric:tabular-nums}
+#show .tk-time.tk-low{color:#b3261e}
+#show .tk-q{flex:none;font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;font-weight:700;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap;max-width:100%;margin:2vh 0}
+#show .tk-sub{font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;font-size:clamp(16px,2.2vw,28px);color:#56615d;white-space:pre-wrap;overflow-wrap:anywhere}
+#show .tk-btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:10px}
+#show .tk-btns button{min-height:52px;font-size:18px}
+#show .tk-list{width:100%;max-width:60em;text-align:left;font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;font-size:clamp(16px,2vw,24px)}
+#show .tk-list>div{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-bottom:1px solid #dde2e0;padding:6px 0;overflow-wrap:anywhere}
+#show .tk-rank{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:center;font-size:clamp(20px,3vw,36px);margin:12px 0}
+#show .tk-rank button{font-size:16px;margin-left:6px;padding:4px 12px}
+@media print{
+  body>*:not(#app),#app>*:not(#scroll){display:none!important}
+  #app{padding:0;max-width:none}
+  #scroll{border:0;overflow:visible}
+  #paper{width:auto;padding:0;margin:0}
+}
+@page{size:A4;margin:12mm}
+/*ak*/
+/* 道具の共通デザイン。直すときは tools-src/tool.css を直して python3 tools-src/apply.py
+   書体は fonts/ の BIZ UDPゴシック(400と700だけ)。太字=見出し・主なボタン・数字と結果 / 普通=説明・ラベル・ほかのボタン
+   フォントは開いたときに決まった3つだけを読む。入力した文字で通信が起きる作り(unicode-range の分割)にはしない */
+@font-face{font-family:"Akikoma UDP";font-weight:400;font-display:swap;src:url(../fonts/regular-core.woff2) format("woff2")}
+@font-face{font-family:"Akikoma UDP";font-weight:700;font-display:swap;src:url(../fonts/bold-core.woff2) format("woff2")}
+@font-face{font-family:"Akikoma Num";font-weight:700;font-display:swap;src:url(../fonts/num.woff2) format("woff2")}
+body{font-family:"Akikoma UDP","BIZ UDPGothic","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif}
+.ak-bar{display:none}
+@media screen{
+:root{--key:#00523f;--key2:#0b6a53;--tint:#dcebe6;--ink:#1c211f;--sub:#56615d;--line:#dde2e0;--edge:#8b9692;--soft:#f4f6f5;--r:6px;--num:"Akikoma Num","Akikoma UDP",monospace;--pad:max(20px,calc((100vw - 1040px)/2));color-scheme:light}
+html{-webkit-text-size-adjust:100%}
+body{background:#fff;color:var(--ink);line-height:1.7}
+:focus-visible{outline:3px solid var(--key);outline-offset:2px}
+.ak-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;padding:0 var(--pad);border-bottom:1px solid var(--line)}
+.ak-bar a{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);text-decoration:none;font-weight:400;font-size:14px}.ak-bar a:first-child{font-weight:700;font-size:18px}.ak-bar a:hover{color:var(--key);text-decoration:underline;text-underline-offset:5px}.ak-bar a:first-child:hover{text-decoration:none}.ak-bar svg{width:20px;height:20px;fill:var(--key)}
+:fullscreen .ak-bar{display:none}
+#app{max-width:none;padding:clamp(20px,3vw,36px) var(--pad) 72px}
+h1,body>header h1{font-size:clamp(24px,3vw,32px);font-weight:700;line-height:1.45;margin:0 0 6px}
+h1 .badge{display:block;margin:2px 0 0}
+.badge{background:none;border:0;padding:0;border-radius:0;color:var(--key);font-size:14px;font-weight:400;line-height:1.7}
+h2{font-size:20px;font-weight:700;line-height:1.5;margin-top:32px;margin-bottom:8px}
+.note,.legend{font-size:14px;line-height:1.75;color:var(--sub);max-width:52em}
+.row{gap:10px 14px;margin:14px 0}
+button{border:1px solid var(--edge);color:var(--ink);background:#fff;border-radius:var(--r);font-weight:400}
+button:hover:not(:disabled){border-color:var(--key);box-shadow:inset 0 0 0 1px var(--key)}
+#sbar button,.row button,.btns button,button.main,#tabs button,#app>button{border-radius:var(--r);padding:9px 18px;min-height:46px;font-size:16px}
+button.main,.tab.on{background:var(--key);border-color:var(--key);color:#fff;font-weight:700}button.main:hover:not(:disabled){background:var(--key2)}
+button.stop{background:#b3261e;border-color:#b3261e}
+button.on{background:var(--key);border-color:var(--key);color:#fff}
+input,select,textarea{border-color:var(--edge);border-radius:var(--r);background-color:#fff;color:var(--ink)}
+.row input:not([type=checkbox]):not([type=radio]),.row select{min-height:46px;padding:8px 12px}
+input[type=checkbox],input[type=radio]{accent-color:var(--key);width:18px;height:18px;vertical-align:-3px}
+textarea{padding:12px 14px}
+th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-color:var(--soft)}
+/* 一番見たい結果は、緑の面に白い文字 */
+#big:has(>.t),.plan,#now,#today,#stage:has(>#big),#disp{background:var(--key);border:0;border-radius:var(--r);color:#fff;padding:26px 24px;margin:20px 0}
+#big>.t,.plan>.t,#now .t,#today .t{color:#fff;font-size:16px;font-weight:400}
+#big>.v,#today .v,#now .v{font-family:var(--num);font-size:clamp(48px,9vw,112px);line-height:1.15}.plan>.v{font-size:clamp(24px,3.4vw,40px);line-height:1.4}
+.plan .chip,#stage .chip{color:var(--ink)}#stage #count{color:#fff}
+#stage>#big{font-family:var(--num);color:#fff;font-size:clamp(110px,26vw,300px)}#stage>#big.done{color:#fff;font-size:clamp(28px,6vw,56px)}
+/* 結果のまとまりは、上の線で区切る */
+#res:has(#head),#res:has(#big){border:0;border-top:2px solid var(--key);border-radius:0;padding:18px 0 0;margin-top:16px}#head{font-size:clamp(24px,3.4vw,40px);line-height:1.4}#res>#big{font-size:clamp(40px,7vw,84px);line-height:1.2}
+#verdict,#left{border-radius:var(--r);padding:18px 22px}#verdict{font-size:clamp(20px,2.6vw,28px)}#app a,main a{color:var(--key)}
+#left .v{word-break:normal;overflow-wrap:anywhere;font-size:clamp(26px,3.6vw,44px)}
+/* 番号や班の並び */
+.p,.g,.it,.d:not(td),.c:not(td):not(th),.l,.t:has(>.score):not(.top){background:var(--soft);border-color:transparent;border-radius:var(--r)}
+.t .score{font-family:var(--num)}
+.g .chip,.seat .chip{background:#fff;border-color:transparent}
+.seat{border-radius:4px}
+}
+/* 道具の下の説明(docs.py)。映しているときと印刷には出さない */
+.ak-doc{max-width:46em;margin:56px var(--pad,20px) 0;border-top:2px solid var(--key,#00523f);font-size:16px;line-height:1.8;text-align:left}
+.ak-doc h2{font-size:20px;font-weight:700;line-height:1.5;margin:32px 0 8px;padding:0;border:0;background:none;color:inherit}
+.ak-doc p{margin:0;font-size:16px}
+.ak-doc .ak-up{margin-top:8px;font-size:14px;color:#56615d}
+.ak-steps{list-style:none;counter-reset:s;margin:0;padding:0}
+.ak-doc .ak-steps li{counter-increment:s;display:flex;gap:14px;align-items:baseline;margin:0;padding:10px 0;border-bottom:1px solid #dde2e0}
+.ak-steps li::before{content:counter(s);flex:none;width:1.2em;font-family:"Akikoma Num","Akikoma UDP",monospace;font-size:20px;color:#00523f}
+.ak-faq{margin:0}.ak-faq dt{font-weight:700;padding-top:14px}.ak-faq dd{margin:4px 0 0;padding-bottom:14px;border-bottom:1px solid #dde2e0}
+.ak-rel{list-style:none;margin:0;padding:0}.ak-doc .ak-rel li{margin:0;border-bottom:1px solid #dde2e0}
+.ak-doc .ak-rel a{display:inline-block;padding:10px 0 0;font-weight:700}.ak-rel span{display:block;padding-bottom:10px;font-size:14px;color:#56615d}
+.ak-doc a{color:var(--key,#00523f)}
+:root:fullscreen .ak-doc{display:none}
+@media print{.ak-doc{display:none!important}}
+/*/ak*/
+</style></head><body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
+<div id="app">
+  <h1>ペアトーク対戦<span class="badge">入力した内容は送信されません</span></h1>
+  <p class="note">お題と答えの表を貼ると、班対抗のタイムアタックを映せます。同じ表から、ペアで言い合うプリントも印刷できます。</p>
+  <div class="row">
+    <label>見本を入れる <select id="sample"><option value="">選んでください</option><option value="talk">英語(中学) 会話・過去の文</option><option value="jp">英語(中学) 日本語を英語に</option><option value="el">小学校 英語のあいさつ</option><option value="hs">高校 英語の言いかえ</option><option value="so">社会 一問一答</option><option value="ma">算数 口で計算</option></select></label>
+    <button id="open" type="button">ファイルを開く</button><button id="save" type="button">ファイルに保存</button><input id="file" type="file" accept=".json" hidden>
+  </div>
+  <label for="src"><b>お題の表</b>(表計算から貼り付け。列は左から お題・答え・ヒント。ヒントはなくてもかまいません)</label>
+  <textarea id="src" rows="10" spellcheck="false" placeholder="What time do you get up?&#9;I get up at six.&#10;私は毎朝パンを食べます。&#9;I eat bread every morning.&#9;eat を使う"></textarea>
+  <div class="row"><button type="button" data-ins="&#9;">タブ(次の列)</button><button type="button" data-ins="[[|]]">下線</button><button type="button" data-ins="((|))">囲み</button></div>
+  <p id="warn" role="alert"></p>
+  <details><summary>書き方</summary>
+    <p class="note">1行が1組です。行の先頭に ■ を付けると、プリントの小見出しになります。[[ ]] で囲むと下線、(( )) で囲むと四角の囲みになります。<br>1行目に「お題」「答え」「ヒント」の見出しがあれば、その列を使います。列が4つ以上ある選択問題の表は、1列目をお題、2列目を答えにして、残りは使いません。</p>
+  </details>
+  <div class="row">
+    <label>名前 <input id="title" value="ペアトーク"></label>
+    <label>班の数 <select id="teams"><option>2</option><option>3</option><option>4</option><option>5</option><option selected>6</option><option>7</option><option>8</option></select></label>
+    <label>1つの班の時間 <input id="sec" type="number" min="10" max="600" value="60"> 秒</label>
+  </div>
+  <div class="row">
+    <label><input id="mix" type="checkbox" checked> お題の順を混ぜる</label>
+    <label><input id="flip" type="checkbox"> 答えを見て、お題を言う</label>
+    <button id="start" type="button" class="main">対戦を始める</button>
+  </div>
+  <h2>ペアで使うプリント</h2>
+  <div class="row">
+    <label>右の列 <select id="kind"><option value="both">答えを印刷する</option><option value="blank">書き込む欄にする</option></select></label>
+    <label>文字 <select id="size"><option value="10pt">小さめ</option><option value="12pt" selected>ふつう</option><option value="15pt">大きめ</option></select></label>
+    <label><input id="check" type="checkbox" checked> 自己評価の表を付ける</label>
+    <button id="print" type="button">プリントを印刷する</button>
+  </div>
+  <div id="scroll"><div id="paper"></div></div>
+</div>
+<div id="show" hidden role="dialog" aria-label="対戦の画面"></div>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var OPTS=['title','teams','sec','mix','flip','kind','size','check'],dirty=false,data={items:[],blocks:[],errors:[]};
+  function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
+  // 下線と囲み。入力は文字として入れる(タグとして解釈しない)
+  function rich(into,text){
+    var re=/\[\[([\s\S]*?)\]\]|\(\(([\s\S]*?)\)\)/g,s=String(text),last=0,m;
+    while((m=re.exec(s))){
+      into.append(s.slice(last,m.index));last=re.lastIndex;
+      into.append(m[1]!==undefined?el('u','',m[1]):el('span','tk-box',m[2]));
+    }
+    into.append(s.slice(last));return into;
+  }
+  function table(text){
+    var rows=[],row=[],cur='',q=false,t=String(text).replace(/\r\n?/g,'\n');
+    for(var i=0;i<t.length;i++){
+      var c=t[i];
+      if(q){if(c==='"'){if(t[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
+      else if(c==='"'&&cur===''&&/"(\t|\n|$)/.test(t.slice(i+1)))q=true;
+      else if(c==='\t'){row.push(cur);cur=''}
+      else if(c==='\n'){row.push(cur);rows.push(row);row=[];cur=''}
+      else cur+=c;
+    }
+    row.push(cur);rows.push(row);return rows;
+  }
+  function parse(text){
+    var items=[],blocks=[],errors=[],col=null,wide=false,first=true;
+    table(text).forEach(function(r,n){
+      r=r.map(function(c){return c.trim()});
+      while(r.length&&!r[r.length-1])r.pop();
+      if(!r.length)return;
+      if(/^■/.test(r[0])){blocks.push({head:r[0].replace(/^■\s*/,'')});return}
+      if(first){
+        first=false;
+        var find=function(re){for(var i=0;i<r.length;i++)if(re.test(r[i]))return i;return -1};
+        var a=find(/^(お題|問題|問い|日本語)$/),b=find(/^(答え|正答|解答|英語|英文)$/);
+        if(a>=0&&b>=0){col=[a,b,find(/^ヒント$/)];return}
+      }
+      var c=col||[0,1,r.length===3?2:-1];
+      if(!col&&r.length>3)wide=true;
+      var q=r[c[0]]||'',ans=r[c[1]]||'';
+      if(!q||!ans){errors.push((n+1)+'行目は、お題か答えがないので使いません。');return}
+      var it={q:q,a:ans,h:c[2]>=0?r[c[2]]||'':''};items.push(it);blocks.push(it);
+    });
+    if(wide)errors.unshift('列が4つ以上ある行は、1列目をお題、2列目を答えにしました。');
+    return {items:items,blocks:blocks,errors:errors};
+  }
+
+  // ---- プリント
+  function paper(){
+    var box=$('paper');box.textContent='';box.style.fontSize=$('size').value;
+    if(!data.items.length){box.append(el('p','','ここに、プリントが出ます。表を貼るか、見本を入れてください。'));return}
+    var top=el('div','tk-top');top.append(el('h2','',$('title').value||'ペアトーク'),el('span','tk-name','　　年　　組　　番　名前　　　　　　　　'));box.append(top);
+    var no=0,flip=$('flip').checked,blank=$('kind').value==='blank';
+    data.blocks.forEach(function(b){
+      if(b.head!==undefined){box.append(rich(el('div','tk-sec'),b.head));return}
+      no++;
+      var row=el('div','tk-pair'),L=el('div','tk-cell'),R=el('div','tk-cell'),body=el('div');
+      rich(body,flip?b.a:b.q);
+      if(b.h&&!flip)body.append(rich(el('span','tk-hint','ヒント '),b.h));
+      L.append(el('span','tk-num',no),body);
+      R.append(el('span','tk-num',no),blank?el('span','tk-line'):rich(el('div'),flip?b.q:b.a));
+      row.append(L,R);box.append(row);
+    });
+    if($('check').checked){
+      var t=el('table'),h=t.insertRow();h.append(el('th','','ふり返り　◎よくできた ○できた △もう少し'));
+      for(var i=0;i<6;i++)h.append(el('th','','／'));
+      ['相手を見て話せた','聞こえる声で言えた','つまらずに言えた'].forEach(function(x){var r=t.insertRow();r.insertCell().textContent=x;for(var j=0;j<6;j++)r.insertCell()});
+      box.append(t);
+    }
+  }
+  function refresh(){
+    data=parse($('src').value);
+    $('warn').textContent=data.errors.slice(0,6).join('\n');
+    paper();
+  }
+  var timer;function later(){dirty=true;clearTimeout(timer);timer=setTimeout(refresh,200)}
+
+  // ---- 対戦
+  var G=null,tick=null;
+  function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+  function order(list){return $('mix').checked?shuffle(list.slice()):list.slice()}
+  function begin(){
+    refresh();
+    if(!data.items.length){$('warn').textContent='お題と答えを入れてから始めてください。';$('src').focus();return}
+    var n=+$('teams').value;
+    G={pool:data.items,queue:order(data.items),pos:0,n:n,team:0,score:[],missed:[],phase:'ready',sec:Math.max(10,Math.min(600,+$('sec').value||60)),flip:$('flip').checked,prev:null,undo:[],wrapped:false,review:false,hint:false};
+    for(var i=0;i<n;i++)G.score.push(0);
+    $('show').hidden=false;$('app').inert=true;document.body.style.overflow='hidden';document.activeElement.blur();draw();
+  }
+  function quit(){
+    clearInterval(tick);G=null;$('show').hidden=true;$('app').inert=false;document.body.style.overflow='';
+    if(document.fullscreenElement)document.exitFullscreen();
+    $('start').focus();
+  }
+  // 次のお題。使い切ったら混ぜ直して足す(言えなかった文の回は、足さずに終わる)
+  function item(){
+    if(G.pos>=G.queue.length){
+      if(G.review)return null;
+      G.queue=G.queue.concat(order(G.pool));G.wrapped=true;
+    }
+    return G.queue[G.pos];
+  }
+  function startTurn(){
+    if(G.phase!=='ready')return;
+    if(!item()){G.phase='done';return draw()}
+    G.phase='run';G.end=Date.now()+G.sec*1000;G.left=G.sec;G.prev=null;G.undo=[];G.hint=false;
+    clearInterval(tick);tick=setInterval(function(){
+      if(!G||G.phase!=='run')return;
+      var left=Math.max(0,Math.ceil((G.end-Date.now())/1000));
+      if(left!==G.left){G.left=left;if(!left)endTurn(true);else time()}
+    },200);
+    draw();
+  }
+  function miss(it){if(G.missed.indexOf(it)<0)G.missed.push(it)}
+  function judge(ok){
+    if(G.phase!=='run')return;
+    var it=G.queue[G.pos];
+    G.undo.push({pos:G.pos,score:G.score[G.team],missed:G.missed.slice(),prev:G.prev});
+    if(ok){if(!G.review)G.score[G.team]++;var k=G.missed.indexOf(it);if(k>=0)G.missed.splice(k,1)}else miss(it);
+    G.prev=it;G.pos++;G.hint=false;
+    if(!item())return endTurn(false);
+    draw();
+  }
+  function back(){
+    if(G.phase!=='run'||!G.undo.length)return;
+    var u=G.undo.pop();G.pos=u.pos;G.score[G.team]=u.score;G.missed=u.missed;G.prev=u.prev;G.hint=false;draw();
+  }
+  // 時間切れで出ていたお題も、言えなかった文に入れる。次の班は、その次のお題から
+  function endTurn(timeUp){
+    clearInterval(tick);G.timeUp=timeUp;
+    if(timeUp&&G.pos<G.queue.length){var it=G.queue[G.pos];miss(it);G.prev=it;G.pos++}
+    G.phase=(G.team===G.n-1||(G.review&&G.pos>=G.queue.length))?'last':'over';draw();
+  }
+  function next(){
+    if(G.phase==='over'){G.team++;G.phase='ready';draw()}
+    else if(G.phase==='last'){G.phase='done';draw()}
+  }
+  function restart(list,review){
+    G.team=0;G.phase='ready';G.prev=null;G.review=review;
+    if(!review){G.score=G.score.map(function(){return 0});G.missed=[]}G.queue=order(list);G.pos=0;G.wrapped=false;draw();
+  }
+  function add(i,d){G.score[i]=Math.max(0,G.score[i]+d);draw()}
+
+  function btn(text,key,fn,main){
+    var b=el('button',main?'main':'',text+(key?'('+key+')':''));b.type='button';b.tabIndex=-1;
+    b.addEventListener('click',function(){b.blur();fn()});return b;
+  }
+  function time(){var t=$('show').querySelector('.tk-time');if(t){t.textContent=G.left;t.classList.toggle('tk-low',G.left<=10)}}
+  // お題が画面に入るまで字を小さくする
+  function fit(q){
+    var box=q.parentNode,size=Math.max(24,Math.min(96,Math.round(window.innerWidth/13)));
+    q.style.fontSize=size+'px';
+    while(size>20&&box.scrollHeight>box.clientHeight){size-=4;q.style.fontSize=size+'px'}
+  }
+  function draw(){
+    var s=$('show');s.textContent='';
+    var bar=el('div','tk-scores');
+    for(var i=0;i<G.n;i++){var t=el('div','tk-team'+(i===G.team&&G.phase!=='done'?' now':''),(i+1)+'班');t.append(el('b','',G.score[i]));bar.append(t)}
+    var mid=el('div','tk-mid'),btns=el('div','tk-btns'),q=null;
+    var front=function(it){return G.flip?it.a:it.q},rear=function(it){return G.flip?it.q:it.a};
+    if(G.phase==='ready'){
+      if(G.review)mid.append(el('div','tk-info','言えなかった文に、もう一度'));
+      mid.append(q=el('div','tk-q',(G.team+1)+'班の番です'),el('div','tk-sub',G.review?G.sec+'秒です。この回は、点は入りません。':G.sec+'秒で、言えた数が点になります。'));
+      btns.append(btn('始める','スペース',startTurn,true));
+    }else if(G.phase==='run'){
+      var it=G.queue[G.pos],info=el('div','tk-info');
+      info.append(el('span','',(G.team+1)+'班'),el('span','tk-time'+(G.left<=10?' tk-low':''),G.left));
+      mid.append(info,q=rich(el('div','tk-q'),front(it)));
+      if(G.hint&&it.h)mid.append(rich(el('div','tk-sub','ヒント '),it.h));
+      if(G.prev)mid.append(rich(el('div','tk-sub','ひとつ前の答え '),rear(G.prev)));
+      if(G.wrapped)mid.append(el('div','tk-sub','お題を一巡したので、もう一度出しています。'));
+      btns.append(btn('言えた','Enter',function(){judge(true)},true),btn('パス','P',function(){judge(false)}));
+      if(it.h&&!G.flip)btns.append(btn('ヒント','H',hint));
+      if(G.undo.length)btns.append(btn('1つ戻す','U',back));
+    }else if(G.phase==='over'||G.phase==='last'){
+      mid.append(el('div','tk-info',(G.team+1)+'班 '+G.score[G.team]+'点'),q=el('div','tk-q',G.timeUp?'時間です':'お題が終わりました'));
+      if(G.prev)mid.append(rich(el('div','tk-sub','最後のお題の答え '),rear(G.prev)));
+      btns.append(btn(G.phase==='over'?'次の班へ':'結果を見る','スペース',next,true),btn('点を1減らす','',function(){add(G.team,-1)}),btn('点を1足す','',function(){add(G.team,1)}));
+    }else{
+      var rank=el('div','tk-rank'),list=G.score.map(function(v,i){return{i:i,v:v}}).sort(function(a,b){return b.v-a.v||a.i-b.i});
+      list.forEach(function(x){
+        var place=list.filter(function(y){return y.v>x.v}).length+1,sp=el('span','',place+'位 '+(x.i+1)+'班 '+x.v+'点');
+        sp.append(btn('−1','',function(){add(x.i,-1)}),btn('+1','',function(){add(x.i,1)}));rank.append(sp);
+      });
+      mid.append(el('div','tk-info','結果'),rank);
+      if(G.missed.length){
+        var lst=el('div','tk-list');lst.append(el('p','','言えなかった文(声に出して確かめましょう)'));
+        G.missed.forEach(function(it){var r=el('div');r.append(rich(el('span'),front(it)),rich(el('span'),rear(it)));lst.append(r)});
+        mid.append(lst);
+        btns.append(btn('言えなかった文だけもう一度','',function(){restart(G.missed,true)},true));
+      }
+      btns.append(btn('もう一回戦う','',function(){restart(G.pool,false)}));
+    }
+    btns.append(btn('全画面','F',full),btn('終わる','',ask));
+    s.append(bar,mid,btns);
+    if(q)fit(q);
+  }
+  function hint(){if(G.phase==='run'){G.hint=true;draw()}}
+  function full(){if(document.fullscreenElement)document.exitFullscreen();else if($('show').requestFullscreen)$('show').requestFullscreen().catch(function(){})}
+  function ask(){if(G.phase==='done'||confirm('対戦を終わりますか。点数は消えます。'))quit()}
+
+  // Escは全画面を抜けるキーなので使わない。押しっぱなしは1回と数える
+  document.addEventListener('keydown',function(e){
+    if(!G||e.metaKey||e.ctrlKey||e.altKey)return;
+    var k=e.code,enter=k==='Enter'||k==='NumpadEnter';
+    if(k==='Space'||enter||k==='Backspace')e.preventDefault();
+    if(e.repeat)return;
+    if(k==='KeyF')return full();
+    if(G.phase==='ready'){if(k==='Space')startTurn()}
+    else if(G.phase==='run'){
+      if(enter||k==='KeyO')judge(true);
+      else if(k==='KeyP'||k==='ArrowRight')judge(false);
+      else if(k==='KeyU'||k==='Backspace')back();
+      else if(k==='KeyH')hint();
+    }else if(k==='Space')next();
+  });
+  // スペースを離したときに、映した画面のボタンが押された扱いにならないようにする
+  document.addEventListener('keyup',function(e){if(G&&e.code==='Space')e.preventDefault()});
+  window.addEventListener('resize',function(){var q=G&&$('show').querySelector('.tk-q');if(q)fit(q)});
+
+  // ---- 入力と保存
+  $('src').addEventListener('input',later);
+  OPTS.forEach(function(id){$(id).addEventListener($(id).type==='checkbox'||$(id).tagName==='SELECT'?'change':'input',later)});
+  document.querySelectorAll('button[data-ins]').forEach(function(b){b.addEventListener('click',function(){
+    var t=$('src'),s=t.selectionStart,e=t.selectionEnd,parts=b.dataset.ins.split('|'),sel=t.value.slice(s,e);
+    t.setRangeText(parts.length>1?parts[0]+sel+parts[1]:parts[0],s,e,'end');
+    if(parts.length>1&&!sel)t.selectionStart=t.selectionEnd=s+parts[0].length;
+    t.focus();later();
+  })});
+  $('start').addEventListener('click',begin);
+  $('print').addEventListener('click',function(){clearTimeout(timer);refresh();if(data.items.length)window.print()});
+  $('save').addEventListener('click',function(){
+    var d={app:'akikoma-pairtalk',src:$('src').value};OPTS.forEach(function(i){d[i]=$(i).type==='checkbox'?$(i).checked:$(i).value});
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));
+    a.download=($('title').value.replace(/[\\/:*?"<>|]/g,'')||'ペアトーク')+'.json';a.click();URL.revokeObjectURL(a.href);dirty=false;
+  });
+  $('open').addEventListener('click',function(){$('file').click()});
+  $('file').addEventListener('change',function(){
+    var f=this.files[0];this.value='';if(!f)return;
+    if(dirty&&$('src').value.trim()&&!confirm('今の内容を、ファイルの内容に置き換えます。よろしいですか。'))return;
+    f.text().then(function(t){
+      var d;try{d=JSON.parse(t)}catch(e){}
+      if(!d||d.app!=='akikoma-pairtalk'){$('warn').textContent='この道具で保存したファイルではありません。';return}
+      $('src').value=d.src||'';OPTS.forEach(function(i){if(d[i]===undefined)return;if($(i).type==='checkbox')$(i).checked=d[i];else $(i).value=d[i]});
+      refresh();dirty=false;
+    });
+  });
+  var SAMPLE={
+    talk:{title:'週末の話',src:'Hi. How are you?\tI\'m fine. And you?\nDid you cook last weekend?\tYes, I did.\nWhat did you [[cook]]?\tI [[cooked]] curry.\nWho did you cook with?\tI cooked with my father.\nDid you like it?\tYes. It was very good.\nWhat did you do after dinner?\tI washed the dishes.\nDid you read a book last night?\tNo, I didn\'t. I ((played)) with my dog.\nWhere did you play with your dog?\tIn the park near my house.\nNice talking with you.\tNice talking with you, too.'},
+    jp:{title:'日本語を英語に',src:'お題\t答え\tヒント\n私は朝食の前に走ります。\tI run before breakfast.\tbefore は「前に」\n彼女は図書館で本を読んでいます。\tShe is reading a book in the library.\t今していること\n私たちは明日、公園をそうじするつもりです。\tWe are going to clean the park tomorrow.\tbe going to\nこの問題は、あの問題より簡単です。\tThis question is easier than that one.\teasy の比べる形\nあなたは京都に行ったことがありますか。\tHave you ever been to Kyoto?\tever\n私は犬を飼いたいです。\tI want to have a dog.\twant to\n雨が降ったら、家にいます。\tIf it rains, I will stay home.\tIf で始める'},
+    el:{title:'えいごで あいさつ',src:'Hello.\tHello.\nWhat\'s your name?\tMy name is Sora.\nHow are you?\tI\'m good.\nWhat color do you like?\tI like blue.\nWhat sport do you like?\tI like soccer.\nDo you like apples?\tYes, I do.\nSee you.\tSee you.'},
+    hs:{title:'言いかえ',src:'お題\t答え\nHe is too young to drive.\tHe is so young that he cannot drive.\nAs soon as I got home, it started to rain.\tNo sooner had I got home than it started to rain.\nI don\'t have enough time, so I can\'t help you.\tIf I had enough time, I could help you.\nIt is said that the shop is very old.\tThe shop is said to be very old.\nI regret not studying harder.\tI wish I had studied harder.'},
+    so:{title:'社会 一問一答',src:'日本でいちばん面積の広い都道府県は。\t北海道\n日本の国会は、衆議院と何でできていますか。\t参議院\n地図で、緯度が0度の線を何といいますか。\t赤道\n鎌倉幕府を開いた人物は。\t源頼朝\n世界でいちばん広い海洋は。\t太平洋\n日本でいちばん大きい湖は。\t琵琶湖'},
+    ma:{title:'口で計算',src:'7 × 8\t56\n6 × 9\t54\n36 ÷ 4\t9\n25 + 17\t42\n80 − 36\t44\n4 × 12\t48\n72 ÷ 8\t9\n15 + 28\t43\n9 × 9\t81\n100 − 47\t53'}
+  };
+  $('sample').addEventListener('change',function(){
+    var s=SAMPLE[this.value];this.value='';if(!s)return;
+    if(dirty&&$('src').value.trim()&&!confirm('今の内容を、見本で上書きします。よろしいですか。'))return;
+    $('title').value=s.title;$('src').value=s.src;$('flip').checked=false;refresh();dirty=false;
+  });
+  window.addEventListener('beforeunload',function(e){if((dirty&&$('src').value.trim())||(G&&G.phase!=='done')){e.preventDefault();e.returnValue=''}});
+  refresh();
+})();
+</script>
+<!--ak-doc--><div class="ak-doc"><h2>できること</h2><p>お題と答えの表を貼ると、班対抗のタイムアタックを教室に映せます。同じ表から、ペアで言い合うプリントも印刷できます。</p><h2>使い方</h2><ol class="ak-steps"><li>「お題・答え」の表を貼り付けるか、見本を入れます。</li><li>班の数と時間を選んで「対戦を始める」を押します。</li><li>プリントは、右の列と文字の大きさを選んで印刷します。</li></ol><h2>こんな場面で</h2><p>ペアトークで言った文を、班対抗でもう一度言わせて定着させたいとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>入れた内容は送られますか</dt><dd>送りません。保存もされないので、次も使うときは「ファイルに保存」を使ってください。</dd><dt>印刷できますか</dt><dd>「プリントを印刷する」で、左にお題、右に答えが並ぶプリントになります。右を書き込む欄にすることもできます。</dd><dt>キーボードだけで進められますか</dt><dd>スペースで始め、言えたら Enter、言えなければ P、まちがえて押したら U で戻します。画面のボタンでも同じことができます。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。</dd></dl><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../tokuten/">得点集計</a><span>授業のほかの活動の得点を付けます。</span></li><li><a href="../pair/">ペア作り</a><span>2人組を作ります。</span></li></ul></div><!--/ak-doc-->
+<!--ak-links--><style>@media print{.ak-links{display:none!important}}</style><p class="ak-links" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px"><a href="../terms.html" style="color:inherit">利用条件</a>　<a href="../privacy.html" style="color:inherit">プライバシーポリシー</a></p><!--/ak-links-->
+</body></html>
