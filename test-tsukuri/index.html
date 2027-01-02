@@ -189,6 +189,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
       <li>行の先頭に ■ を付けると大問の見出しです。「各3点」と書くと、その大問の配点になります。</li>
       <li>タブのない行は、指示文や本文になります。</li>
       <li>誤答を書かず正答だけにすると、記述問題になります。</li>
+      <li>「No.1」で始まる問題と、共有の選択肢の問題は、順を入れ替えません。</li>
       <li>行の先頭に ◇ を付けると、大問の中の小さなまとまりになります。「No.1」で始まる問題は、(ア)の No.1 のように番号が付きます。</li>
       <li>1問だけ配点を変えるときは、問題の文に【4点】のように書きます。</li>
       <li>順番を変えたくない問題は、誤答の欄に選択肢を全部、見せたい順に書きます（正答も入れます）。</li>
@@ -294,7 +295,7 @@ var TestCore=(function(){
   function hash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return ('000'+((h>>>0)%1679616).toString(36).toUpperCase()).slice(-4)}
   function arrange(blocks,seed,o){
     var R=random(seed),out=[],run=[],used={},prev=[];
-    function flush(){if(o.questions)shuffle(run,R);out.push.apply(out,run);run=[]}
+    function flush(){if(o.questions&&!run.some(function(b){return /^\s*No[.．]?\s*[0-9０-９]|に入る番号$/i.test(b.q)}))shuffle(run,R);out.push.apply(out,run);run=[]}
     blocks.forEach(function(b){if(b.type==='q')run.push(b);else{flush();out.push(b)}});flush();
     var no=0,sub=0,grp=0,total=0;
     var KANA='アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
@@ -362,11 +363,11 @@ var TestCore=(function(){
     function close(){
       if(!group)return;var g=group;group=null;
       var n=g.list.length;
+      // 1つの選択肢を本文の(ア)～(エ)で分け合う形は、番号を書いて答える問題にする
+      var blanks=!pend&&n>1?shared():[];
+      if(blanks.length>1){g.raw.forEach(txt);blanks.forEach(function(k){items.push({type:'written',label:'('+k+') ',q:'（'+k+'）に入る番号'})});return}
       if(n<2||n>8||g.list.some(function(c){return !c})){
         drop();g.raw.forEach(txt);
-        // 10個の選択肢を本文の(ア)～(エ)で分け合う形は、番号を書いて答える問題にする
-        var blanks=n>8?shared():[];
-        if(blanks.length>1){blanks.forEach(function(k){items.push({type:'written',label:'('+k+') ',q:'（'+k+'）に入る番号',narrow:true})});return}
         if(n>1)skipped.push({line:g.at,why:n>8?'選択肢が'+n+'個あるので、本文のまま':'空の選択肢があるので、本文のまま'});
         return;
       }
@@ -388,8 +389,8 @@ var TestCore=(function(){
     function closeHead(){
       if(!head)return;
       var count=0;for(var i=items.indexOf(head)+1;i<items.length;i++)if(items[i].type!=='text')count++;
-      if(!count&&head.only){items.push({type:'written',label:'',q:'（答えを書きなさい）'});head.text+='(各'+head.only+'点)'}
-      else if(count&&head.times&&count<head.times.n&&head.times.all%count===0)head.text=head.text.replace(/\(各\d+点\)$/,'(各'+head.times.all/count+'点)');
+      if(!count&&head.only){items.push({type:'written',label:'',q:'（答えを書きなさい）'});head.text+='【各'+head.only+'点】'}
+      else if(count&&head.times&&count<head.times.n&&head.times.all%count===0){head.text=head.text.replace(/【各\d+点】$/,'【各'+head.times.all/count+'点】');head.redo='紙の式は'+head.times.n+'問分で'+head.times.all+'点。問題の数を確かめてください'}
     }
     // リスニングで No.1 に戻ったら、その前の指示文を小問のまとまりにする
     function section(){
@@ -405,7 +406,7 @@ var TestCore=(function(){
         if(found){head.map=map;return}}
       if(!head||/各\s*\d+\s*点/.test(plain(head.text)))return;
       var n=plain(t),m=n.match(/(\d+)\s*点?\s*[×x]\s*\d+\s*点?\s*=\s*\d+/);
-      if(m&&!/[・、]/.test(n.slice(0,m.index).replace(/^.*[。　 ]/,'')))head.text+='(各'+m[1]+'点)';
+      if(m&&!/[・、]/.test(n.slice(0,m.index).replace(/^.*[。　 ]/,'')))head.text+='【各'+m[1]+'点】';
     }
     lines.forEach(function(line,at){
       if(!line)return;
@@ -500,15 +501,17 @@ var TestCore=(function(){
     var one=f.firstChild.offsetHeight,max=f.clientWidth-16;
     return f.offsetHeight>one*1.5||[].some.call(f.children,function(c){return c.offsetWidth>max});
   }
+  var SLOT=/^（[ア-ン]）に入る番号$|^（答えを書きなさい）$/;
   function paperQ(box,a){
     var tate=$('dir').value==='tate',sym=$('sym').value;
     var flow=el('div',tate?'tk-flow':($('cols').value==='2'?'tk-cols2':''));
     a.blocks.forEach(function(b){
-      if(b.type==='head')flow.append(rich(el('div','tk-head'),b.text));
+      if(b.type==='head')flow.append(rich(el('div','tk-head'),b.text.replace(/【各\d+点】/g,'')));
       else if(b.type==='text')flow.append(rich(el('div','tk-text'),b.text));
       else if(b.type==='group')flow.append(rich(el('div','tk-text'),(b.label?b.label+'　':'')+b.text));
       else if(b.type==='space'){var s=el('div','tk-space');s.style[tate?'width':'height']=(b.lines*1.8)+'em';flow.append(s)}
       else{
+        if(b.written&&SLOT.test(b.q))return;
         var q=el('div','tk-q'),body=el('div','tk-body');q.append(el('span','tk-no',(b.sub||b.label)+(tate||$('numb').value==='kana'?'':'.')),body);
         rich(body,b.q);
         if(!b.written){
@@ -552,9 +555,9 @@ var TestCore=(function(){
     var sym=$('sym').value,circle=$('sheet').value==='circle';
     var grid=el('div','tk-ans');grid.style.setProperty('--cols',circle?3:5);
     a.blocks.forEach(function(b){
-      if(b.type==='head')grid.append(rich(el('div','tk-sec'),b.text.replace(/[(（]\s*各[^)）]*[)）]/g,'').split(/[。\n]/)[0]));
+      if(b.type==='head')grid.append(rich(el('div','tk-sec'),b.text.replace(/[(（【]\s*各[^)）】]*[)）】]/g,'').split(/[。\n]/)[0]));
       if(b.type!=='q')return;
-      var c=el('div','tk-box'+(b.written?' tk-wide':'')),s=el('span');
+      var c=el('div','tk-box'+(b.written&&!/に入る番号$/.test(b.q)?' tk-wide':'')),s=el('span');
       if(!b.written&&circle)b.choices.forEach(function(_,i){s.append(el('b','',sym[i]))});
       c.append(el('i','',b.label),s);grid.append(c);
     });
@@ -564,7 +567,7 @@ var TestCore=(function(){
     var sym=$('sym').value,t=el('table'),h=t.insertRow();
     ['番号','正答','正答の文','配点'].forEach(function(x){h.append(el('th','',x))});
     a.blocks.forEach(function(b){
-      if(b.type==='head'&&$('numb').value==='kana'){var hr=t.insertRow().insertCell();hr.colSpan=4;rich(hr,b.text.replace(/[(（]\s*各[^)）]*[)）]/g,'').split(/[。\n]/)[0])}
+      if(b.type==='head'&&$('numb').value==='kana'){var hr=t.insertRow().insertCell();hr.colSpan=4;rich(hr,b.text.replace(/[(（【]\s*各[^)）】]*[)）】]/g,'').split(/[。\n]/)[0])}
       if(b.type!=='q')return;var r=t.insertRow();
       r.insertCell().textContent=b.label;
       r.insertCell().textContent=b.written?'記述':b.ans.map(function(i){return sym[i]}).join('、');
@@ -630,10 +633,10 @@ var TestCore=(function(){
   function summary(){
     var rows=[],now=null;
     found.items.forEach(function(x){
-      if(x.type==='head'){var t=x.text.replace(/《[^》]*》|[|｜]/g,'').normalize('NFKC'),m=t.match(/^大?問\s*\d+/),p=t.match(/各\s*(\d+)\s*点/);now={name:m?m[0]:t.slice(0,8),n:0,p:p&&p[1],map:x.map};rows.push(now)}
+      if(x.type==='head'){var t=x.text.replace(/《[^》]*》|[|｜]/g,'').normalize('NFKC'),m=t.match(/^大?問\s*\d+/),p=t.match(/各\s*(\d+)\s*点/);now={name:m?m[0]:t.slice(0,8),n:0,p:p&&p[1],map:x.map,redo:x.redo};rows.push(now)}
       else if(now&&x.type!=='text')now.n++;
     });
-    return rows.map(function(r){if(r.map)return r.name+': '+r.n+'問・'+Object.keys(r.map).map(function(k){return '('+k+')'+r.map[k]+'点'}).join(' ');return r.name+': '+r.n+'問・'+(r.p?'各'+r.p+'点':'配点を読み取れません(「配点(1問)」の点になります)')}).join('\n');
+    return rows.map(function(r){if(r.map)return r.name+': '+r.n+'問・'+Object.keys(r.map).map(function(k){return '('+k+')'+r.map[k]+'点'}).join(' ');return r.name+': '+r.n+'問・'+(r.p?'各'+r.p+'点':'配点を読み取れません(「配点(1問)」の点になります)')+(r.redo?'('+r.redo+')':'')}).join('\n');
   }
   $('dread').addEventListener('click',function(){
     found=TestCore.fromDoc($('dsrc').value);var list=$('dlist');list.textContent='';
