@@ -18,9 +18,11 @@ textarea{width:100%;min-height:10em;padding:8px;border:1px solid #7d8884;border-
 .note{color:#56615d;font-size:.9rem;margin:4px 0}
 #msg:empty{display:none}#msg{color:#b3261e;font-weight:700}
 #hownote:empty{display:none}
+#setup[hidden]{display:none}
 #test{margin-top:16px}
 #tq{font-size:clamp(28px,6vw,56px);font-weight:700;text-align:center;line-height:1.4;margin:16px 0;white-space:pre-wrap;overflow-wrap:anywhere}
-#tchoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+#tchoices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:600px){#tchoices{grid-template-columns:1fr}}
 #tchoices button{min-height:56px;font-size:20px;overflow-wrap:anywhere}
 #tchoices button.right{background:#00523f;color:#fff;opacity:1}
 #tchoices button.wrong{border-color:#b3261e;color:#b3261e;border-width:3px;opacity:1}
@@ -114,6 +116,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 <div id="app">
   <h1>フラッシュカード<span class="badge">入力した内容は送信されません</span></h1>
   <p class="note">単語や用語を貼り付けると、大きく映してめくれるカードになります。同じ一覧で、4択やつづりのテストもできます。1行が1枚です。表と裏は、タブ(表計算から貼ったとき)、「=」、カンマのどれかで区切ります。式や文に「=」やカンマが入るときは、表計算から貼ってください。</p>
+  <div id="setup">
   <textarea id="src" aria-label="カードにする言葉" placeholder="apple,りんご&#10;water,水"></textarea>
   <div class="row">
     <label>遊び方 <select id="how"><option value="flip">めくる</option><option value="choice">テストする(4択)</option><option value="spell">テストする(つづりを打つ)</option></select></label>
@@ -124,6 +127,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     <button id="start" type="button" class="main">カードを作る</button>
     <button id="sample" type="button">例を入れる</button>
     <button id="clear" type="button">全部消す</button>
+  </div>
   </div>
   <p id="msg" role="status"></p>
   <div id="play" hidden>
@@ -168,6 +172,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
         <button id="tmore" type="button">次の5問</button>
       </div>
     </div>
+    <div class="row"><button id="tback" type="button">一覧に戻る</button></div>
   </div>
   <p class="note">入れた言葉は保存されません。ページを閉じたり読み込み直したりすると消えるので、元の一覧は手元に残してください。名前などの個人情報は入れないでください。</p>
 </div>
@@ -219,7 +224,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
   /* ---- テスト。5問ずつ出し、間違えた分は全部正解するまで出し直せる。何も保存しない */
   var Q=null;
   function mix(a){for(var k=a.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1)),t=a[k];a[k]=a[j];a[j]=t}return a}
-  function norm(s){return String(s).normalize('NFKC').replace(/[’‘]/g,"'").replace(/\s+/g,' ').trim().toLowerCase().replace(/[\s.?!。]+$/,'')}
+  function norm(s){var t=String(s).normalize('NFKC').replace(/[’‘]/g,"'").replace(/\s+/g,' ').trim().toLowerCase();return t.replace(/[\s.?!。]+$/,'')||t}
   function beginTest(cards,how){
     /* 4択は表を見て裏を選ぶ(チェックで逆)。つづりは裏を見て表を打つ */
     var swap=how==='spell'||$('trev').checked;
@@ -227,7 +232,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     var kinds={};pairs.forEach(function(p){kinds[norm(p.a)]=1});
     if(!pairs.length||(how==='choice'&&Object.keys(kinds).length<2)){$('msg').textContent=how==='choice'?'4択には、表と裏がそろった、答えの違う行が2つ以上必要です。':'表と裏がそろった行を1つ以上入れてください。';return}
     if(cards.length>pairs.length)$('msg').textContent+=' 裏がない'+(cards.length-pairs.length)+'行は、出題しません。';
-    stop();$('play').hidden=true;$('test').hidden=false;
+    stop();$('play').hidden=true;$('setup').hidden=true;$('test').hidden=false;
     Q={how:how,pairs:pairs,pool:mix(pairs.slice()),set:[]};
     nextSet();$('test').scrollIntoView();
   }
@@ -273,9 +278,10 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     $('task').hidden=true;$('tend').hidden=false;$('tpos').textContent='結果';
     $('tsum').textContent=n+'問中'+(n-m)+'問正解　時間 '+(Q.sec>=60?Math.floor(Q.sec/60)+'分':'')+(Q.sec%60)+'秒';
     $('tmiss').textContent='';Q.miss.forEach(function(p){var li=document.createElement('li');li.textContent=p.q+' → '+p.a;$('tmiss').append(li)});
-    $('tretry').hidden=!m;$('tmore').textContent=Q.pool.length?'次の5問':'もう一度はじめから';$('tmore').className=m?'':'main';
+    $('tretry').hidden=!m;$('tmore').textContent=Q.pool.length?'次の'+Math.min(5,Q.pool.length)+'問':'もう一度はじめから';$('tmore').className=m?'':'main';
     (m?$('tretry'):$('tmore')).focus({preventScroll:true});
   };
+  $('tback').onclick=function(){Q=null;$('test').hidden=true;$('setup').hidden=false;$('msg').textContent='';$('start').focus()};
   $('tretry').onclick=function(){run(mix(Q.miss.slice()))};
   $('tmore').onclick=nextSet;
   $('tok').onclick=function(){judge($('tin').value)};
