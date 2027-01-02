@@ -197,6 +197,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 <label>1コマの長さ <select id="mins"></select></label>
 </div>
 <p class="note">夏休み・冬休み・祝日・行事は、②に入れていないと授業の日として数えます。先に②を確かめてください。A・B週や時間割の変更も、そのまま数えます。</p>
+<p class="note">年度の途中から使うときは、「授業の始まり」を使い始める日に変え、それまでの時数を「ほかに実施した時数」に入れます。15分の学習などもここに足せます。</p>
 <div class="scroll"><table id="hours"></table></div>
 <p class="note" id="stdnote"></p>
 </details>
@@ -343,16 +344,23 @@ var Shuan=(function(){
   /* 学校の種類: 入力例・候補・標準時数が変わる。入れた内容は変えない */
   var SCHOOL={
     e:{periods:6,mins:45,how:'1マスに「国語」のように入れます。ほかのクラスの授業は「5年2組 音楽」のように入れます。',subs:['国語','社会','算数','理科','生活','音楽','図画工作','家庭','体育','外国語','道徳','外国語活動','総合','学級活動']},
-    j:{periods:6,mins:50,how:'1マスに「3年C組 英語」のように、クラスと教科を入れます。',subs:['国語','社会','数学','理科','音楽','美術','保健体育','技術','家庭','外国語','道徳','総合','学級活動']},
-    h:{periods:7,mins:50,how:'1マスに「2年1組 論理国語」のように、クラスと科目を入れます。',subs:['現代の国語','言語文化','論理国語','文学国語','古典探究','地理総合','歴史総合','公共','数学Ⅰ','数学Ⅱ','数学A','物理基礎','化学基礎','生物基礎','体育','保健','英語コミュニケーションⅠ','英語コミュニケーションⅡ','論理・表現Ⅰ','家庭基礎','情報Ⅰ','総合的な探究','ホームルーム']}
+    j:{periods:6,mins:50,how:'1マスに「3年C組 英語」のように、クラスと教科を入れます。'},
+    h:{periods:7,mins:50,how:'1マスに「2年1組 論理国語」のように、クラスと科目を入れます。'}
   };
   function school(){return SCHOOL[st.school]?st.school:'j'}
   function mins(){return st.mins||SCHOOL[school()].mins}
   function renderSchool(){
     var c=SCHOOL[school()];$('school').value=school();$('gradel').hidden=school()!=='e';$('grade').value=st.grade||'';
     $('howto').textContent=c.how;
-    var d=$('subs');d.textContent='';c.subs.forEach(function(x){var o=el('option');o.value=x;d.appendChild(o)});
+    renderList();
   }
+  /* 候補: 入れたことのあるマスを先に出す。小学校は教科名も出す */
+  function renderList(){
+    var seen=[];st.tables.forEach(function(t){Object.keys(t.cells).forEach(function(k){if(seen.indexOf(t.cells[k])<0)seen.push(t.cells[k])})});
+    if(school()==='e')SCHOOL.e.subs.forEach(function(x){if(seen.indexOf(x)<0)seen.push(x)});
+    var d=$('subs');d.textContent='';seen.forEach(function(x){var o=el('option');o.value=x;d.appendChild(o)});
+  }
+  $('base').addEventListener('focusin',renderList);
   $('school').onchange=function(){
     st.school=this.value;delete st.mins;
     if(st.tables.every(function(t){return !Object.keys(t.cells).length}))st.periods=SCHOOL[school()].periods;
@@ -373,7 +381,7 @@ var Shuan=(function(){
       '標準時数は学校教育法施行規則の'+(sc==='e'?'別表第一(1時数=45分)':'別表第二(1時数=50分)')+'の値です(2027年1月に確認)。学校で決めた時数があれば、予定の欄を直してください。学級活動のほかの特別活動は含みません。';
     var tb=$('hours');tb.textContent='';
     var rows=S.count(st,tm.from,tm.to,asOf);
-    if(!rows.length){var tr0=el('tr');tr0.appendChild(el('td',null,'①の基本時間割を入れると、ここに集計が出ます。'));tb.appendChild(tr0);return}
+    if(!rows.length){var tr0=el('tr');tr0.appendChild(el('td',null,tm.from>tm.to?'「授業の終わり」が「授業の始まり」より前です。日付を確かめてください。':'数える授業がありません。①の基本時間割と、授業の始まり・終わりの日を確かめてください。'));tb.appendChild(tr0);return}
     var head=el('tr');['クラス・教科','実施','これから','年度の見込み',sc==='h'?'今年度の単位数':'標準から選ぶ','予定','予定との差','ほかに実施した時数','数えない'].forEach(function(x){head.appendChild(el('th',null,x))});tb.appendChild(head);
     rows.forEach(function(r){
       var own=(st.hours&&st.hours[r.key])||{},tr=el('tr');
@@ -387,7 +395,10 @@ var Shuan=(function(){
         pick.onchange=function(){if(this.value===''){delete own.units;delete own.goal}else{own.units=+this.value;own.goal=+this.value*35}goal.value=own.goal!=null?own.goal:'';keep()};
       }else{
         pick=el('select');pick.setAttribute('aria-label',r.name+' 標準から選ぶ');
-        opt(pick,[['','—']].concat(list.map(function(x){return [x[0],x[0]+'('+x[1]+')']})),own.std||'');
+        var choices=list.map(function(x){return [x[0],x[0]+'('+x[1]+')']});
+        /* 担任の学年を変えても、前に選んだ標準はどの学年の値か分かるように残す */
+        if(own.std&&!list.some(function(x){return x[0]===own.std}))choices.unshift([own.std,own.std+'('+own.goal+')']);
+        opt(pick,[['','—']].concat(choices),own.std||'');
         pick.onchange=function(){var v=this.value,hit=list.filter(function(x){return x[0]===v})[0];if(hit){own.std=v;own.goal=hit[1]}else{delete own.std;delete own.goal}goal.value=own.goal!=null?own.goal:'';keep()};
       }
       cell(pick);cell(goal);var diff=cell(),extra=field('ほかに実施した時数',own.extra);cell(extra);
