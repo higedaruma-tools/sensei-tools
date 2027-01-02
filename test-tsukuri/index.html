@@ -68,6 +68,15 @@ summary{cursor:pointer;padding:12px 0;font-weight:700;color:#00523f}
   #paper{width:auto;padding:0;margin:0}
 }
 #imp fieldset{border:0;border-bottom:1px solid #dde2e0;margin:0;padding:8px 0}#imp legend{padding:0;white-space:pre-line}#imp fieldset label{display:inline-block;margin:4px 18px 4px 0}#dmsg{white-space:pre-line}#dsrc{width:100%}#dans[hidden]{display:none}
+.tk-rows{border-top:1px solid #000;margin-top:4mm}
+.tk-row{display:flex;border:1px solid #000;border-top:0;break-inside:avoid}
+.tk-row>b{flex:0 0 2.4em;display:flex;align-items:center;justify-content:center;border-right:1px solid #000;font-size:1.2em}
+.tk-row>em{flex:0 0 4em;border-left:1px solid #000;font-style:normal;text-align:center}
+.tk-cells{flex:1;display:flex;flex-wrap:wrap;overflow:hidden;min-width:0}
+.tk-cell{flex:1 0 7em;display:flex;min-height:3.2em;border-right:1px solid #000;border-bottom:1px solid #000;margin:0 -1px -1px 0}
+.tk-cell.tk-long{flex-basis:17em}
+.tk-cell i{flex:0 0 2.6em;display:flex;align-items:center;justify-content:center;border-right:1px solid #000;font-style:normal;font-size:.85em}
+.tk-cell span{flex:1}
 /*ak*/
 /* 道具の共通デザイン。直すときは tools-src/tool.css を直して python3 tools-src/apply.py
    書体は fonts/ の BIZ UDPゴシック(400と700だけ)。太字=見出し・主なボタン・数字と結果 / 普通=説明・ラベル・ほかのボタン
@@ -159,6 +168,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
   <div class="row">
     <button type="button" data-ins="[[|]]">下線</button>
     <button type="button" data-ins="《|》">ふりがな</button>
+    <button type="button" data-ins="【|点】">この問題の配点</button>
     <button type="button" data-ins="^{|}">右上の小さい字</button>
     <button type="button" data-ins="_{|}">右下の小さい字</button>
     <button type="button" data-ins="&#9;">タブ（次の列）</button>
@@ -176,6 +186,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
       <li>行の先頭に ■ を付けると大問の見出しです。「各3点」と書くと、その大問の配点になります。</li>
       <li>タブのない行は、指示文や本文になります。</li>
       <li>誤答を書かず正答だけにすると、記述問題になります。</li>
+      <li>1問だけ配点を変えるときは、問題の文に【4点】のように書きます。</li>
       <li>順番を変えたくない問題は、誤答の欄に選択肢を全部、見せたい順に書きます（正答も入れます）。</li>
       <li>正答が2つのときは「赤|青」のように | で区切ります。</li>
       <li>1行目に「問題・正答・配点」などの見出しがあると、その列を使います。「問題バンク」の表はそのまま貼れます。</li>
@@ -204,7 +215,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     </div>
     <div class="row">
       <label>名前の欄 <input id="name" value="　　年　　組　　番　名前"></label>
-      <label>解答欄 <select id="sheet"><option value="write">記号を書く</option><option value="circle">記号に○をつける</option></select></label>
+      <label>解答欄 <select id="sheet"><option value="write">記号を書く</option><option value="circle">記号に○をつける</option><option value="rows">大問ごとに横並び(記号を書く)</option></select></label>
     </div>
   </details>
   <p id="warn" role="alert"></p>
@@ -254,6 +265,7 @@ var TestCore=(function(){
       var right=(map?map.r.map(function(i){return r[i]||''}):[r[1]||'']).join('|').split(/[|｜](?![^|｜《》]+《)/).map(function(x){return x.trim()}).filter(Boolean);
       var wrong=(map?map.w.map(function(i){return r[i]||''}):r.slice(2)).map(function(x){return x.trim()}).filter(Boolean);
       var points=map&&map.p>=0&&num(r[map.p])||sec;
+      q=q.replace(/【\s*([0-9０-９]+)\s*点】\s*/,function(_,n){points=num(n)||points;return ''});
       n++;
       var tag=(line+1)+'行目';
       if(!q.trim())errors.push(tag+': 問題の文が空です');
@@ -351,6 +363,9 @@ var TestCore=(function(){
       items.push({type:'q',label:label,q:q.replace(/\t+/g,'　'),choices:g.list.map(function(c){return c.replace(/\t+/g,' ')})});
     }
     function points(t){
+      if(head){var each=plain(t).replace(/\s/g,''),re=/((?:\([ア-ン]\))+)(?:かく)?各?(\d+)(?:てん)?点/g,m2,map={},found=false;
+        while((m2=re.exec(each))){found=true;(m2[1].match(/[ア-ン]/g)).forEach(function(k){map[k]=+m2[2]})}
+        if(found){head.map=map;return}}
       if(!head||/各\s*\d+\s*点/.test(plain(head.text)))return;
       var n=plain(t),m=n.match(/(\d+)\s*点?\s*[×x]\s*\d+\s*点?\s*=\s*\d+/);
       if(m&&!/[・、]/.test(n.slice(0,m.index).replace(/^.*[。　 ]/,'')))head.text+='(各'+m[1]+'点)';
@@ -380,17 +395,18 @@ var TestCore=(function(){
   // 正答の番号を受け取って、問題の表の形にする
   function toRows(items,answers,keep){
     function cell(v){return /[\n\t]|^"/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
-    var n=0;
+    var n=0,map=null;
     function text(x,more){return ((x.label||'')+x.q.split('\n').concat(more).join('\n')).replace(/\t/g,'　')}
     return items.map(function(x){
-      if(x.type==='head')return '■'+x.text;
+      if(x.type==='head'){map=x.map;return '■'+x.text}
       if(x.type==='text')return x.text;
       var a=answers[n++];
+      var kana=map&&plain(x.label||'').match(/[ア-ン]/),pt=kana&&map[kana[0]]?'【'+map[kana[0]]+'点】':'';
       // -2 は「問題にしない」。本文に戻す
       if(a===-2)return text(x,x.type==='q'?[x.choices.map(function(c,i){return (i+1)+'. '+c}).join('　')]:[]);
-      if(x.type==='written')return [x.q,a||'（答え未入力）'].map(cell).join('\t');
+      if(x.type==='written')return [pt+x.q,a||'（答え未入力）'].map(cell).join('\t');
       var right=x.choices[a];
-      return [x.q,right].concat(keep?x.choices:x.choices.filter(function(_,i){return i!==a})).map(cell).join('\t');
+      return [pt+x.q,right].concat(keep?x.choices:x.choices.filter(function(_,i){return i!==a})).map(cell).join('\t');
     }).join('\n');
   }
   return {parse:parse,arrange:arrange,fromDoc:fromDoc,toRows:toRows};
@@ -475,7 +491,23 @@ var TestCore=(function(){
       else if(!/^(SUP|SUB)$/.test(n.nodeName)&&!(n.classList&&n.classList.contains('tk-no')))upright(n);
     });
   }
+  function paperRows(box,a){
+    var groups=[],g=null,seq=0;
+    a.blocks.forEach(function(b){
+      if(b.type==='head'){seq++;var m=b.text.replace(/《[^》]*》|[|｜]/g,'').normalize('NFKC').match(/^\s*大?問\s*(\d+)/);g={no:m?m[1]:String(seq),qs:[]};groups.push(g)}
+      else if(b.type==='q'){if(!g){g={no:'',qs:[]};groups.push(g)}g.qs.push(b)}
+    });
+    var wrap=el('div','tk-rows'),top=el('div','tk-row tk-rowhead');top.append(el('b'),el('div','tk-cells'),el('em','','小計'));wrap.append(top);
+    groups.forEach(function(x){
+      if(!x.qs.length)return;
+      var row=el('div','tk-row'),cells=el('div','tk-cells');
+      x.qs.forEach(function(q){var c=el('div','tk-cell'+(q.written?' tk-long':''));c.append(el('i','',q.label),el('span'));cells.append(c)});
+      row.append(el('b','',x.no),cells,el('em'));wrap.append(row);
+    });
+    box.append(wrap);
+  }
   function paperA(box,a){
+    if($('sheet').value==='rows')return paperRows(box,a);
     var sym=$('sym').value,circle=$('sheet').value==='circle';
     var grid=el('div','tk-ans');grid.style.setProperty('--cols',circle?3:5);
     a.blocks.forEach(function(b){
@@ -557,10 +589,10 @@ var TestCore=(function(){
   function summary(){
     var rows=[],now=null;
     found.items.forEach(function(x){
-      if(x.type==='head'){var t=x.text.replace(/《[^》]*》|[|｜]/g,'').normalize('NFKC'),m=t.match(/^大?問\s*\d+/),p=t.match(/各\s*(\d+)\s*点/);now={name:m?m[0]:t.slice(0,8),n:0,p:p&&p[1]};rows.push(now)}
+      if(x.type==='head'){var t=x.text.replace(/《[^》]*》|[|｜]/g,'').normalize('NFKC'),m=t.match(/^大?問\s*\d+/),p=t.match(/各\s*(\d+)\s*点/);now={name:m?m[0]:t.slice(0,8),n:0,p:p&&p[1],map:x.map};rows.push(now)}
       else if(now&&x.type!=='text')now.n++;
     });
-    return rows.map(function(r){return r.name+': '+r.n+'問・'+(r.p?'各'+r.p+'点':'配点を読み取れません(「配点(1問)」の点になります)')}).join('\n');
+    return rows.map(function(r){if(r.map)return r.name+': '+r.n+'問・'+Object.keys(r.map).map(function(k){return '('+k+')'+r.map[k]+'点'}).join(' ');return r.name+': '+r.n+'問・'+(r.p?'各'+r.p+'点':'配点を読み取れません(「配点(1問)」の点になります)')}).join('\n');
   }
   $('dread').addEventListener('click',function(){
     found=TestCore.fromDoc($('dsrc').value);var list=$('dlist');list.textContent='';
@@ -685,6 +717,6 @@ var TestCore=(function(){
   render();
 })();
 </script>
-<!--ak-doc--><div class="ak-doc"><h2>できること</h2><p>問題・正答・誤答の表を貼ると、記号の順を並べ替えて、問題用紙、解答用紙、正答と配点の表を作ります。A版とB版、ふりがな、縦書き(紙1枚に収まる分量向け)にも対応します。</p><h2>使い方</h2><ol class="ak-steps"><li>表計算の「問題・正答・誤答」の列をそのまま貼り付けます。</li><li>テストの名前、配点、記号、紙の形を選びます。</li><li>問題用紙・解答用紙・正答と配点を、それぞれ確かめて印刷します。</li></ol><h2>こんな場面で</h2><p>4択の小テストや定期テストで、記号の並べ替えと正答の作り直しに時間がかかるとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>入れた問題は送られますか</dt><dd>送りません。保存もされないので、あとで直すときは「ファイルに保存」を使ってください。</dd><dt>印刷できますか</dt><dd>問題用紙・解答用紙・正答と配点を、それぞれ印刷できます。印刷のあとに並べ替え直すと記号が変わるので、紙の右上の照合番号がそろっているか確かめてください。</dd><dt>Wordで作った問題は使えますか</dt><dd>「Word の問題を取り込む」で .docx を選ぶと、「1. 2. 3. 4.」などが並ぶ問題を読み取ります。正答は元の文章にないので、画面で選びます。図、表、自動で付く番号は読み取れないことがあります。</dd><dt>図や分数は入れられますか</dt><dd>画像の取り込みと、分数の形の表示はできません。図は、印刷して貼るための余白を空けられます。縦書きは、紙1枚に収まる分量で使ってください。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。</dd></dl><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../%E5%95%8F%E9%A1%8C%E3%83%90%E3%83%B3%E3%82%AF.xlsx/">問題バンク</a><span>問題をためておけます。表の行をそのまま貼れます。</span></li><li><a href="../saiten-goukei/">採点の合計</a><span>点数を押して足し、合計を出します。</span></li></ul></div><!--/ak-doc-->
+<!--ak-doc--><div class="ak-doc"><h2>できること</h2><p>問題・正答・誤答の表を貼ると、記号の順を並べ替えて、問題用紙、解答用紙、正答と配点の表を作ります。A版とB版、ふりがな、縦書き(紙1枚に収まる分量向け)にも対応します。</p><h2>使い方</h2><ol class="ak-steps"><li>表計算の「問題・正答・誤答」の列をそのまま貼り付けます。</li><li>テストの名前、配点、記号、紙の形を選びます。</li><li>問題用紙・解答用紙・正答と配点を、それぞれ確かめて印刷します。</li></ol><h2>こんな場面で</h2><p>4択の小テストや定期テストで、記号の並べ替えと正答の作り直しに時間がかかるとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>入れた問題は送られますか</dt><dd>送りません。保存もされないので、あとで直すときは「ファイルに保存」を使ってください。</dd><dt>印刷できますか</dt><dd>問題用紙・解答用紙・正答と配点を、それぞれ印刷できます。印刷のあとに並べ替え直すと記号が変わるので、紙の右上の照合番号がそろっているか確かめてください。</dd><dt>Wordで作った問題は使えますか</dt><dd>「Word の問題を取り込む」で .docx を選ぶと、「1. 2. 3. 4.」などが並ぶ問題を読み取ります。正答は元の文章にないので、画面で選びます。図、表、自動で付く番号は読み取れないことがあります。</dd><dt>解答用紙の形は選べますか</dt><dd>番号順に欄を並べる形、記号に○をつける形、大問ごとに横に並べて小計の欄を付ける形があります。1問だけ配点を変えるときは、問題の文に【4点】と書きます。</dd><dt>図や分数は入れられますか</dt><dd>画像の取り込みと、分数の形の表示はできません。図は、印刷して貼るための余白を空けられます。縦書きは、紙1枚に収まる分量で使ってください。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。</dd></dl><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../%E5%95%8F%E9%A1%8C%E3%83%90%E3%83%B3%E3%82%AF.xlsx/">問題バンク</a><span>問題をためておけます。表の行をそのまま貼れます。</span></li><li><a href="../saiten-goukei/">採点の合計</a><span>点数を押して足し、合計を出します。</span></li></ul></div><!--/ak-doc-->
 <!--ak-links--><style>@media print{.ak-links{display:none!important}}</style><p class="ak-links" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px"><a href="../terms.html" style="color:inherit">利用条件</a>　<a href="../privacy.html" style="color:inherit">プライバシーポリシー</a></p><!--/ak-links-->
 </body></html>
