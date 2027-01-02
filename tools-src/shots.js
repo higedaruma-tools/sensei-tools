@@ -5,6 +5,7 @@ const c=(...s)=>async p=>{for(const x of s)await p.click(x)};
 const sample=c('#sample');
 // id:[フォルダ, 操作, 切り出しの始まり, 終わり, 高さの上限]
 const T={
+"test-tsukuri":["test-tsukuri",async p=>{await p.selectOption('#sample','en');await p.waitForTimeout(500)},"#tabs","#scroll",1100],
 "gakunenmatsu":["gakunenmatsu",async p=>{},"h1","#out",1100],
 "jikoshoukai":["jikoshoukai",async p=>{},"h1","#out",1100],
 "pairtalk":["pairtalk",async p=>{await p.selectOption('#sample','talk');await p.waitForTimeout(400)},"h2","#scroll",1100],

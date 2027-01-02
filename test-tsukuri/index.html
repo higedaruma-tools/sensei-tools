@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>選択問題のテスト作り - あきこま</title>
+<meta name="description" content="選択問題の記号の順を並べ替えてテストを作る道具。問題用紙、解答用紙、正答と配点の表が、表を貼るだけでそろいます。">
+<!--ak-font--><link rel="preload" href="../fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/num.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22-4%20-4%2032%2032%22%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M-4-4h32v32H-4z%22/%3E%3Cpath%20fill%3D%22%2300523f%22%20d%3D%22M0%200h7v7H0zM8.5%200h7v7h-7zM17%200h7v7h-7zM0%208.5h7v7H0zM17%208.5h7v7h-7zM0%2017h7v7H0zM8.5%2017h7v7h-7zM17%2017h7v7h-7z%22/%3E%3C/svg%3E" type="image/svg+xml"><!--/ak-font--><style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;color:#000;background:#fff}
+#app{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:1.2rem;margin:0 0 6px}
+.badge{display:inline-block;font-size:.8rem}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:10px 0}
+input,select,textarea{font:inherit;font-size:16px;padding:8px;border:1px solid #7d8884;border-radius:6px;max-width:100%}
+input[type=number]{width:5em}
+textarea{display:block;width:100%;tab-size:12;white-space:pre;line-height:1.7}
+button{font:inherit;font-size:1rem;padding:10px 16px;border:1px solid #7d8884;background:#fff;border-radius:6px;cursor:pointer}
+button.main{background:#00523f;color:#fff;border-color:#00523f;font-weight:700}
+.note{color:#56615d;font-size:.9rem;margin:6px 0}
+#warn{color:#b3261e;font-weight:700;white-space:pre-line;margin:8px 0}
+details{border-top:1px solid #dde2e0;border-bottom:1px solid #dde2e0;margin:10px 0}
+summary{cursor:pointer;padding:12px 0;font-weight:700;color:#00523f}
+#add input{flex:1;min-width:8em}
+#tabs{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 8px}
+#scroll{overflow-x:auto;border:1px solid #7d8884;background:#fff}
+/* ここから紙。端末の書体を使う(同梱の書体は字が限られるため) */
+#paper{--size:11pt;width:var(--w);margin:0 auto;padding:10mm;background:#fff;color:#000;font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;font-size:var(--size);line-height:1.8}
+#paper.mincho{font-family:"Hiragino Mincho ProN","Yu Mincho","MS Mincho",serif}
+#paper.kyokasho{font-family:"YuKyokasho","UD Digi Kyokasho N-R","UD デジタル 教科書体 N-R","Klee",serif}
+#paper .tk-title{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;border-bottom:2px solid #000;padding-bottom:4px;margin:0 0 8px}
+#paper .tk-title b{font-size:1.35em}
+#paper .tk-title small{font-size:.75em;white-space:nowrap}
+#paper .tk-name{display:flex;justify-content:flex-end;gap:12px;margin:0 0 8px}
+#paper .tk-name span{border-bottom:1px solid #000;min-width:16em;padding:0 4px;white-space:pre}
+#paper .tk-name span.tk-score{min-width:6em;border:1px solid #000;height:2.4em;font-size:.9em}
+#paper .tk-cols2{column-count:2;column-gap:8mm}
+#paper .tk-head{font-weight:700;margin:10px 0 4px;break-after:avoid;white-space:pre-wrap}
+#paper .tk-text{white-space:pre-wrap;margin:4px 0 8px;overflow-wrap:anywhere}
+#paper .tk-q{break-inside:avoid;margin:0 0 8px;display:flex;align-items:baseline;gap:.5em}
+#paper sup,#paper sub{line-height:0}
+#paper .tk-no{flex:none;min-width:1.9em}
+#paper .tk-body{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#paper .tk-choices{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 1.6em}
+#paper .tk-choices.tk-grid{display:grid;grid-template-columns:1fr 1fr}
+#paper .tk-choices.tk-down{flex-direction:column}
+#paper .tk-ans{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:6px}
+#paper .tk-box{display:flex;border:1px solid #000;min-height:3em;break-inside:avoid}
+#paper .tk-box>i{font-style:normal;border-right:1px solid #000;min-width:2.4em;display:flex;align-items:center;justify-content:center;font-size:.85em}
+#paper .tk-box>span{flex:1;display:flex;align-items:center;justify-content:space-around;flex-wrap:wrap}
+#paper .tk-wide{grid-column:1/-1;min-height:3.6em}
+#paper .tk-sec{grid-column:1/-1;font-weight:700;margin-top:6px}
+#paper table{border-collapse:collapse;width:100%}
+#paper th,#paper td{border:1px solid #000;padding:2px 8px;text-align:left;vertical-align:top;color:#000;background:#fff;font-weight:400}
+#paper th{font-weight:700}
+#paper rt{font-size:.5em}
+#paper u{text-underline-offset:3px}
+/* 縦書き: 問題ごとの縦の箱を、右から左へ並べる */
+#paper.tate .tk-flow{display:flex;flex-direction:row-reverse;flex-wrap:wrap;align-items:flex-start;gap:6mm 5mm}
+#paper.tate .tk-flow>*{flex:none;writing-mode:vertical-rl;height:var(--h);margin:0;break-inside:avoid}
+#paper.tate .tk-q{flex-direction:column;display:block}
+#paper.tate .tk-no{text-combine-upright:all;display:inline-block;min-width:0;margin-bottom:.4em}
+#paper.tate .tk-body{display:inline}
+#paper.tate .tk-choices{display:block}
+#paper.tate .tk-choices span{display:block;padding-top:1.5em}
+@media print{
+  body>*:not(#app),#app>*:not(#scroll){display:none!important}
+  #app{padding:0;max-width:none}
+  #scroll{border:0;overflow:visible}
+  #paper{width:auto;padding:0;margin:0}
+}
+#imp fieldset{border:0;border-bottom:1px solid #dde2e0;margin:0;padding:8px 0}#imp legend{padding:0;white-space:pre-line}#imp fieldset label{display:inline-block;margin:4px 18px 4px 0}#dmsg{white-space:pre-line}#dsrc{width:100%}#dans[hidden]{display:none}
+/*ak*/
+/* 道具の共通デザイン。直すときは tools-src/tool.css を直して python3 tools-src/apply.py
+   書体は fonts/ の BIZ UDPゴシック(400と700だけ)。太字=見出し・主なボタン・数字と結果 / 普通=説明・ラベル・ほかのボタン
+   フォントは開いたときに決まった3つだけを読む。入力した文字で通信が起きる作り(unicode-range の分割)にはしない */
+@font-face{font-family:"Akikoma UDP";font-weight:400;font-display:swap;src:url(../fonts/regular-core.woff2) format("woff2")}
+@font-face{font-family:"Akikoma UDP";font-weight:700;font-display:swap;src:url(../fonts/bold-core.woff2) format("woff2")}
+@font-face{font-family:"Akikoma Num";font-weight:700;font-display:swap;src:url(../fonts/num.woff2) format("woff2")}
+body{font-family:"Akikoma UDP","BIZ UDPGothic","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif}
+.ak-bar{display:none}
+@media screen{
+:root{--key:#00523f;--key2:#0b6a53;--tint:#dcebe6;--ink:#1c211f;--sub:#56615d;--line:#dde2e0;--edge:#8b9692;--soft:#f4f6f5;--r:6px;--num:"Akikoma Num","Akikoma UDP",monospace;--pad:max(20px,calc((100vw - 1040px)/2));color-scheme:light}
+html{-webkit-text-size-adjust:100%}
+body{background:#fff;color:var(--ink);line-height:1.7}
+:focus-visible{outline:3px solid var(--key);outline-offset:2px}
+.ak-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;padding:0 var(--pad);border-bottom:1px solid var(--line)}
+.ak-bar a{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);text-decoration:none;font-weight:400;font-size:14px}.ak-bar a:first-child{font-weight:700;font-size:18px}.ak-bar a:hover{color:var(--key);text-decoration:underline;text-underline-offset:5px}.ak-bar a:first-child:hover{text-decoration:none}.ak-bar svg{width:20px;height:20px;fill:var(--key)}
+:fullscreen .ak-bar{display:none}
+#app{max-width:none;padding:clamp(20px,3vw,36px) var(--pad) 72px}
+h1,body>header h1{font-size:clamp(24px,3vw,32px);font-weight:700;line-height:1.45;margin:0 0 6px}
+h1 .badge{display:block;margin:2px 0 0}
+.badge{background:none;border:0;padding:0;border-radius:0;color:var(--key);font-size:14px;font-weight:400;line-height:1.7}
+h2{font-size:20px;font-weight:700;line-height:1.5;margin-top:32px;margin-bottom:8px}
+.note,.legend{font-size:14px;line-height:1.75;color:var(--sub);max-width:52em}
+.row{gap:10px 14px;margin:14px 0}
+button{border:1px solid var(--edge);color:var(--ink);background:#fff;border-radius:var(--r);font-weight:400}
+button:hover:not(:disabled){border-color:var(--key);box-shadow:inset 0 0 0 1px var(--key)}
+#sbar button,.row button,.btns button,button.main,#tabs button,#app>button{border-radius:var(--r);padding:9px 18px;min-height:46px;font-size:16px}
+button.main,.tab.on{background:var(--key);border-color:var(--key);color:#fff;font-weight:700}button.main:hover:not(:disabled){background:var(--key2)}
+button.stop{background:#b3261e;border-color:#b3261e}
+button.on{background:var(--key);border-color:var(--key);color:#fff}
+input,select,textarea{border-color:var(--edge);border-radius:var(--r);background-color:#fff;color:var(--ink)}
+.row input:not([type=checkbox]):not([type=radio]),.row select{min-height:46px;padding:8px 12px}
+input[type=checkbox],input[type=radio]{accent-color:var(--key);width:18px;height:18px;vertical-align:-3px}
+textarea{padding:12px 14px}
+th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-color:var(--soft)}
+/* 一番見たい結果は、緑の面に白い文字 */
+#big:has(>.t),.plan,#now,#today,#stage:has(>#big),#disp{background:var(--key);border:0;border-radius:var(--r);color:#fff;padding:26px 24px;margin:20px 0}
+#big>.t,.plan>.t,#now .t,#today .t{color:#fff;font-size:16px;font-weight:400}
+#big>.v,#today .v,#now .v{font-family:var(--num);font-size:clamp(48px,9vw,112px);line-height:1.15}.plan>.v{font-size:clamp(24px,3.4vw,40px);line-height:1.4}
+.plan .chip,#stage .chip{color:var(--ink)}#stage #count{color:#fff}
+#stage>#big{font-family:var(--num);color:#fff;font-size:clamp(110px,26vw,300px)}#stage>#big.done{color:#fff;font-size:clamp(28px,6vw,56px)}
+/* 結果のまとまりは、上の線で区切る */
+#res:has(#head),#res:has(#big){border:0;border-top:2px solid var(--key);border-radius:0;padding:18px 0 0;margin-top:16px}#head{font-size:clamp(24px,3.4vw,40px);line-height:1.4}#res>#big{font-size:clamp(40px,7vw,84px);line-height:1.2}
+#verdict,#left{border-radius:var(--r);padding:18px 22px}#verdict{font-size:clamp(20px,2.6vw,28px)}#app a,main a{color:var(--key)}
+#left .v{word-break:normal;overflow-wrap:anywhere;font-size:clamp(26px,3.6vw,44px)}
+/* 番号や班の並び */
+.p,.g,.it,.d:not(td),.c:not(td):not(th),.l,.t:has(>.score):not(.top){background:var(--soft);border-color:transparent;border-radius:var(--r)}
+.t .score{font-family:var(--num)}
+.g .chip,.seat .chip{background:#fff;border-color:transparent}
+.seat{border-radius:4px}
+}
+/* 道具の下の説明(docs.py)。映しているときと印刷には出さない */
+.ak-doc{max-width:46em;margin:56px var(--pad,20px) 0;border-top:2px solid var(--key,#00523f);font-size:16px;line-height:1.8;text-align:left}
+.ak-doc h2{font-size:20px;font-weight:700;line-height:1.5;margin:32px 0 8px;padding:0;border:0;background:none;color:inherit}
+.ak-doc p{margin:0;font-size:16px}
+.ak-doc .ak-up{margin-top:8px;font-size:14px;color:#56615d}
+.ak-steps{list-style:none;counter-reset:s;margin:0;padding:0}
+.ak-doc .ak-steps li{counter-increment:s;display:flex;gap:14px;align-items:baseline;margin:0;padding:10px 0;border-bottom:1px solid #dde2e0}
+.ak-steps li::before{content:counter(s);flex:none;width:1.2em;font-family:"Akikoma Num","Akikoma UDP",monospace;font-size:20px;color:#00523f}
+.ak-faq{margin:0}.ak-faq dt{font-weight:700;padding-top:14px}.ak-faq dd{margin:4px 0 0;padding-bottom:14px;border-bottom:1px solid #dde2e0}
+.ak-rel{list-style:none;margin:0;padding:0}.ak-doc .ak-rel li{margin:0;border-bottom:1px solid #dde2e0}
+.ak-doc .ak-rel a{display:inline-block;padding:10px 0 0;font-weight:700}.ak-rel span{display:block;padding-bottom:10px;font-size:14px;color:#56615d}
+.ak-doc a{color:var(--key,#00523f)}
+:root:fullscreen .ak-doc{display:none}
+@media print{.ak-doc{display:none!important}}
+/*/ak*/
+</style></head><body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
+<div id="app">
+  <h1>選択問題のテスト作り<span class="badge">入力した内容は送信されません</span></h1>
+  <p class="note">問題・正答・誤答の表を貼ると、記号を並べ替えて、問題用紙・解答用紙・正答と配点の表を作ります。</p>
+  <div class="row">
+    <label>見本を入れる <select id="sample"><option value="">選んでください</option><option value="en">英語(長文つき)</option><option value="ja">国語(縦書き・ふりがな)</option><option value="ma">数学・算数</option><option value="sc">理科</option><option value="so">社会</option><option value="el">小学校(大きい字)</option></select></label>
+    <button id="open" type="button">ファイルを開く</button><button id="save" type="button">ファイルに保存</button><input id="file" type="file" accept=".json,application/json" hidden>
+  </div>
+  <details id="imp"><summary>Word の問題を取り込む</summary>
+    <p class="note">「(ア)」「No.1」のあとに「1. 2. 3. 4.」が並ぶ形を読み取ります。「問1」の行は大問の見出しになります。ファイルはこの端末の中で読むだけで、送りません。</p>
+    <div class="row"><button type="button" id="dopen">Word ファイル(.docx)を選ぶ</button><input id="dfile" type="file" accept=".docx" hidden><label><input type="checkbox" id="druby" checked> ふりがなを残す</label></div>
+    <textarea id="dsrc" rows="8" spellcheck="false" aria-label="Word の文章" placeholder="ここに文章を貼り付けることもできます&#10;問1 次の( )に入るものを選びなさい。 2点×4=8点&#10;(ア) He (  ) tennis.&#10;1. play　2. plays　3. playing　4. to play"></textarea>
+    <div class="row"><button type="button" id="dread" class="main">読み取る</button></div>
+    <p class="note" id="dmsg" role="status"></p>
+    <div id="dans" hidden>
+      <div class="row"><label>正答の番号をまとめて入れる <input id="dnum" placeholder="例: 2 4 1 3" autocomplete="off"></label><label><input type="checkbox" id="dkeep"> 選択肢の順を Word のままにする</label></div>
+      <div id="dlist"></div>
+      <div class="row"><button type="button" id="dput" class="main" disabled>表の下に入れる</button><span class="note" id="dleft"></span></div>
+    </div>
+  </details>
+  <label for="src"><b>問題の表</b>（表計算から貼り付け。列は左から 問題・正答・誤答・誤答…）</label>
+  <textarea id="src" rows="10" spellcheck="false" placeholder="■1 ( )に入る語を選びなさい。(各2点)&#10;I ( ) tennis.&#9;play&#9;plays&#9;playing&#9;to play"></textarea>
+  <div class="row">
+    <button type="button" data-ins="[[|]]">下線</button>
+    <button type="button" data-ins="《|》">ふりがな</button>
+    <button type="button" data-ins="^{|}">右上の小さい字</button>
+    <button type="button" data-ins="_{|}">右下の小さい字</button>
+    <button type="button" data-ins="&#9;">タブ（次の列）</button>
+    <button type="button" data-ins="&#10;□5&#10;">図を貼る余白</button>
+  </div>
+  <details><summary>画面で1問ずつ足す</summary>
+    <form id="add">
+      <div class="row"><input id="aq" placeholder="問題" aria-label="問題"></div>
+      <div class="row"><input id="a0" placeholder="正答" aria-label="正答"><input id="a1" placeholder="誤答1" aria-label="誤答1"><input id="a2" placeholder="誤答2" aria-label="誤答2"><input id="a3" placeholder="誤答3" aria-label="誤答3"></div>
+      <div class="row"><button type="submit">表の下に足す</button></div>
+    </form>
+  </details>
+  <details><summary>書き方（大問、本文、順番を変えない問題など）</summary>
+    <ul class="note">
+      <li>行の先頭に ■ を付けると大問の見出しです。「各3点」と書くと、その大問の配点になります。</li>
+      <li>タブのない行は、指示文や本文になります。</li>
+      <li>誤答を書かず正答だけにすると、記述問題になります。</li>
+      <li>順番を変えたくない問題は、誤答の欄に選択肢を全部、見せたい順に書きます（正答も入れます）。</li>
+      <li>正答が2つのときは「赤|青」のように | で区切ります。</li>
+      <li>1行目に「問題・正答・配点」などの見出しがあると、その列を使います。「問題バンク」の表はそのまま貼れます。</li>
+    </ul>
+  </details>
+  <div class="row">
+    <label>テストの名前 <input id="title" value="確認テスト"></label>
+    <label>配点（1問） <input id="pt" type="number" min="1" max="100" value="2"></label>
+    <label>小問の番号 <select id="numb"><option value="all">通し番号(1 2 3)</option><option value="kana">大問ごとに(ア)(イ)</option></select></label>
+    <label>記号 <select id="sym"><option value="アイウエオカキク">ア イ ウ</option><option value="あいうえおかきく">あ い う</option><option value="ABCDEFGH">A B C</option><option value="①②③④⑤⑥⑦⑧">① ② ③</option><option value="12345678">1 2 3</option></select></label>
+  </div>
+  <div class="row">
+    <label><input type="checkbox" id="mixc" checked> 記号の順を並べ替える</label>
+    <label><input type="checkbox" id="mixq"> 問題の順も入れ替える（大問の中で）</label>
+    <label><input type="checkbox" id="two"> A版とB版を作る</label>
+    <button class="main" id="mix" type="button">並べ替え直す</button>
+  </div>
+  <details><summary>紙の形（用紙、縦書き、文字の大きさなど）</summary>
+    <div class="row">
+      <label>用紙 <select id="paperSize"><option value="A4">A4</option><option value="B5">B5</option><option value="B4">B4</option></select></label>
+      <label>向き <select id="dir"><option value="yoko">横書き</option><option value="tate">縦書き</option></select></label>
+      <label>段 <select id="cols"><option value="1">1段</option><option value="2">2段</option></select></label>
+      <label>選択肢 <select id="lay"><option value="auto">自動</option><option value="row">横に並べる</option><option value="down">縦に並べる</option></select></label>
+      <label>文字 <select id="size"><option value="10pt">小さめ</option><option value="11pt" selected>ふつう</option><option value="13pt">大きめ</option><option value="15pt">とても大きい</option></select></label>
+      <label>書体 <select id="font"><option value="">ゴシック</option><option value="mincho">明朝</option><option value="kyokasho">教科書体</option></select></label>
+    </div>
+    <div class="row">
+      <label>名前の欄 <input id="name" value="　　年　　組　　番　名前"></label>
+      <label>解答欄 <select id="sheet"><option value="write">記号を書く</option><option value="circle">記号に○をつける</option></select></label>
+    </div>
+  </details>
+  <p id="warn" role="alert"></p>
+  <div id="tabs" role="tablist">
+    <button type="button" data-tab="q" class="main">問題用紙</button><button type="button" data-tab="a">解答用紙</button><button type="button" data-tab="k">正答と配点</button>
+    <label id="verl" hidden>版 <select id="ver"><option value="0">A版</option><option value="1">B版</option></select></label>
+  </div>
+  <div class="row"><button class="main" id="print" type="button">この紙を印刷する</button><button id="copy" type="button">この紙をコピー（Wordに貼る）</button></div>
+  <p class="note" id="stat" role="status"></p>
+  <div id="scroll"><div id="paper"></div></div>
+</div>
+<script id="core">
+var TestCore=(function(){
+  // 表計算から貼った文字を行と列に分ける。改行を含むセルは " で囲まれている
+  function cells(text){
+    var rows=[],row=[],cur='',q=false,t=String(text).replace(/\r\n?/g,'\n');
+    for(var i=0;i<t.length;i++){var c=t[i];
+      if(q){if(c==='"'){if(t[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
+      else if(c==='"'&&cur===''&&closes(t,i))q=true;
+      else if(c==='\t'){row.push(cur);cur=''}
+      else if(c==='\n'){row.push(cur);rows.push(row);row=[];cur=''}
+      else cur+=c;
+    }
+    row.push(cur);rows.push(row);return rows;
+  }
+  // 文の途中の引用符("Yes," など)は囲みにしない
+  function closes(t,i){var m=/"(?:[^"]|"")*"(?=\t|\n|$)/y;m.lastIndex=i;return m.test(t)}
+  function num(s){var v=parseInt(String(s).normalize('NFKC'),10);return v>0?v:0}
+  function parse(text,def){
+    var rows=cells(text),blocks=[],errors=[],map=null,sec=def,n=0;
+    rows.forEach(function(r,line){
+      if(!r.join('').trim())return;
+      var head=r.map(function(x){return x.trim()});
+      if(!map&&!blocks.some(function(b){return b.type==='q'})){
+        var qi=head.findIndex(function(x){return /^(問題|問題文|設問|問)$/.test(x)}),ri=[],wi=[],pi=-1;
+        head.forEach(function(x,i){if(/^(正答|答え|正解)\d*(\(.*\))?$/.test(x))ri.push(i);else if(/^(誤答|選択肢)\d*$/.test(x))wi.push(i);else if(x==='配点')pi=i});
+        if(qi>=0&&ri.length){map={q:qi,r:ri,w:wi,p:pi};return}
+      }
+      if(r.length===1){
+        var s=r[0],m=s.trim().match(/^□\s*(\d+)$/);
+        if(m)blocks.push({type:'space',lines:Math.min(40,num(m[1]))});
+        else if(/^\s*■/.test(s)){var p=s.normalize('NFKC').match(/各\s*(\d+)\s*点/);sec=p?+p[1]:def;blocks.push({type:'head',text:s.replace(/^\s*■\s*/,'')})}
+        else blocks.push({type:'text',text:s});
+        return;
+      }
+      var q=map?r[map.q]||'':r[0];
+      var right=(map?map.r.map(function(i){return r[i]||''}):[r[1]||'']).join('|').split(/[|｜](?![^|｜《》]+《)/).map(function(x){return x.trim()}).filter(Boolean);
+      var wrong=(map?map.w.map(function(i){return r[i]||''}):r.slice(2)).map(function(x){return x.trim()}).filter(Boolean);
+      var points=map&&map.p>=0&&num(r[map.p])||sec;
+      n++;
+      var tag=(line+1)+'行目';
+      if(!q.trim())errors.push(tag+': 問題の文が空です');
+      if(!right.length)errors.push(tag+': 正答が空です');
+      // 誤答の欄に正答も入っていれば、書いた順のまま使う
+      var fixed=right.length>0&&right.every(function(x){return wrong.indexOf(x)>=0});
+      var all=fixed?wrong:right.concat(wrong),written=!wrong.length;
+      if(!written){
+        if(new Set(all).size!==all.length)errors.push(tag+': 同じ選択肢が2つあります');
+        if(all.length>8)errors.push(tag+': 選択肢は8つまでです');
+        if(all.length<2)errors.push(tag+': 選択肢が1つしかありません');
+        if(!fixed&&all.some(function(x){return /^[アイウエオカキクA-H①-⑧]\s*[と・]\s*[アイウエオカキクA-H①-⑧]/.test(x)}))errors.push(tag+': 記号を指す選択肢があります。誤答の欄に選択肢を見せたい順に全部書くと、順番が変わりません');
+      }
+      blocks.push({type:'q',q:q,right:right,all:all.slice(0,8),fixed:fixed,written:written,points:points});
+    });
+    return {blocks:blocks,errors:errors};
+  }
+  function random(seed){var a=seed>>>0;return function(){a=(a+0x6D2B79F5)>>>0;var t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+  function shuffle(a,R){for(var i=a.length-1;i>0;i--){var j=Math.floor(R()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+  var LAST=/(上|次|以下)の(どれ|いずれ)でもない|^(どれ|いずれ)でもない|上記すべて|^すべて(正しい|あてはまる)|^(none|all) of the above/i;
+  function hash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return ('000'+((h>>>0)%1679616).toString(36).toUpperCase()).slice(-4)}
+  function arrange(blocks,seed,o){
+    var R=random(seed),out=[],run=[],used={},prev=[];
+    function flush(){if(o.questions)shuffle(run,R);out.push.apply(out,run);run=[]}
+    blocks.forEach(function(b){if(b.type==='q')run.push(b);else{flush();out.push(b)}});flush();
+    var no=0,sub=0,total=0;
+    var KANA='アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
+    var done=out.map(function(b){
+      if(b.type!=='q'){if(b.type==='head')sub=0;return b}
+      no++;sub++;total+=b.points;
+      var x={type:'q',no:no,label:o.kana?'('+(KANA[sub-1]||sub)+')':String(no),q:b.q,points:b.points,written:b.written,choices:[],ans:[],answerText:b.right.join('、')};
+      if(b.written){prev=[];return x}
+      var list=b.all.slice();
+      if(o.choices&&!b.fixed){
+        var last=list.filter(function(c){return LAST.test(c)}),free=list.filter(function(c){return !LAST.test(c)});
+        shuffle(free,R);
+        // 正答の記号が偏らないように、使った回数の少ない場所へ置く。同じ記号は3つ続けない
+        if(b.right.length===1&&free.indexOf(b.right[0])>=0&&free.length>1){
+          var u=used[free.length]||(used[free.length]=free.map(function(){return 0}));
+          var spots=free.map(function(_,i){return i}).filter(function(i){return !(prev[0]===i&&prev[1]===i)});
+          var min=Math.min.apply(null,spots.map(function(i){return u[i]}));
+          spots=spots.filter(function(i){return u[i]<=min+(R()<.25?1:0)});
+          var to=spots[Math.floor(R()*spots.length)],from=free.indexOf(b.right[0]);
+          free[from]=free[to];free[to]=b.right[0];u[to]++;
+        }
+        list=free.concat(last);
+      }
+      x.choices=list;x.ans=b.right.map(function(r){return list.indexOf(r)}).sort();
+      prev=[x.ans[0],prev[0]];
+      return x;
+    });
+    return {blocks:done,total:total,count:no,code:hash(JSON.stringify(done))};
+  }
+  // Word の文章を読み取る。正答は元の文章にないので、ここでは決めない
+  function mark(k,i){
+    var d=['[1１]','[2２]','[3３]','[4４]','[5５]','[6６]','[7７]','[8８]','[9９]','(?:10|１０)','(?:11|１１)','(?:12|１２)'];
+    if(k===0)return d[i]?d[i]+'[.．)）]':null;
+    if(k===1)return 'アイウエオカキクケコ'[i]?'アイウエオカキクケコ'[i]+'[.．)）]':null;
+    return '①②③④⑤⑥⑦⑧⑨⑩'[i]||null;
+  }
+  // 行の頭が「1.」などなら、同じ行の続きの選択肢を順に切り出す
+  function pick(line,k,from){
+    var m=mark(k,from),hit=m&&line.match(new RegExp('^'+m+'[\\s　]*'));
+    if(!hit)return null;
+    var rest=line.slice(hit[0].length),list=[],i=from+1;
+    for(;;){var n=mark(k,i),x=n&&rest.match(new RegExp('[\\s　]+'+n+'[\\s　]*'));
+      if(!x)break;list.push(rest.slice(0,x.index).trim());rest=rest.slice(x.index+x[0].length);i++}
+    list.push(rest.trim());return list;
+  }
+  var LABEL=/^[（(][\s　]*(?:[ア-ン]|[0-9０-９]{1,2})[\s　]*[)）][\s　]*/;
+  // 「問1は…」のように番号の後に言葉が続く行は、見出しにしない
+  var HEAD=/^(?:大?問\s*\d+(?![\dはをのにがとでも、])|■)/;
+  function plain(s){return s.normalize('NFKC').replace(/《[^》]*》|[|]/g,'')}
+  function fromDoc(text){
+    var items=[],skipped=[],pend=null,head=null,group=null;
+    var lines=String(text).replace(/\r\n?/g,'\n').split('\n').map(function(l){return l.replace(/^[\s　]*(?:[•・●◆○][\t 　]+)?/,'').replace(/[\s　]+$/,'')});
+    function txt(t){items.push({type:'text',text:t.replace(/\t+/g,'　')})}
+    function drop(){
+      if(!pend)return;var p=pend;pend=null;
+      if(p.label&&p.lines.length)items.push({type:'written',label:p.label,q:p.lines.join('\n').replace(/\t+/g,'　')});
+      else if(p.label||p.lines.length)txt((p.label||'')+p.lines.join('　'));
+    }
+    function close(){
+      if(!group)return;var g=group;group=null;
+      var n=g.list.length;
+      if(n<2||n>8||g.list.some(function(c){return !c})){
+        drop();g.raw.forEach(txt);
+        if(n>1)skipped.push({line:g.at,why:n>8?'選択肢が'+n+'個あるので、本文のまま':'空の選択肢があるので、本文のまま'});
+        return;
+      }
+      var q=pend&&pend.lines.join('\n'),label=q&&pend.label||'';
+      if(!q){var last=items[items.length-1];if(last&&last.type==='text'){q=items.pop().text}}
+      pend=null;
+      if(!q){g.raw.forEach(txt);skipped.push({line:g.at,why:'問題の文が見つからないので、本文のまま'});return}
+      items.push({type:'q',label:label,q:q.replace(/\t+/g,'　'),choices:g.list.map(function(c){return c.replace(/\t+/g,' ')})});
+    }
+    function points(t){
+      if(!head||/各\s*\d+\s*点/.test(plain(head.text)))return;
+      var n=plain(t),m=n.match(/(\d+)\s*点?\s*[×x]\s*\d+\s*点?\s*=\s*\d+/);
+      if(m&&!/[・、]/.test(n.slice(0,m.index).replace(/^.*[。　 ]/,'')))head.text+='(各'+m[1]+'点)';
+    }
+    lines.forEach(function(line,at){
+      if(!line)return;
+      if(group){var more=pick(line,group.kind,group.list.length);
+        if(more){group.list=group.list.concat(more);group.raw.push(line);return}
+        close();
+      }
+      var no=line.match(/^No[.．]?[\s　]*[0-9０-９]+/i);
+      if(no){drop();pend={at:at+1,lines:[no[0]]};line=line.slice(no[0].length).replace(/^[\s　]+/,'');if(!line)return}
+      for(var k=0;k<3;k++){var list=(k<2||pend)&&pick(line,k,0);if(list){group={kind:k,list:list,raw:[line],at:at+1};return}}
+      if(HEAD.test(plain(line))){drop();head={type:'head',text:line.replace(/^■[\s　]*/,'').replace(/\t+/g,'　')};items.push(head);points(line);return}
+      points(line);
+      var lab=line.match(LABEL);
+      if(lab&&!/^(?:[～〜~・]|[（(]\s*[ア-ン]\s*[)）])/.test(line.slice(lab[0].length))){drop();pend={at:at+1,label:lab[0],lines:[line.slice(lab[0].length)].filter(Boolean)};return}
+      if(pend){
+        if(pend.lines.length<4)pend.lines.push(line);else{drop();txt(line)}
+        return;
+      }
+      txt(line);
+    });
+    close();drop();
+    return {items:items,skipped:skipped};
+  }
+  // 正答の番号を受け取って、問題の表の形にする
+  function toRows(items,answers,keep){
+    function cell(v){return /[\n\t]|^"/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+    var n=0;
+    function text(x,more){return ((x.label||'')+x.q.split('\n').concat(more).join('\n')).replace(/\t/g,'　')}
+    return items.map(function(x){
+      if(x.type==='head')return '■'+x.text;
+      if(x.type==='text')return x.text;
+      var a=answers[n++];
+      // -2 は「問題にしない」。本文に戻す
+      if(a===-2)return text(x,x.type==='q'?[x.choices.map(function(c,i){return (i+1)+'. '+c}).join('　')]:[]);
+      if(x.type==='written')return [x.q,a||'（答え未入力）'].map(cell).join('\t');
+      var right=x.choices[a];
+      return [x.q,right].concat(keep?x.choices:x.choices.filter(function(_,i){return i!==a})).map(cell).join('\t');
+    }).join('\n');
+  }
+  return {parse:parse,arrange:arrange,fromDoc:fromDoc,toRows:toRows};
+})();
+</script>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var seed=1+Math.floor(Math.random()*1e9),tab='q',cur=null,printed=null,dirty=false;
+  var OPTS=['title','pt','numb','sym','mixc','mixq','two','paperSize','dir','cols','lay','size','font','name','sheet'];
+  var SIZE={A4:[210,297],B5:[182,257],B4:[257,364]};
+  function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
+  // 下線・ふりがな・上付き・下付き。入力は文字として入れる(タグとして解釈しない)
+  var MARK=/\[\[([\s\S]*?)\]\]|[|｜]([^|｜《》]+)《([^》]+)》|([々〆ヶ\u3400-\u9fff]+)《([^》]+)》|\^\{([^}]*)\}|_\{([^}]*)\}/g;
+  function rich(into,text){
+    var last=0;String(text).replace(MARK,function(m,u,rb,rt,kb,kt,sup,sub,at){
+      into.append(String(text).slice(last,at));last=at+m.length;
+      if(u!==undefined){var x=el('u');rich(x,u);into.append(x)}
+      else if(sup!==undefined)into.append(el('sup','',sup));
+      else if(sub!==undefined)into.append(el('sub','',sub));
+      else{var r=el('ruby','',rb||kb);r.append(el('rt','',rt||kt));into.append(r)}
+      return m;
+    });
+    into.append(String(text).slice(last));
+    return into;
+  }
+  function width(s){var w=0;for(var c of String(s).replace(/\[\[|\]\]|《[^》]*》|[\^_]\{|\}/g,''))w+=c.charCodeAt(0)<256?1:2;return w}
+  function build(){
+    var p=TestCore.parse($('src').value,Math.max(1,parseInt($('pt').value,10)||1));
+    var o={choices:$('mixc').checked,questions:$('mixq').checked,kana:$('numb').value==='kana'};
+    var v=$('two').checked?+$('ver').value:0;
+    var a=TestCore.arrange(p.blocks,seed+v*7919,o);
+    a.errors=p.errors;a.version=$('two').checked?(v?'B':'A'):'';
+    return a;
+  }
+  function header(box,a,kind){
+    var t=el('div','tk-title');var b=el('b','',($('title').value||'テスト')+(kind==='a'?'　解答用紙':kind==='k'?'　正答と配点':''));
+    t.append(b,el('small','',(a.version?a.version+'版　':'')+'照合 '+a.code));box.append(t);
+    if(kind!=='k'){var n=el('div','tk-name');n.append(el('span','',$('name').value));if(kind==='a'||kind==='q')n.append(el('span','tk-score','得点'));box.append(n)}
+  }
+  // 選択肢の並べ方: 1行に収まれば横、半分の幅に収まれば2列、だめなら縦。幅は用紙・段・文字の大きさから出す(半角を1と数える)
+  function layout(list,tate){
+    var v=$('lay').value;if(v==='down')return ' tk-down';if(v==='row')return '';
+    var w=SIZE[$('paperSize').value][0]-24,em=parseFloat($('size').value)*0.3528;
+    if($('cols').value==='2')w=(w-8)/2;
+    var cap=(w/em-2.4)*2*0.95,each=list.map(function(c){return width(c)*1.1+4});
+    if(tate)return each.reduce(function(n,x){return n+x},0)>60?' tk-down':'';
+    if(each.reduce(function(n,x){return n+x+3.2},-3.2)<=cap)return '';
+    return Math.max.apply(null,each)<=(cap-3.2)/2?' tk-grid':' tk-down';
+  }
+  // 縦書きは1枚に収まる分量向け。はみ出すときは知らせる
+  function tooLong(box){
+    var f=box.querySelector('.tk-flow');if(!f||!f.firstChild)return false;
+    var one=f.firstChild.offsetHeight,max=f.clientWidth-16;
+    return f.offsetHeight>one*1.5||[].some.call(f.children,function(c){return c.offsetWidth>max});
+  }
+  function paperQ(box,a){
+    var tate=$('dir').value==='tate',sym=$('sym').value;
+    var flow=el('div',tate?'tk-flow':($('cols').value==='2'?'tk-cols2':''));
+    a.blocks.forEach(function(b){
+      if(b.type==='head')flow.append(rich(el('div','tk-head'),b.text));
+      else if(b.type==='text')flow.append(rich(el('div','tk-text'),b.text));
+      else if(b.type==='space'){var s=el('div','tk-space');s.style[tate?'width':'height']=(b.lines*1.8)+'em';flow.append(s)}
+      else{
+        var q=el('div','tk-q'),body=el('div','tk-body');q.append(el('span','tk-no',b.label+(tate||$('numb').value==='kana'?'':'.')),body);
+        rich(body,b.q);
+        if(!b.written){
+          var list=el('div','tk-choices'+layout(b.choices,tate));
+          b.choices.forEach(function(c,i){list.append(rich(el('span','',sym[i]+'　'),c))});
+          body.append(list);
+        }
+        flow.append(q);
+      }
+    });
+    if(tate)upright(flow);
+    box.append(flow);
+  }
+  // 縦書きでは半角の数字が横に寝るので、全角にする(番号の欄と上付き・下付きはそのまま)
+  function upright(node){
+    node.childNodes.forEach(function(n){
+      if(n.nodeType===3)n.textContent=n.textContent.replace(/[0-9]/g,function(d){return String.fromCharCode(d.charCodeAt(0)+65248)});
+      else if(!/^(SUP|SUB)$/.test(n.nodeName)&&!(n.classList&&n.classList.contains('tk-no')))upright(n);
+    });
+  }
+  function paperA(box,a){
+    var sym=$('sym').value,circle=$('sheet').value==='circle';
+    var grid=el('div','tk-ans');grid.style.setProperty('--cols',circle?3:5);
+    a.blocks.forEach(function(b){
+      if(b.type==='head')grid.append(rich(el('div','tk-sec'),b.text.replace(/[(（]\s*各[^)）]*[)）]/g,'').split(/[。\n]/)[0]));
+      if(b.type!=='q')return;
+      var c=el('div','tk-box'+(b.written?' tk-wide':'')),s=el('span');
+      if(!b.written&&circle)b.choices.forEach(function(_,i){s.append(el('b','',sym[i]))});
+      c.append(el('i','',b.label),s);grid.append(c);
+    });
+    box.append(grid);
+  }
+  function paperK(box,a){
+    var sym=$('sym').value,t=el('table'),h=t.insertRow();
+    ['番号','正答','正答の文','配点'].forEach(function(x){h.append(el('th','',x))});
+    a.blocks.forEach(function(b){
+      if(b.type==='head'&&$('numb').value==='kana'){var hr=t.insertRow().insertCell();hr.colSpan=4;rich(hr,b.text.replace(/[(（]\s*各[^)）]*[)）]/g,'').split(/[。\n]/)[0])}
+      if(b.type!=='q')return;var r=t.insertRow();
+      r.insertCell().textContent=b.label;
+      r.insertCell().textContent=b.written?'記述':b.ans.map(function(i){return sym[i]}).join('、');
+      rich(r.insertCell(),b.answerText);
+      r.insertCell().textContent=b.points;
+    });
+    box.append(t,el('p','',a.count+'問　合計 '+a.total+'点'));
+  }
+  function render(){
+    var a=cur=build(),box=$('paper');box.textContent='';
+    var size=SIZE[$('paperSize').value],tate=$('dir').value==='tate'&&tab==='q';
+    var w=tate?size[1]:size[0],h=tate?size[0]:size[1];
+    box.style.setProperty('--w',w+'mm');box.style.setProperty('--h',(h-62)+'mm');box.style.setProperty('--size',$('size').value);
+    box.className=$('font').value+(tate?' tate':'');
+    $('page').textContent='@page{size:'+w+'mm '+h+'mm;margin:12mm}';
+    $('verl').hidden=!$('two').checked;
+    if(!a.count){box.append(el('p','','ここに、できあがりの紙が出ます。表を貼るか、見本を入れてください。'))}
+    else{header(box,a,tab);(tab==='q'?paperQ:tab==='a'?paperA:paperK)(box,a)}
+    var w2=a.errors.slice(0,8);
+    if($('numb').value==='kana'&&/^[アあ]/.test($('sym').value))w2.push('小問の番号と選択肢の記号が、どちらもかなです。記号を「1 2 3」などにすると、まぎれません。');
+    if(a.count&&tate&&tooLong(box))w2.unshift('縦書きは、紙1枚に収まる分量で使ってください。今の分量では、白いページや切れる所が出ます。文字を小さくする、B4にする、横書きにする、のどれかにしてください。');
+    var key=a.version+a.code;
+    if(printed&&printed[a.version]&&printed[a.version]!==a.code)w2.unshift('印刷した紙と合わなくなりました（照合 '+printed[a.version]+' → '+a.code+'）。3枚とも刷り直してください。');
+    $('warn').textContent=w2.join('\n');
+    $('stat').textContent=a.count?a.count+'問、合計'+a.total+'点。照合の番号が同じ紙どうしを使ってください。':'';
+  }
+  var timer;function later(){dirty=true;clearTimeout(timer);timer=setTimeout(render,200)}
+  var page=document.createElement('style');page.id='page';document.head.append(page);
+  $('src').addEventListener('input',later);
+  OPTS.forEach(function(id){$(id).addEventListener($(id).type==='checkbox'||$(id).tagName==='SELECT'?'change':'input',later)});
+  $('ver').addEventListener('change',render);
+  $('mix').addEventListener('click',function(){
+    if(printed&&!confirm('印刷した紙と記号が合わなくなります。並べ替え直しますか。'))return;
+    seed=1+Math.floor(Math.random()*1e9);dirty=true;
+    if(!$('mixc').checked&&!$('mixq').checked)$('mixc').checked=true;
+    render();
+  });
+  document.querySelectorAll('#tabs button').forEach(function(b){b.addEventListener('click',function(){
+    tab=b.dataset.tab;document.querySelectorAll('#tabs button').forEach(function(x){x.classList.toggle('main',x===b)});render()})});
+  document.querySelectorAll('button[data-ins]').forEach(function(b){b.addEventListener('click',function(){
+    var t=$('src'),s=t.selectionStart,e=t.selectionEnd,parts=b.dataset.ins.split('|'),sel=t.value.slice(s,e);
+    t.setRangeText(parts.length>1?parts[0]+sel+parts[1]:parts[0],s,e,'end');
+    if(parts.length>1&&!sel)t.selectionStart=t.selectionEnd=s+parts[0].length;
+    t.focus();later();
+  })});
+  $('add').addEventListener('submit',function(e){
+    e.preventDefault();
+    var v=['aq','a0','a1','a2','a3'].map(function(i){return $(i).value.replace(/[\t\n]/g,' ').trim()});
+    if(!v[0]||!v[1]){$('stat').textContent='問題と正答を入れてください。';return}
+    while(v.length>2&&!v[v.length-1])v.pop();
+    var t=$('src');t.value=(t.value&&!/\n$/.test(t.value)?t.value+'\n':t.value)+v.join('\t');
+    ['aq','a0','a1','a2','a3'].forEach(function(i){$(i).value=''});$('aq').focus();later();
+  });
+  // Word の取り込み
+  var found=null;
+  function asked(){return found.items.filter(function(x){return x.type==='q'||x.type==='written'})}
+  function picked(){return asked().map(function(x,i){
+    var r=document.querySelector('input[type=radio][name=d'+i+']:checked');
+    if(x.type==='written'){var box=$('dw'+i);return document.querySelector('input[name=d'+i+'][type=checkbox]').checked?-2:box.value.trim()}
+    return r?+r.value:-1})}
+  function count(){var left=picked().filter(function(a){return a===-1}).length;$('dput').disabled=left>0;$('dleft').textContent=left?'正答がまだの問題: '+left+'問':'全部の正答を選びました。'}
+  // 大問ごとの問題数と配点。元の紙と見比べてもらう
+  function summary(){
+    var rows=[],now=null;
+    found.items.forEach(function(x){
+      if(x.type==='head'){var t=x.text.replace(/《[^》]*》|[|｜]/g,'').normalize('NFKC'),m=t.match(/^大?問\s*\d+/),p=t.match(/各\s*(\d+)\s*点/);now={name:m?m[0]:t.slice(0,8),n:0,p:p&&p[1]};rows.push(now)}
+      else if(now&&x.type!=='text')now.n++;
+    });
+    return rows.map(function(r){return r.name+': '+r.n+'問・'+(r.p?'各'+r.p+'点':'配点を読み取れません(「配点(1問)」の点になります)')}).join('\n');
+  }
+  $('dread').addEventListener('click',function(){
+    found=TestCore.fromDoc($('dsrc').value);var list=$('dlist');list.textContent='';
+    var qs=asked(),choice=qs.filter(function(x){return x.type==='q'}).length;
+    qs.forEach(function(x,i){
+      var f=el('fieldset'),lg=rich(el('legend','',(i+1)+'問目　'+(x.label||'')),x.q);f.append(lg);
+      function skip(type){var l=el('label'),r=el('input');r.type=type;r.name='d'+i;r.value=-2;r.autocomplete='off';l.append(r,' 問題にしない(本文のまま)');f.append(l)}
+      if(x.type==='written'){
+        var w=el('label','','答え '),box=el('input');box.id='dw'+i;box.autocomplete='off';box.placeholder='後で入れてもよい';w.append(box);f.append(w);skip('checkbox');
+      }else{
+        x.choices.forEach(function(c,j){var l=el('label'),r=el('input');r.type='radio';r.name='d'+i;r.value=j;r.autocomplete='off';l.append(r,' '+(j+1)+'. ');rich(l,c);f.append(l)});
+        skip('radio');
+      }
+      list.append(f);
+    });
+    $('dnum').value='';$('dans').hidden=!qs.length;
+    $('dmsg').textContent=(qs.length?'選ぶ問題 '+choice+'問と、書いて答える問題 '+(qs.length-choice)+'問を読み取りました。選ぶ問題は正答を選んでください。':'問題が見つかりませんでした。')
+      +(qs.length?'\n'+summary():'')
+      +found.skipped.slice(0,6).map(function(k){return '\n'+k.line+'行目: '+k.why}).join('')+(found.skipped.length>6?'\nほかにも'+(found.skipped.length-6)+'か所あります。':'');
+    if(qs.length)count();
+  });
+  $('dlist').addEventListener('change',count);$('dlist').addEventListener('input',count);
+  $('dnum').addEventListener('input',function(){
+    var a=this.value.normalize('NFKC').replace(/[^1-9]/g,'').split(''),k=0;
+    asked().forEach(function(x,i){if(x.type!=='q')return;var n=a[k++];document.querySelectorAll('input[name=d'+i+']').forEach(function(r){if(+r.value>=0)r.checked=n!==undefined&&+r.value===n-1})});
+    count();
+  });
+  $('dput').addEventListener('click',function(){
+    var t=$('src'),rows=TestCore.toRows(found.items,picked(),$('dkeep').checked);
+    t.value=(t.value&&!/\n$/.test(t.value)?t.value+'\n':t.value)+rows;
+    $('dans').hidden=true;$('dsrc').value='';$('dmsg').textContent='表の下に入れました。できあがりの紙を確かめてください。';found=null;later();
+  });
+  $('dsrc').addEventListener('input',function(){$('dans').hidden=true});
+  $('dopen').addEventListener('click',function(){$('dfile').click()});
+  $('dfile').addEventListener('change',function(){
+    var f=this.files[0];this.value='';if(!f)return;$('dans').hidden=true;
+    f.arrayBuffer().then(docx).then(function(t){$('dsrc').value=t;$('dread').click()}).catch(function(){$('dmsg').textContent='このファイルは読めませんでした。.docx の形で保存するか、文章を貼り付けてください。'});
+  });
+  // docx は zip。本文の word/document.xml だけを取り出す
+  function docx(buf){
+    var v=new DataView(buf),u=new Uint8Array(buf),end=buf.byteLength-22;
+    while(end>=0&&v.getUint32(end,true)!==0x06054b50)end--;
+    var n=v.getUint16(end+10,true),at=v.getUint32(end+16,true);
+    for(var i=0;i<n;i++){
+      var len=v.getUint16(at+28,true),name=new TextDecoder().decode(u.subarray(at+46,at+46+len));
+      if(name==='word/document.xml'){
+        var how=v.getUint16(at+10,true),size=v.getUint32(at+20,true),local=v.getUint32(at+42,true);
+        var start=local+30+v.getUint16(local+26,true)+v.getUint16(local+28,true),data=new Blob([u.subarray(start,start+size)]);
+        var out=how===8?data.stream().pipeThrough(new DecompressionStream('deflate-raw')):data.stream();
+        return new Response(out).text().then(words);
+      }
+      at+=46+len+v.getUint16(at+30,true)+v.getUint16(at+32,true);
+    }
+    return Promise.reject(new Error('no document'));
+  }
+  function words(xml){
+    var d=new DOMParser().parseFromString(xml,'application/xml'),keep=$('druby').checked,lines=[];
+    function read(node){
+      var s='';
+      for(var c of node.children){
+        var k=c.localName;
+        if(k==='t')s+=c.textContent;
+        else if(k==='tab'&&c.parentNode.localName==='r')s+='\t';
+        else if(k==='br'||k==='cr')s+='\n';
+        else if(k==='ruby'){var base='',rt='';for(var p of c.children){if(p.localName==='rubyBase')base=read(p);if(p.localName==='rt')rt=read(p)}s+=keep&&rt?'｜'+base+'《'+rt+'》':base}
+        else if(k!=='p'&&k!=='Fallback'&&k!=='del'&&k!=='instrText'&&k!=='pPr'&&k!=='rPr')s+=read(c);
+      }
+      return s;
+    }
+    for(var p of d.getElementsByTagNameNS('*','p')){
+      var skip=false;for(var a=p.parentNode;a;a=a.parentNode)if(a.localName==='Fallback'){skip=true;break}
+      if(!skip)lines.push(read(p));
+    }
+    return lines.join('\n');
+  }
+  $('print').addEventListener('click',function(){
+    clearTimeout(timer);render();if(!cur.count)return;
+    printed=printed||{};if(!printed[cur.version])printed[cur.version]=cur.code;
+    window.print();
+  });
+  $('copy').addEventListener('click',function(){
+    var box=$('paper');
+    function no(){$('stat').textContent='コピーできませんでした。下の紙を選んでコピーしてください。'}
+    if(!navigator.clipboard||!window.ClipboardItem)return no();
+    navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([box.innerHTML],{type:'text/html'}),'text/plain':new Blob([box.innerText],{type:'text/plain'})})])
+      .then(function(){$('stat').textContent='コピーしました。Wordに貼り付けて、形を整えてください。'},no);
+  });
+  $('save').addEventListener('click',function(){
+    var d={app:'akikoma-test',src:$('src').value,seed:seed};OPTS.forEach(function(i){d[i]=$(i).type==='checkbox'?$(i).checked:$(i).value});
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));
+    a.download=($('title').value.replace(/[\\/:*?"<>|]/g,'')||'テスト')+'.json';a.click();URL.revokeObjectURL(a.href);
+    dirty=false;$('stat').textContent='ファイルに保存しました。並び順も入っています。';
+  });
+  $('open').addEventListener('click',function(){$('file').click()});
+  $('file').addEventListener('change',function(){
+    var f=this.files[0];this.value='';if(!f)return;
+    if(dirty&&!confirm('今の内容を、ファイルの内容に置き換えます。よろしいですか。'))return;
+    f.text().then(function(t){
+      var d;try{d=JSON.parse(t)}catch(e){}
+      if(!d||d.app!=='akikoma-test'){$('warn').textContent='この道具で保存したファイルではありません。';return}
+      $('src').value=d.src||'';seed=d.seed||1;$('numb').value='all';if(d.sym)[].some.call($('sym').options,function(o){if(o.value.indexOf(d.sym)===0){d.sym=o.value;return true}});
+      OPTS.forEach(function(i){if(d[i]===undefined)return;if($(i).type==='checkbox')$(i).checked=d[i];else $(i).value=d[i]});
+      printed=null;render();dirty=false;
+    });
+  });
+  var SAMPLE={
+    en:{title:'英語 確認テスト',src:'■1 (　)に入る語を選びなさい。(各2点)\nMy sister (　　　) tennis every day.\tplays\tplay\tplaying\tto play\n(　　　) you see the movie yesterday?\tDid\tDo\tDoes\tWere\nKen is [[taller]] than (　　　).\tme\tI\tmy\tmine\nThere (　　　) two parks in our town.\tare\tis\tam\tbe\n■2 次の文を読んで、問いに答えなさい。(各3点)\nAya went to the library on Sunday. She borrowed two books about space. She will return them next week.\nWhere did Aya go on Sunday?\tTo the library.\tTo the park.\tTo the station.\tTo the museum.\nWhat did she borrow?\tTwo books.\tTwo DVDs.\tA magazine.\tA map.\nWhen will she return them?\tNext week.\tTomorrow.\tNext month.\tToday.'},
+    ja:{title:'国語 確認テスト',dir:'tate',font:'mincho',src:'■一 ——線部の読みを選びなさい。(各2点)\n[[営み]]を続ける。\tいとなみ\tえいみ\tはげみ\tいさみ\n[[穏]]やかな海。\tおだ\tしず\tなご\tゆる\n■二 次の文章を読んで、問いに答えなさい。(各4点)\n春の朝、少年は窓《まど》を開けた。庭の梅《うめ》が、昨日より少しだけ開いていた。\n少年が見たものは何か。\t梅の花\t桜の花\t雪\t鳥'},
+    ma:{title:'数学 確認テスト',src:'■1 次の計算をしなさい。(各3点)\n(−3)^{2} + 4\t13\t−5\t10\t−2\n2x + 3x\t5x\t6x\t5x^{2}\t6x^{2}\n12 ÷ (−4)\t−3\t3\t−8\t8\n■2 下の図を見て答えなさい。(各4点)\n□5\n三角形の面積は何cm^{2}ですか。\t12\t6\t24\t7'},
+    sc:{title:'理科 確認テスト',src:'■1 次の問いに答えなさい。(各2点)\n水の化学式はどれか。\tH_{2}O\tCO_{2}\tO_{2}\tH_{2}\n植物が光を受けてでんぷんをつくるはたらきはどれか。\t光合成\t呼吸\t蒸散\t消化\n電流の単位はどれか。\tA\tV\tΩ\tW\n■2 次の問いに言葉で答えなさい。(各4点)\n氷が水になる変化を何というか。\t融解（とける）'},
+    so:{title:'社会 確認テスト',src:'■1 次の問いに答えなさい。(各2点)\n日本でいちばん長い川はどれか。\t信濃川\t利根川\t石狩川\t木曽川\n鎌倉に幕府を開いた人物はだれか。\t源頼朝\t平清盛\t足利尊氏\t徳川家康\n国の法律をつくる機関はどれか。\t国会\t内閣\t裁判所\t地方議会'},
+    el:{title:'かん字と けいさん',size:'15pt',font:'kyokasho',src:'■1 正《ただ》しいものを えらびましょう。(各10点)\n「やま」のかん字は どれですか。\t山\t川\t田\t木\n3 + 4 は いくつですか。\t7\t6\t8\t9\nどうぶつは どれですか。\tうさぎ\tつくえ\tえんぴつ\tいす'}
+  };
+  $('sample').addEventListener('change',function(){
+    var s=SAMPLE[this.value];this.value='';if(!s)return;
+    if(dirty&&$('src').value.trim()&&!confirm('今の内容を、見本で上書きします。よろしいですか。'))return;
+    $('dir').value='yoko';$('font').value='';$('size').value='11pt';
+    Object.keys(s).forEach(function(k){$(k).value=s[k]});
+    printed=null;render();dirty=false;
+  });
+  window.addEventListener('beforeunload',function(e){if(dirty&&$('src').value.trim()){e.preventDefault();e.returnValue=''}});
+  render();
+})();
+</script>
+<!--ak-doc--><div class="ak-doc"><h2>できること</h2><p>問題・正答・誤答の表を貼ると、記号の順を並べ替えて、問題用紙、解答用紙、正答と配点の表を作ります。A版とB版、ふりがな、縦書き(紙1枚に収まる分量向け)にも対応します。</p><h2>使い方</h2><ol class="ak-steps"><li>表計算の「問題・正答・誤答」の列をそのまま貼り付けます。</li><li>テストの名前、配点、記号、紙の形を選びます。</li><li>問題用紙・解答用紙・正答と配点を、それぞれ確かめて印刷します。</li></ol><h2>こんな場面で</h2><p>4択の小テストや定期テストで、記号の並べ替えと正答の作り直しに時間がかかるとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>入れた問題は送られますか</dt><dd>送りません。保存もされないので、あとで直すときは「ファイルに保存」を使ってください。</dd><dt>印刷できますか</dt><dd>問題用紙・解答用紙・正答と配点を、それぞれ印刷できます。印刷のあとに並べ替え直すと記号が変わるので、紙の右上の照合番号がそろっているか確かめてください。</dd><dt>Wordで作った問題は使えますか</dt><dd>「Word の問題を取り込む」で .docx を選ぶと、「1. 2. 3. 4.」などが並ぶ問題を読み取ります。正答は元の文章にないので、画面で選びます。図、表、自動で付く番号は読み取れないことがあります。</dd><dt>図や分数は入れられますか</dt><dd>画像の取り込みと、分数の形の表示はできません。図は、印刷して貼るための余白を空けられます。縦書きは、紙1枚に収まる分量で使ってください。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。</dd></dl><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../%E5%95%8F%E9%A1%8C%E3%83%90%E3%83%B3%E3%82%AF.xlsx/">問題バンク</a><span>問題をためておけます。表の行をそのまま貼れます。</span></li><li><a href="../saiten-goukei/">採点の合計</a><span>点数を押して足し、合計を出します。</span></li></ul></div><!--/ak-doc-->
+<!--ak-links--><style>@media print{.ak-links{display:none!important}}</style><p class="ak-links" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px"><a href="../terms.html" style="color:inherit">利用条件</a>　<a href="../privacy.html" style="color:inherit">プライバシーポリシー</a></p><!--/ak-links-->
+</body></html>
