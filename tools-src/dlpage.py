@@ -182,7 +182,60 @@ PAGES = {'seiseki': dict(
            '中の提出物名と○はすべて架空の例です。消してから使ってください。'],
     unsuited=['番号が41以上あるとき。番号は1〜40です。',
               '1枚で6つ以上の提出物を管理したいとき。はじめの形は5つまでで、増やすには列をコピーします。'],
-    rel=[('teishutsu', '番号を押すだけで、まだの番号が分かります。'), ('matome', 'Formsの回答でまだの番号を調べます。'), ('checklist', '毎日の仕事を確かめます。')])}
+    rel=[('teishutsu', '番号を押すだけで、まだの番号が分かります。'), ('matome', 'Formsの回答でまだの番号を調べます。'), ('checklist', '毎日の仕事を確かめます。')]),
+    'airule': dict(
+    title='課題ごとのAIのルールをExcelで決める',
+    desc='課題ごとに、生成AIを使わない・条件つきで使う・自由に使うを決めるExcelファイルです。生徒に伝える文と、AIを使ったときの記録の欄が入っています。',
+    scene='レポートや作文を出す前に、どこまでAIを使ってよいかを生徒に同じ言葉で伝えたいとき。',
+    file='Excel のファイル(.xlsx)',
+    notes=['学校や教育委員会の方針が先です。使うサービスの約款と年齢の条件も確認してください。',
+           '中の課題とルールはすべて架空の例です。',
+           '入力する文に、名前や住所などの個人の情報を入れないように伝えてください。'],
+    unsuited=['生徒がAIを使ったかどうかを判定したいとき。ルールを決めて伝えるためのファイルです。',
+              '課題を21件以上並べたいとき。用意している行は20件分です。'],
+    rel=[('rubric', '観点ごとの基準と段階を記録します。'), ('bunrei', 'AIへの頼み方の型を使えます。'), ('cards', 'AIを使ったときの記録の枠を画像で使えます。')]),
+    'meibo': dict(
+    title='名簿から座席表と班・係の一覧を作るExcel',
+    desc='名簿に席、班、係の番号を入れると、座席表と班の一覧、係の一覧が自動でできるExcelファイルです。席の重複も分かります。',
+    scene='席替えや係が変わるたびに、座席表と一覧を作り直す手間を減らしたいとき。',
+    file='Excel のファイル(.xlsx)',
+    notes=['名簿は個人情報です。保存場所と共有の範囲は学校の決まりに従い、学校が認めていないAIや外部のサービスには入れないでください。',
+           '中の名前はすべて架空です。',
+           '配慮が必要な席は先生が考えて決め、印刷の前に人数と名前の抜けを確かめてください。'],
+    unsuited=['席の並べ方を自動で決めたいとき。席の番号は自分で入れます。',
+              '座席が31以上あるとき。座席表は横6列、縦5列で、増やすには直しが必要です。'],
+    rel=[('sekigae', '条件を指定して、開くだけで席替えができます。'), ('sashi', 'Wordの差し込み印刷で、1人ずつのお知らせを作ります。'), ('teishutsuhyo', '番号ごとの提出物を管理します。')]),
+    'sashi': dict(
+    title='面談のお知らせを差し込み印刷で作る一覧と文面',
+    desc='組、番号、氏名、面談日、時間を並べるExcelの一覧と、Wordのお知らせの文面です。差し込み印刷で1人ずつのお知らせを作ります。',
+    scene='面談日のお知らせを、1人ずつ日時を打ち直さずに作りたいとき。',
+    file='Excel のファイル(.xlsx)と、Word のお知らせの文面(.docx)',
+    notes=['一覧と、差し込んで書き出したWordのファイルは個人情報です。保存場所と共有の相手は、学校の決まりに従ってください。',
+           '中の名前と日時は架空です。文面の【 】の部分は書きかえてください。',
+           '印刷した枚数と、名前と日時の組み合わせを確かめ、配るときにも名前を見てください。'],
+    unsuited=['Word を使わないとき。差し込み印刷は Word の機能を使います。',
+              'メールでまとめて送りたいとき。紙のお知らせを作る形です。'],
+    rel=[('mendanwari', '番号ごとの希望から、面談の時間割りを作ります。'), ('mendan', '面談の準備と記録を残します。'), ('renraku', 'よく書く連絡文をまとめます。')]),
+    'tsushin': dict(
+    title='予定と学級の様子が1枚に入るWordの学級通信のひな形',
+    desc='タイトル、今月のひとこと、予定とお願い、学級の様子、連絡の欄が入ったWordの学級通信のひな形です。【 】を書きかえて使います。',
+    scene='学級通信の配置を毎回考え直さずに、伝えたい中身を書くことに時間を使いたいとき。',
+    file='Word のファイル(.docx)',
+    notes=['特定の生徒の失敗や、生徒どうしの比較は書かないでください。',
+           '生徒の名前や写真を載せるときは、学校の決まりと保護者の同意を確かめてください。'],
+    unsuited=['写真を多く並べる通信を作りたいとき。文章が中心の形です。',
+              'Word 以外のソフトで開くとき。枠や位置がずれることがあります。'],
+    rel=[('renraku', 'よく書く連絡文をまとめます。'), ('sashi', 'Wordの差し込み印刷で、1人ずつのお知らせを作ります。'), ('gyoji', '行事の時刻と担当を表にします。')]),
+    'cards': dict(
+    title='めあてや発表の型を画面で示せる授業カードの画像6種',
+    desc='めあてとふりかえり、話し合いの役割、発表の型、出す前の確認、AIを使ったときの記録、授業の流れの枠の画像です。16:9と4:3があります。',
+    scene='ロイロノートなど画像を取り込めるアプリで、同じ枠を配って書きこませたいとき。',
+    file='画像(PNG)をまとめた zip ファイル（「ダウンロードする」は16:9版）',
+    notes=['特定のアプリの公式素材ではありません。',
+           '「AIを使ったときの記録」は、AIの利用が認められた課題だけで使います。学校の決まりが先です。'],
+    unsuited=['枠の中の見出しを書きかえたいとき。画像なので、文字は直せません。',
+              '紙に印刷して書かせるのが中心のとき。画面に映す、画面で書く形です。'],
+    rel=[('slide', '授業スライドのひな形です。'), ('print', '同じ流れの授業プリントを作ります。'), ('toi', '授業の終わりの問いを選びます。')])}
 
 MARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>'
 STYLE = '.doc ul{list-style:disc;padding-left:1.4em}.doc ol{padding-left:1.4em}.doc img{width:100%;height:auto;border:1px solid var(--line);border-radius:var(--r);margin-top:16px;aspect-ratio:2/1;object-fit:cover;object-position:top}.doc img.wide{aspect-ratio:auto}.doc img.full{aspect-ratio:auto;max-width:32em}.doc .m{margin-top:10px}.doc .row{margin-top:20px}.doc .go{color:#fff}.doc .go.ln{color:inherit}'
@@ -196,6 +249,7 @@ for i, p in PAGES.items():
     assert x['k'] == 'dl' and x['u'].startswith(SITE), i
     down = '../' + x['u'][len(SITE):]
     video = f'<a class="go ln" href="{x["v"]["u"]}" target="_blank" rel="noopener">使い方の動画を見る</a>' if x.get('v') else ''
+    more = ''.join(f'<a class="go ln" href="../{u[len(SITE):]}" download>{e(n)}</a>' for n, u in x.get('alt2', []))
     rel = ''
     for j, why in p['rel']:
         y = ITEMS[j]
@@ -215,7 +269,7 @@ for i, p in PAGES.items():
 <main class="doc">
 <h1>{e(x["n"])}</h1>
 <p>{e(x["d"])}</p>
-<div class="row"><a class="go" href="{down}" download>ダウンロードする</a>{video}</div>
+<div class="row"><a class="go" href="{down}" download>ダウンロードする</a>{more}{video}</div>
 <p class="m">{e(p["file"])}。無料で、登録はいりません。</p>
 <img{wide} src="../{g["img"]}" alt="{html.escape(g["alt"])}" width="{g["w"]}" height="{g["h"]}">
 <p class="m">画像の中身は架空の例です。</p>
