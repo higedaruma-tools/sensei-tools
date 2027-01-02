@@ -4,6 +4,14 @@
 <title>所見の下書き - あきこま</title>
 <meta name="description" content="ためた「できごと」の記録を番号ごとにまとめ、自分の文の型とつなげて所見の下書きを作る道具。AIは使わず、内容は送信しません。">
 <!--ak-font--><link rel="preload" href="../fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/num.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22-4%20-4%2032%2032%22%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M-4-4h32v32H-4z%22/%3E%3Cpath%20fill%3D%22%2300523f%22%20d%3D%22M0%200h7v7H0zM8.5%200h7v7h-7zM17%200h7v7h-7zM0%208.5h7v7H0zM17%208.5h7v7h-7zM0%2017h7v7H0zM8.5%2017h7v7h-7zM17%2017h7v7h-7z%22/%3E%3C/svg%3E" type="image/svg+xml"><!--/ak-font--><style>
+*{box-sizing:border-box}
+body{margin:0;color:#000;background:#fff}
+#app{max-width:960px;margin:0 auto;padding:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:12px 0}
+select,input,textarea{font:inherit;font-size:1rem;padding:8px;border:1px solid #7d8884;border-radius:8px;max-width:100%}
+textarea{line-height:1.6}
+button{font:inherit;font-size:1rem;padding:10px 18px;border:1px solid #00523f;background:#fff;color:#00523f;border-radius:10px;cursor:pointer}
+button.main{background:#00523f;color:#fff}
 #app details{border-top:1px solid #d4dad8;padding:10px 0}
 #app summary{cursor:pointer;font-weight:700;min-height:32px}
 #app textarea{width:100%;box-sizing:border-box;font:inherit}
@@ -11,9 +19,9 @@
 #types{min-height:6em}
 #report ul{margin:4px 0;padding-left:1.4em}
 .warn{color:#b3261e}
-#nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:6px;margin:12px 0}
-#nums button{min-width:0;min-height:48px;padding:4px 6px;line-height:1.2;font-weight:700}
-#nums button small{display:block;font-size:12px;font-weight:400}
+#nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;margin:12px 0}
+#nums button{min-width:0;min-height:48px;padding:4px 1px;line-height:1.2;font-weight:700}
+#nums button small{display:block;white-space:nowrap;font-size:12px;font-weight:400}
 #nums button.none{border-style:dashed}
 #work{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 32px;align-items:start;border-top:2px solid #00523f}
 #work[hidden]{display:none}
@@ -99,7 +107,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
   <p class="note">ためておいた「できごと」の記録を貼り付けて、番号ごとに下書きを組み立てます。文を自動で考える道具ではなく、AIも使いません。生徒は番号で扱い、氏名は書かないでください。記録の扱いは、学校の決まりを先にしてください。</p>
   <div class="row">
     <label><input id="keep" type="checkbox" autocomplete="off"> 貼り付けた記録と下書きを、この端末に残す</label>
-    <button id="wipe" type="button">全部消す</button>
+    <button id="wipe" type="button">記録と下書きを消す</button>
   </div>
   <p class="note" id="keepmsg" role="status"></p>
 
@@ -121,6 +129,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     <div class="row">
       <label>字数の目安 <input id="max" type="number" min="1" max="2000" autocomplete="off" placeholder="なし"></label>
       <label>番号は 1 から <input id="last" type="number" min="1" max="200" autocomplete="off" value="40"> まで</label>
+      <button id="resettype" type="button">文の型と字数を初めに戻す</button>
     </div>
   </details>
 
@@ -169,13 +178,13 @@ var Shoken=(function(){
       var no=half(c[1]||'').replace(/番$/,'').trim();
       if(no==='番号')return;
       var why=c.length<5?'列が5つありません':!no?'番号がありません':!/^\d{1,3}$/.test(no)||+no<1?'番号が数字ではありません':!c[4]?'できごとがありません':'';
-      if(why)skipped.push({line:i+1,why:why});
+      if(why)skipped.push({line:i+1,why:why,head:c.join(' ').trim().slice(0,24)});
       else list.push({date:c[0],no:String(+no),view:c[2],scene:c[3],what:c[4]});
     });
     return {list:list,skipped:skipped};
   }
   function strip(s){return String(s).replace(/[。．.\s]+$/,'')}
-  function sentence(type,rec){return type.split('【場面】').join(rec.scene||'学校生活').split('【できごと】').join(strip(rec.what))}
+  function sentence(type,rec){return type.split('【場面】').join(rec.scene||'【場面】').split('【できごと】').join(strip(rec.what))}
   function plain(type){return type.indexOf('【場面】')<0&&type.indexOf('【できごと】')<0}
   function length(s){return Array.from(String(s).replace(/\r?\n/g,'')).length}
   return {parse:parse,sentence:sentence,plain:plain,strip:strip,length:length};
@@ -189,20 +198,20 @@ var Shoken=(function(){
   var KEY='akikoma-shoken-bun',DATA='akikoma-shoken-bun-data';
   var TYPES=['【場面】では、【できごと】姿が見られました。','また、【場面】でも、【できごと】姿がありました。','【場面】の時間には、【できごと】様子が見られました。'].join('\n');
   var SAMPLE=[['4/12','3','思考・判断・表現','国語・話し合い','反対の意見にも理由をつけて答えた'],['4/12','7','主体的に学習に取り組む態度','清掃','使い終わった道具を全部そろえて片づけた'],['4/14','12','知識・技能','数学・小テスト','前回まちがえた問題を自分で解き直していた'],['4/15','3','主体的に学習に取り組む態度','学級会','まだ発言していない人に意見を聞いていた'],['4/18','20','思考・判断・表現','理科・実験','結果が予想と違った理由を2つ挙げた'],['4/19','7','知識・技能','英語・音読','教科書の本文を手本の速さで読めた'],['4/21','15','主体的に学習に取り組む態度','係活動','掲示物の貼り替えを声をかけられる前に始めた']].map(function(r){return r.join('\t')}).join('\n');
-  var list=[],drafts={},copied={},cur='';
+  var list=[],drafts={},copied={},cur='',demo=false;
   function get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
   function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 
   function saveSet(){try{localStorage.setItem(KEY,JSON.stringify({types:$('types').value,max:$('max').value}))}catch(e){}}
   function save(){
     if(!$('keep').checked)return;
-    try{localStorage.setItem(DATA,JSON.stringify({list:list,drafts:drafts,copied:copied,last:$('last').value}))}
+    try{localStorage.setItem(DATA,JSON.stringify({list:list,drafts:drafts,copied:copied,demo:demo,last:$('last').value}))}
     catch(e){$('keep').checked=false;drop();$('keepmsg').textContent='この端末には保存できませんでした。閉じる前に、下書きをコピーしてください。'}
   }
   function drop(){try{localStorage.removeItem(DATA)}catch(e){}}
   function take(o){
     list=Array.isArray(o.list)?o.list.filter(function(r){return r&&/^\d{1,3}$/.test(r.no)&&typeof r.what==='string'}):[];
-    drafts=o.drafts||{};copied=o.copied||{};if(o.last)$('last').value=o.last;
+    drafts=o.drafts||{};copied=o.copied||{};demo=!!o.demo;if(o.last)$('last').value=o.last;
   }
   function note(){
     $('keepmsg').textContent=$('keep').checked?'この端末に、記録と下書きが残ります。ほかの人も使う端末では、チェックを外してください。':'記録と下書きは残りません。画面を閉じると消えます。ほかの人も使う端末では、このままにしてください。';
@@ -262,15 +271,28 @@ var Shoken=(function(){
   /* 足すだけで、作り直さない。手で直した文が消えないように */
   function add(s){$('draft').value+=s;changed()}
 
-  function read(text){
+  function hasDraft(){return Object.keys(drafts).some(function(n){return drafts[n]})}
+  function uncopied(){return Object.keys(drafts).some(function(n){return drafts[n]&&drafts[n]!==copied[n]})}
+  function clearDrafts(){drafts={};copied={};$('draft').value=''}
+  function read(text,isDemo){
     var r=Shoken.parse(text),box=$('report');box.textContent='';
     if(!r.list.length){box.appendChild(el('p','warn','読み込める行がありませんでした。5つの列を選んでコピーしたか、確かめてください。'))}
     else{
-      list=r.list;$('paste').value='';
-      box.appendChild(el('p',null,list.length+'件を読み込みました。'+(Object.keys(drafts).some(function(n){return drafts[n]})?'下書きは残しています。別の組の記録なら、「全部消す」を押してから読み込み直してください。':'')));
+      var dropped=demo&&!isDemo&&hasDraft();if(demo&&!isDemo)clearDrafts();
+      demo=!!isDemo;list=r.list;$('paste').value='';
+      box.appendChild(el('p',null,list.length+'件を読み込みました。'+(dropped?'架空の例で作った下書きは消しました。':'')));
+      if(hasDraft()){
+        box.appendChild(el('p',null,'前に作った下書きは残しています。別の組の記録なら、下のボタンで消してください。'));
+        var old=el('button',null,'別の組なので、前の下書きを消す');old.type='button';old.id='olddrop';
+        old.onclick=function(){
+          if(uncopied()&&!confirm('コピーしていない下書きがあります。消してよいですか。'))return;
+          clearDrafts();old.remove();save();select(cur);$('msg').textContent='前の下書きを消しました。';
+        };
+        box.appendChild(old);
+      }
     }
     if(r.skipped.length){
-      var ul=el('ul');r.skipped.slice(0,20).forEach(function(x){ul.appendChild(el('li',null,x.line+'行目: '+x.why))});
+      var ul=el('ul');r.skipped.slice(0,20).forEach(function(x){ul.appendChild(el('li',null,x.line+'行目: '+x.why+'('+x.head+')'))});
       box.appendChild(el('p','warn',r.skipped.length+'行は読み込んでいません。'));box.appendChild(ul);
     }
     save();select(cur);
@@ -285,10 +307,10 @@ var Shoken=(function(){
     if(navigator.clipboard)navigator.clipboard.writeText(text).then(ok,old);else old();
   }
 
-  $('read').onclick=function(){read($('paste').value)};
+  $('read').onclick=function(){read($('paste').value,false)};
   $('sample').onclick=function(){
-    if(list.length&&!confirm('いま読み込んでいる記録を、架空の例に入れかえます。よいですか。'))return;
-    read(SAMPLE);
+    if((list.length||hasDraft())&&!confirm('いまの記録と下書きを消して、架空の例を入れます。よいですか。'))return;
+    clearDrafts();read(SAMPLE,true);
   };
   $('nums').onclick=function(e){var b=e.target.closest('button');if(b){select(b.dataset.no);if(matchMedia('(max-width:760px)').matches)$('work').scrollIntoView()}};
   $('draft').oninput=changed;
@@ -303,12 +325,22 @@ var Shoken=(function(){
     var snap={};ns.forEach(function(n){snap[n]=drafts[n]});
     copy(ns.map(function(n){return n+'\t'+snap[n].replace(/[\r\n\t]+/g,'')}).join('\n'),function(){ns.forEach(function(n){copied[n]=snap[n]});save()});
   };
-  $('keep').onchange=function(){if(this.checked){note();save()}else{drop();note()}};
+  $('keep').onchange=function(){
+    if(!this.checked){drop();note();return}
+    if(get(DATA)&&!confirm('この端末には、別の画面で残した記録と下書きがあります。この画面の内容に置き換えますか。')){
+      this.checked=false;$('keepmsg').textContent='端末に残っている記録と下書きは、そのままです。見るには、この画面を開き直してください。';return;
+    }
+    note();save();
+  };
   $('wipe').onclick=function(){
-    if(!confirm('記録、下書き、文の型を全部消します。よいですか。'))return;
-    list=[];drafts={};copied={};cur='';drop();try{localStorage.removeItem(KEY)}catch(e){}
-    $('keep').checked=false;$('types').value=TYPES;$('max').value='';$('last').value=40;$('paste').value='';$('report').textContent='';$('setpaste').open=true;
-    note();drawTypes();select('');
+    if(!confirm('読み込んだ記録と下書きを消します。文の型と字数の目安は残ります。よいですか。'))return;
+    list=[];clearDrafts();demo=false;cur='';drop();$('records').textContent='';
+    $('keep').checked=false;$('last').value=40;$('paste').value='';$('report').textContent='';$('setpaste').open=true;
+    note();select('');
+  };
+  $('resettype').onclick=function(){
+    if(!confirm('文の型と字数の目安を、初めの内容に戻します。よいですか。'))return;
+    $('types').value=TYPES;$('max').value='';saveSet();drawTypes();drawCount();
   };
   /* ほかのタブで「残さない」にしたら、このタブからも書き戻さない */
   window.addEventListener('storage',function(e){
