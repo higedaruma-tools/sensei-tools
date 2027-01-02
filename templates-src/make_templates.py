@@ -366,8 +366,112 @@ def grade():
         "※ 3つの点数のうち一部だけが空いていると、空いた項目は0点として計算されます。評定を出す前に、入れ忘れがないか確かめてください。",
         "※ 評定の付け方は、学校の評価規定と管理職の指示が先です。これは計算のひな形で、評定そのものを決めるものではありません。",
         "※ 生徒の氏名は入れず、番号で管理する形にしています。点数はすべてダミーです。",
+        "",
+        "■ 観点ごとに段階を出してから評定にするとき(「観点別」と「観点別の設定」のシート。「成績」「設定」とは別々に使います)",
+        "1. 「観点別の設定」で、段階の名前・境目(この割合(%)以上)・点と、評定の境目(点の合計がこれ以上)を入力します。数字は架空です。",
+        "2. 「観点別」の5行目に、使う列の満点を入れます。列の見出しは書き換えられます。満点が空の列は使いません。",
+        "3. 番号ごとの得点を入れると、観点ごとの割合(小数第2位以下は切り捨て)と段階、点の合計、評定(目安)が出ます。",
+        "4. 満点がある列が空いていると「未入力」と出て、評定は出ません。0点は 0 と入力してください。",
+        "※ 3つの観点すべてに、満点のある列が1つ以上必要です。段階の点を変えたら、評定の境目と「この境目を作ったときの合計の満点」も直してください。",
     ])
+    kanten(wb)
     wb.save(OUT / "成績換算と評定.xlsx")
+
+
+def kanten(wb):
+    names = ["知識・技能", "思考・判断・表現", "主体的に学習に取り組む態度"]
+    t = wb.create_sheet("観点別の設定")
+    put(t, "A1", "観点別の設定(数字は架空。学校の規定に直して使います)", TITLE)
+    head(t, 3, ["段階", "この割合(%)以上", "点"])
+    for i, row in enumerate([("A", 75, 3), ("B", 45, 2), ("C", 0, 1), (None,) * 3, (None,) * 3]):
+        for j, v in enumerate(row):
+            t.cell(row=4 + i, column=1 + j, value=v)
+    box(t, "A3:C8")
+    center(t, "A4:C8")
+    head(t, 11, ["評定", "合計がこれ以上"])
+    for i, row in enumerate([(5, 9), (4, 8), (3, 6), (2, 4), (1, 3)]):
+        t.cell(row=12 + i, column=1, value=row[0])
+        t.cell(row=12 + i, column=2, value=row[1])
+    box(t, "A11:B16")
+    center(t, "A12:B16")
+    t["A18"], t["B18"] = "この境目を作ったときの合計の満点", 9
+    t["B18"].alignment = Alignment(horizontal="center")
+    t["A19"] = '="いまの段階だと、点の合計は "&3*MIN(C4:C8)&" から "&3*MAX(C4:C8)&" です。"'
+    t["D4"] = ('=IF(OR(COUNT(B4:B8)=0,COUNTA(A4:A8)<>COUNT(B4:B8),COUNT(C4:C8)<>COUNT(B4:B8)),"段階・境目・点をそろえて入れてください",'
+               'IF(SUMPRODUCT(ISNUMBER(B5:B8)*((B5:B8>=B4:B7)+(C5:C8>=C4:C7)+(1-ISNUMBER(B4:B7))))>0,"上から大きい順に、間を空けずに入れてください",'
+               'IF(MIN(B4:B8)<>0,"いちばん下の段階の境目は 0 にしてください","OK")))')
+    t["D12"] = ('=IF(OR(COUNT(B12:B16)=0,COUNT(A12:A16)<>COUNT(B12:B16)),"評定と境目をそろえて入れてください",'
+                'IF(SUMPRODUCT(ISNUMBER(B13:B16)*((B13:B16>=B12:B15)+(1-ISNUMBER(B12:B15))))>0,"上から大きい順に、間を空けずに入れてください",'
+                'IF(B18<>3*MAX(C4:C8),"段階の点に合わせて評定の境目を直し、B18も直してください",'
+                'IF(OR(MIN(B12:B16)>3*MIN(C4:C8),MAX(B12:B16)>3*MAX(C4:C8)),"境目が、点の合計の範囲に合っていません","OK"))))')
+    t["A20"], t["B20"] = "設定の確認", '=IF(AND(D4="OK",D12="OK"),"OK","直すところがあります")'
+    for ref in ("D4", "D12", "B20"):
+        t.conditional_formatting.add(ref, FormulaRule(formula=[f'{ref}<>"OK"'], fill=RED))
+    widths(t, [34, 18, 8, 60])
+
+    ws = wb.create_sheet("観点別", wb.sheetnames.index("観点別の設定"))
+    put(ws, "A1", "観点別の段階と評定(例)", TITLE)
+    ws["A2"] = '=IF(観点別の設定!$B$20="OK","","「観点別の設定」に直すところがあるため、段階と評定を出していません")'
+    ws["A2"].font = Font(bold=True, color="B03A2E")
+    head(ws, 3, ["番号"])
+    ws.merge_cells("A3:A4")
+    groups = [("B", "D"), ("E", "G"), ("H", "J")]
+    for (a, b), name in zip(groups, names):
+        ws[f"{a}3"] = name
+        ws.merge_cells(f"{a}3:{b}3")
+    for start, label in (("K", "割合(%)"), ("N", "段階")):
+        c0 = ws[f"{start}3"].column
+        ws.cell(row=3, column=c0, value=label)
+        ws.merge_cells(start_row=3, start_column=c0, end_row=3, end_column=c0 + 2)
+    for col, label in (("Q", "点の合計"), ("R", "評定(目安)"), ("S", "確認")):
+        ws[f"{col}3"] = label
+        ws.merge_cells(f"{col}3:{col}4")
+    head(ws, 3, [ws.cell(row=3, column=c).value for c in range(1, 20)])
+    head(ws, 4, [None, "テスト", "提出物", None, "テスト", "発表", None, "提出物", "振り返り", None] + ["知技", "思判表", "態度"] * 2, 1)
+    ws["A5"] = "満点"
+    for col, v in zip("BCEFHI", [100, 10, 100, 10, 10, 10]):
+        ws[f"{col}5"] = v
+    sample = {1: (82, 9, 76, 8, 9, 8), 2: (56, 7, 48, 5, 7, 6), 3: (91, 10, 88, 9, 10, 9), 4: (38, 5, None, 6, 5, 4), 5: (70, 8, 64, 7, 8, 8)}
+    for n in range(1, 41):
+        r = 5 + n
+        ws[f"A{r}"] = n
+        for col, v in zip("BCEFHI", sample.get(n, ())):
+            ws[f"{col}{r}"] = v
+        empty = f"COUNTA(B{r}:J{r})=0"
+        entered = "+".join(f"SUMPRODUCT(ISNUMBER({a}$5:{b}$5)*ISNUMBER({a}{r}:{b}{r}))" for a, b in groups)
+        over = "+".join(f"SUMPRODUCT(ISNUMBER({a}$5:{b}$5)*ISNUMBER({a}{r}:{b}{r})*({a}{r}:{b}{r}>{a}$5:{b}$5))" for a, b in groups)
+        stray = "+".join(f"SUMPRODUCT((1-ISNUMBER({a}$5:{b}$5))*ISNUMBER({a}{r}:{b}{r}))" for a, b in groups)
+        ws[f"S{r}"] = (f'=IF({empty},"",IF(COUNT($B$5:$J$5)=0,"満点を入れてください",IF({over}>0,"満点超え",'
+                       f'IF({entered}<COUNT($B$5:$J$5),"未入力",IF({stray}>0,"満点が空の列に点があります","")))))')
+        for (a, b), pc, gc in zip(groups, "KLM", "NOP"):
+            ws[f"{pc}{r}"] = (f'=IF({empty},"",IF(COUNT({a}$5:{b}$5)=0,"",'
+                              f'IF(SUMPRODUCT(ISNUMBER({a}$5:{b}$5)*ISNUMBER({a}{r}:{b}{r}))<COUNT({a}$5:{b}$5),"",'
+                              f'IF(SUMPRODUCT(ISNUMBER({a}$5:{b}$5)*ISNUMBER({a}{r}:{b}{r})*({a}{r}:{b}{r}>{a}$5:{b}$5))>0,"",'
+                              f'ROUNDDOWN(ROUND(SUMPRODUCT(ISNUMBER({a}$5:{b}$5)*1,{a}{r}:{b}{r})/SUM({a}$5:{b}$5)*100,6),1)))))')
+            ws[f"{pc}{r}"].number_format = "0.0"
+            ws[f"{gc}{r}"] = (f'=IF(OR({pc}{r}="",観点別の設定!$B$20<>"OK"),"",'
+                              f'INDEX(観点別の設定!$A$4:$A$8,COUNTIF(観点別の設定!$B$4:$B$8,">"&{pc}{r})+1))')
+        points = "+".join(f'INDEX(観点別の設定!$C$4:$C$8,COUNTIF(観点別の設定!$B$4:$B$8,">"&{pc}{r})+1)' for pc in "KLM")
+        ws[f"Q{r}"] = f'=IF(OR(COUNT(K{r}:M{r})<3,観点別の設定!$B$20<>"OK"),"",{points})'
+        ws[f"R{r}"] = (f'=IF(Q{r}="","",IF(Q{r}<MIN(観点別の設定!$B$12:$B$16),"",'
+                       f'INDEX(観点別の設定!$A$12:$A$16,COUNTIF(観点別の設定!$B$12:$B$16,">"&Q{r})+1)))')
+    box(ws, "A3:S45")
+    center(ws, "A5:R45")
+    for c in ws[5]:
+        c.font = BOLD
+    ws.conditional_formatting.add("S6:S45", FormulaRule(formula=['$S6<>""'], fill=RED))
+    put(ws, "U3", "評定ごとの人数", BOLD)
+    for j in range(5):
+        ws[f"U{4 + j}"] = f'=IF(ISNUMBER(観点別の設定!A{12 + j}),"評定"&観点別の設定!A{12 + j},"")'
+        ws[f"V{4 + j}"] = f'=IF(ISNUMBER(観点別の設定!A{12 + j}),COUNTIF($R$6:$R$45,観点別の設定!A{12 + j}),"")'
+    ws["U10"], ws["V10"] = "確認が必要", '=SUMPRODUCT(($S$6:$S$45<>"")*1)'
+    widths(ws, [6] + [9] * 9 + [8] * 3 + [7] * 3 + [9, 11, 24, 2, 16, 6])
+    ws.row_dimensions[3].height = 22
+    ws.freeze_panes = "B6"
+    ws.page_setup.orientation = "landscape"
+    ws.page_setup.paperSize = ws.PAPERSIZE_A4
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.page_setup.fitToHeight = 0
 
 
 # ---------------------------------------------------------------- 手順チェックリスト(引き継ぎ)
