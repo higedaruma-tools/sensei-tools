@@ -30,6 +30,10 @@ summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px}
 #hours tr.skip td:not(:last-child):not(:first-child){opacity:.35}
 #hours .minus{color:#b3261e;font-weight:700}
 #ptext{width:100%;font:inherit;padding:8px;border:1px solid #7d8884;border-radius:6px}
+#terms{border-collapse:collapse}
+#terms th,#terms td{border:1px solid #d4dad8;padding:4px 10px;text-align:center;white-space:nowrap}
+#terms th{background:#f0f3f2;font-weight:400}
+#terms td:first-child{text-align:left;font-weight:700}
 #passign{border-collapse:collapse}
 #passign th,#passign td{border:1px solid #d4dad8;padding:4px 8px;text-align:center;white-space:nowrap}
 #passign th{background:#f0f3f2;font-weight:400}
@@ -210,6 +214,13 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 <p class="note">夏休み・冬休み・行事は、②に入れていないと授業の日として数えます(祝日は自動で休みにします)。先に②を確かめてください。A・B週や時間割の変更も、そのまま数えます。</p>
 <p class="note">年度の途中から使うときは、「授業の始まり」を使い始める日に変え、それまでの時数を「ほかに実施した時数」に入れます。15分の学習などもここに足せます。</p>
 <div class="scroll"><table id="hours"></table></div>
+<div class="row">
+<label>学期 <select id="nterm"><option value="3">3学期制</option><option value="2">2学期制</option></select></label>
+<label><span id="b1l">2学期の始まり</span> <input type="date" id="b1"></label>
+<label id="b2l">3学期の始まり <input type="date" id="b2"></label>
+</div>
+<div class="scroll"><table id="terms"></table></div>
+<p class="note">学期ごとの表には、「ほかに実施した時数」は入っていません。</p>
 <p class="note warn" id="holwarn"></p>
 <p class="note" id="stdnote"></p>
 </details>
@@ -333,7 +344,8 @@ var Shuan=(function(){
   }
   function norm(v){return String(v).normalize('NFKC').replace(/\s+/g,'')}
   /* クラスと教科(マスの文字)ごとのコマ数。asOf の日までが done、そのあとが rest */
-  function count(st,from,to,asOf){
+  function count(st,from,to,asOf,bounds){
+    bounds=bounds||[];
     var out={},order=[];if(!(from<=to))return order;
     for(var mon=monday(from),guard=0;mon<=to&&guard++<120;mon=add(mon,7)){
       week(st,mon).days.forEach(function(d){
@@ -341,7 +353,8 @@ var Shuan=(function(){
         d.cells.forEach(function(c){
           var k=c.on&&norm(c.cls);if(!k)return;
           var r=Object.prototype.hasOwnProperty.call(out,'$'+k)?out['$'+k]:null;
-          if(!r){r=out['$'+k]={key:k,name:c.cls.trim(),done:0,rest:0};order.push(r)}
+          if(!r){r=out['$'+k]={key:k,name:c.cls.trim(),done:0,rest:0,terms:bounds.concat(0).map(function(){return 0})};order.push(r)}
+          r.terms[bounds.filter(function(b){return d.date>=b}).length]++;
           if(d.date<=asOf)r.done++;else r.rest++;
         });
       });
@@ -451,6 +464,25 @@ var Shuan=(function(){
   var asOf=today;
   function term(){var a=S.fiscal(today),t=st.term||{};return {from:t.from||a,to:t.to||S.add((+a.slice(0,4)+1)+'-04-01',-1)}}
   function num(v){return Math.round(v*10)/10}
+  /* 学期の区切り: 決めていなければ、3学期制は9/1と1/1、2学期制は10/1 */
+  function termBounds(){
+    var y=+term().from.slice(0,4),t=term().from.slice(5)<'04-01'?y-1:y,n=st.nterm===2?2:3,own=st.bounds||{};
+    var d=n===2?[t+'-10-01']:[t+'-09-01',(t+1)+'-01-01'];
+    return d.map(function(v,i){return own[n+':'+t+':'+i]||v}).map(function(v,i){return {key:n+':'+t+':'+i,date:v}});
+  }
+  function renderTerms(rows,rate,typing){
+    var b=termBounds(),n=b.length+1,tb=$('terms');tb.textContent='';
+    $('nterm').value=n;$('b2l').hidden=n<3;$('b1l').textContent=n<3?'後期の始まり':'2学期の始まり';
+    if(!typing){$('b1').value=b[0].date;if(b[1])$('b2').value=b[1].date}
+    var use=rows.filter(function(r){return !((st.hours||{})[r.key]||{}).skip});
+    if(!use.length)return;
+    var head=el('tr');['クラス・教科'].concat(n<3?['前期','後期']:['1学期','2学期','3学期']).forEach(function(x){head.appendChild(el('th',null,x))});tb.appendChild(head);
+    use.forEach(function(r){var tr=el('tr');tr.appendChild(el('td',null,r.name));r.terms.forEach(function(c){tr.appendChild(el('td',null,num(c*rate)))});tb.appendChild(tr)});
+  }
+  function setBound(i,v){if(!ok(v))return;st.bounds=st.bounds||{};st.bounds[termBounds()[i].key]=v;save();renderHours(true)}
+  $('nterm').onchange=function(){st.nterm=+this.value;save();renderHours()};
+  $('b1').onchange=function(){setBound(0,this.value)};
+  $('b2').onchange=function(){setBound(1,this.value)};
   function renderHours(typing){
     if(!$('sethours').open)return;
     var tm=term(),sc=school(),stdMin=sc==='e'?45:50,m=mins(),list=S.standards(sc,st.grade);
@@ -460,7 +492,8 @@ var Shuan=(function(){
       '標準時数は学校教育法施行規則の'+(sc==='e'?'別表第一(1時数=45分)':'別表第二(1時数=50分)')+'の値です(2027年1月に確認)。学校で決めた時数があれば、予定の欄を直してください。学級活動のほかの特別活動は含みません。';
     $('holwarn').textContent=st.holidays!==false&&tm.to>S.HOL_END?'祝日の一覧は'+holEnd()+'までです。それより後の祝日は、②で休みにしないと授業の日として数えます。':'';
     var tb=$('hours');tb.textContent='';
-    var rows=S.count(st,tm.from,tm.to,asOf);
+    var rows=S.count(st,tm.from,tm.to,asOf,termBounds().map(function(x){return x.date}));
+    renderTerms(rows,m/stdMin,typing);
     if(!rows.length){var tr0=el('tr');tr0.appendChild(el('td',null,tm.from>tm.to?'「授業の終わり」が「授業の始まり」より前です。日付を確かめてください。':'数える授業がありません。①の基本時間割と、授業の始まり・終わりの日を確かめてください。'));tb.appendChild(tr0);return}
     var head=el('tr');['クラス・教科','実施','これから','年度の見込み',sc==='h'?'今年度の単位数':'標準から選ぶ','予定','予定との差','ほかに実施した時数','数えない'].forEach(function(x){head.appendChild(el('th',null,x))});tb.appendChild(head);
     rows.forEach(function(r){
@@ -485,7 +518,7 @@ var Shuan=(function(){
       var skip=el('input');skip.type='checkbox';skip.checked=!!own.skip;skip.setAttribute('aria-label',r.name+' を数えない');cell(skip);
       goal.onchange=function(){if(this.value==='')delete own.goal;else own.goal=+this.value;keep()};
       extra.onchange=function(){if(this.value==='')delete own.extra;else own.extra=+this.value;keep()};
-      skip.onchange=function(){own.skip=this.checked;keep()};
+      skip.onchange=function(){own.skip=this.checked;keep();renderTerms(rows,m/stdMin,true)};
       function update(){
         var a=r.done*m/stdMin+(own.extra||0),b=r.rest*m/stdMin;
         done.textContent=num(a);rest.textContent=num(b);sum.textContent=num(a+b);
