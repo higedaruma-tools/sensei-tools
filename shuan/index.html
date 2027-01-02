@@ -180,12 +180,14 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 <div class="row">
 <label>始め <input type="date" id="exfrom"></label>
 <label>終わり <input type="date" id="exto"></label>
-<label>種類 <select id="exkind"><option value="off">休み(授業なし)</option><option value="event">行事(授業なし)</option><option value="short">短縮(途中まで授業)</option><option value="swap">別の曜日の時間割</option><option value="note">予定を書くだけ</option></select></label>
+<label>種類 <select id="exkind"><option value="off">休み(授業なし)</option><option value="event">行事(授業なし)</option><option value="short">短縮(途中まで授業)</option><option value="swap">別の曜日の時間割</option><option value="note">予定を書くだけ</option><option value="work">祝日でも授業をする</option></select></label>
 <label id="exliml">授業は <select id="exlim"></select> まで</label>
 <label id="exwdl">使う時間割 <select id="exwd"></select></label>
 <label>名前 <input id="extext" size="14" placeholder="体育祭"></label>
 <button type="button" id="exadd" class="main">足す</button>
 </div>
+<div class="row"><label><input type="checkbox" id="hol"> 国民の祝日を休みにする</label></div>
+<p class="note" id="holnote"></p>
 <div id="exlist"></div>
 </details>
 
@@ -196,9 +198,10 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 <label>この日までを「実施」にする <input type="date" id="asof"></label>
 <label>1コマの長さ <select id="mins"></select></label>
 </div>
-<p class="note">夏休み・冬休み・祝日・行事は、②に入れていないと授業の日として数えます。先に②を確かめてください。A・B週や時間割の変更も、そのまま数えます。</p>
+<p class="note">夏休み・冬休み・行事は、②に入れていないと授業の日として数えます(祝日は自動で休みにします)。先に②を確かめてください。A・B週や時間割の変更も、そのまま数えます。</p>
 <p class="note">年度の途中から使うときは、「授業の始まり」を使い始める日に変え、それまでの時数を「ほかに実施した時数」に入れます。15分の学習などもここに足せます。</p>
 <div class="scroll"><table id="hours"></table></div>
+<p class="note warn" id="holwarn"></p>
 <p class="note" id="stdnote"></p>
 </details>
 </div>
@@ -238,6 +241,8 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 <script id="core">
 var Shuan=(function(){
   var WD=['日','月','火','水','木','金','土'];
+  /* 国民の祝日と休日: 内閣府「国民の祝日について」の CSV から(2027-01-02 に取得)。新しい年の分が発表されたら足す */
+  var HOL={'2026-01-01':'元日','2026-01-12':'成人の日','2026-02-11':'建国記念の日','2026-02-23':'天皇誕生日','2026-03-20':'春分の日','2026-04-29':'昭和の日','2026-05-03':'憲法記念日','2026-05-04':'みどりの日','2026-05-05':'こどもの日','2026-05-06':'休日','2026-07-20':'海の日','2026-08-11':'山の日','2026-09-21':'敬老の日','2026-09-22':'休日','2026-09-23':'秋分の日','2026-10-12':'スポーツの日','2026-11-03':'文化の日','2026-11-23':'勤労感謝の日','2027-01-01':'元日','2027-01-11':'成人の日','2027-02-11':'建国記念の日','2027-02-23':'天皇誕生日','2027-03-21':'春分の日','2027-03-22':'休日','2027-04-29':'昭和の日','2027-05-03':'憲法記念日','2027-05-04':'みどりの日','2027-05-05':'こどもの日','2027-07-19':'海の日','2027-08-11':'山の日','2027-09-20':'敬老の日','2027-09-23':'秋分の日','2027-10-11':'スポーツの日','2027-11-03':'文化の日','2027-11-23':'勤労感謝の日'},HOL_END='2027-11-23';
   function iso(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
   function date(s){var a=s.split('-');return new Date(+a[0],a[1]-1,+a[2])}
   function add(s,n){var d=date(s);d.setDate(d.getDate()+n);return iso(d)}
@@ -247,14 +252,17 @@ var Shuan=(function(){
   /* その日に使う基本時間割: 使い始める日がその日以前で、いちばん新しいもの */
   function tableAt(st,s){var best=null;st.tables.forEach(function(t){if(t.from<=s&&(!best||t.from>best.from))best=t});return best}
   /* その日の予定。授業の扱いは、あとから足したものを優先する。「予定を書くだけ」は名前だけ足す */
+  /* 祝日は休み。「祝日でも授業をする」を足した日だけ取り消す */
   function dayInfo(st,s){
-    var info={kind:'',limit:st.periods,wd:date(s).getDay(),text:[]};
+    var info={kind:'',limit:st.periods,wd:date(s).getDay(),text:[]},work=false,hol=st.holidays!==false&&HOL[s];
     st.ex.forEach(function(e){
       if(s<e.from||s>e.to)return;
       if(e.text)info.text.push(e.text);
       if(e.kind==='note')return;
+      if(e.kind==='work'){work=true;info.kind='';info.limit=st.periods;info.wd=date(s).getDay();return}
       info.kind=e.kind;info.limit=e.kind==='short'?Math.min(e.limit,st.periods):st.periods;info.wd=e.kind==='swap'?e.wd:date(s).getDay();
     });
+    if(hol){if(info.text.indexOf(hol)<0)info.text.unshift(hol);if(!work)info.kind='off'}
     if(info.kind==='off'||info.kind==='event')info.limit=0;
     return info;
   }
@@ -317,7 +325,7 @@ var Shuan=(function(){
     }
     return order.sort(function(a,b){return a.key.localeCompare(b.key,'ja')});
   }
-  return {WD:WD,iso:iso,date:date,add:add,monday:monday,blank:blank,tableAt:tableAt,dayInfo:dayInfo,week:week,standards:standards,norm:norm,count:count,fiscal:fiscal};
+  return {WD:WD,iso:iso,date:date,add:add,monday:monday,blank:blank,tableAt:tableAt,dayInfo:dayInfo,week:week,standards:standards,norm:norm,count:count,fiscal:fiscal,HOL_END:HOL_END};
 })();
 </script>
 <script>
@@ -379,6 +387,7 @@ var Shuan=(function(){
     opt($('mins'),[40,45,50,55,60,65,70,90,100].map(function(x){return [x,x+'分']}),m);
     $('stdnote').textContent=sc==='h'?'予定は、今年度の単位数×35時数(1時数=50分)です。年をまたいで履修する科目は、今年度の分を入れてください。':
       '標準時数は学校教育法施行規則の'+(sc==='e'?'別表第一(1時数=45分)':'別表第二(1時数=50分)')+'の値です(2027年1月に確認)。学校で決めた時数があれば、予定の欄を直してください。学級活動のほかの特別活動は含みません。';
+    $('holwarn').textContent=st.holidays!==false&&tm.to>S.HOL_END?'祝日の一覧は'+holEnd()+'までです。それより後の祝日は、②で休みにしないと授業の日として数えます。':'';
     var tb=$('hours');tb.textContent='';
     var rows=S.count(st,tm.from,tm.to,asOf);
     if(!rows.length){var tr0=el('tr');tr0.appendChild(el('td',null,tm.from>tm.to?'「授業の終わり」が「授業の始まり」より前です。日付を確かめてください。':'数える授業がありません。①の基本時間割と、授業の始まり・終わりの日を確かめてください。'));tb.appendChild(tr0);return}
@@ -466,7 +475,7 @@ var Shuan=(function(){
   $('deltab').onclick=function(){if(st.tables.length>1&&confirm(st.tables[ver].from+' からの時間割を消しますか。')){st.tables.splice(ver,1);ver=0;save();all()}};
 
   /* ② 休み・行事・短縮 */
-  var KIND={off:'休み',event:'行事',short:'短縮',swap:'別の曜日の時間割',note:'予定'};
+  var KIND={off:'休み',event:'行事',short:'短縮',swap:'別の曜日の時間割',note:'予定',work:'祝日でも授業をする'};
   function exUi(){$('exliml').hidden=$('exkind').value!=='short';$('exwdl').hidden=$('exkind').value!=='swap'}
   $('exkind').onchange=exUi;
   $('exfrom').onchange=function(){if(ok(this.value)&&(!$('exto').value||$('exto').value<this.value))$('exto').value=this.value};
@@ -482,7 +491,11 @@ var Shuan=(function(){
     var sat=false,sun=false;for(var d=a,n=0;d<=b&&n<7;d=S.add(d,1),n++){var w=S.date(d).getDay();if(w===6&&st.days<6)sat=true;if(w===0)sun=true}
     if(sat||sun)alert('足しました。'+(sat?'土曜は今の表には出ません。出すには「① 基本時間割」で曜日を「月〜土」にします。':'')+(sun?'日曜は表に出ません。':''));
   };
+  $('hol').onchange=function(){st.holidays=this.checked;save();all()};
+  function holEnd(){return S.HOL_END.replace(/-/g,'/')}
   function renderEx(){
+    $('hol').checked=st.holidays!==false;
+    $('holnote').textContent='祝日の一覧は'+holEnd()+'までです(内閣府の発表から)。それより後の祝日は、上の欄で「休み」にしてください。';
     var box=$('exlist');box.textContent='';
     st.ex.slice().sort(byFrom).forEach(function(e){
       var d=el('div'),t=e.from+(e.to!==e.from?' 〜 '+e.to:'')+'　'+KIND[e.kind]+(e.kind==='short'?'('+e.limit+'時限まで)':'')+(e.kind==='swap'?'('+S.WD[e.wd]+'曜)':'')+(e.text?'　'+e.text:'');
