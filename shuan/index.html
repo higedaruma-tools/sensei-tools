@@ -40,11 +40,13 @@ summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px}
 #passign th{background:#f0f3f2;font-weight:400}
 #passign input[type=number]{width:5em}
 #peekbody{display:flex;flex-wrap:wrap;gap:8px 40px;padding-bottom:10px}
-#peekbody h2{font-size:1rem;margin:0 0 4px}
+#peekbody>div{flex:1 1 280px;max-width:440px;font-size:1.4rem;font-weight:700;line-height:1.4}
+#peekbody h2{font-size:1.15rem;margin:0 0 4px}
+#peekbody .note{font-size:1rem;font-weight:400}
 #peekbody ul{list-style:none;margin:0;padding:0}
-#peekbody li{display:flex;gap:10px;border-bottom:1px solid #d4dad8;padding:4px 0}
+#peekbody li{display:flex;gap:14px;border-bottom:1px solid #d4dad8;padding:6px 0}
 #peekbody li b{min-width:1.4em}
-#peekbody li small{display:block;color:#56615d}
+#peekbody li small{display:block;color:#56615d;font-size:.95rem;font-weight:400}
 #exlist div{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid #d4dad8;padding:4px 0}
 #weekbar strong{font-size:1.15rem;min-width:13em;text-align:center}
 
@@ -373,7 +375,7 @@ var Shuan=(function(){
   function parts(cls){
     var a=String(cls).split(/[+＋]/).map(function(x){return x.trim()}).filter(Boolean);
     if(a.length<2)return a;
-    var m=a[0].match(/^(.*[組班])[\s　]+\S+$/);
+    var m=a[0].match(/^(.*[組班]|[中小高]?[0-9０-９][^\s　]*)[\s　]+\S+$/);
     if(m)for(var i=1;i<a.length;i++)if(!/[\s　]/.test(a[i]))a[i]=m[1]+' '+a[i];
     return a;
   }
@@ -501,7 +503,7 @@ var Shuan=(function(){
     if(st.tables.every(function(t){return !Object.keys(t.cells).length}))st.periods=SCHOOL[school()].periods;
     save();all();
   };
-  $('grade').onchange=function(){yd().grade=this.value;save();all()};
+  $('grade').onchange=function(){$('bulkmsg').textContent='';yd().grade=this.value;save();all()};
 
   /* ③ 時数の集計 */
   var asOf=today;
@@ -529,17 +531,17 @@ var Shuan=(function(){
   /* 小学校: 教科名が同じ行に、標準時数をまとめて入れる。短い呼び方は、ここに書いたものだけ同じとみなす */
   var ALIAS={'図工':'図画工作','学活':'学級活動','総合的な学習の時間':'総合'};
   $('bulk').onclick=function(){
-    var tm=term(),g=yd().grade,list=S.standards('e',g),hours=yd().hours,rows=S.count(st,tm.from,tm.to,asOf),put=0,miss=[],have={};
+    var tm=term(),g=yd().grade,list=S.standards('e',g),hours=yd().hours,rows=S.count(st,tm.from,tm.to,asOf),put=0,kept=0,miss=[],have={};
     rows.forEach(function(r){
       var own=hours[r.key]||{};if(own.skip)return;
       var name=ALIAS[r.key]||r.key,hit=list.filter(function(x){return x[0]===g+'年 '+name})[0];
       if(!hit){miss.push(r.name);return}
       have[name]=1;
-      if(own.goal==null){own.std=hit[0];own.goal=hit[1];hours[r.key]=own;put++}
+      if(own.goal==null){own.std=hit[0];own.goal=hit[1];hours[r.key]=own;put++}else kept++;
     });
     var none=list.map(function(x){return x[0].split(' ')[1]}).filter(function(n){return !have[n]});
     save();renderHours();
-    $('bulkmsg').textContent=put+'件の予定を入れました。'+(miss.length?'教科名が合わなかった行: '+miss.join('、')+'。':'')+(none.length?'時間割にない教科: '+none.join('、')+'。':'');
+    $('bulkmsg').textContent=put+'件の予定を入れました。'+(kept?'予定が入っていた'+kept+'件は、そのままです。':'')+(miss.length?'教科名が合わなかった行: '+miss.join('、')+'。':'')+(none.length?'時間割にない教科: '+none.join('、')+'。':'');
   };
   /* 合計の行。「数えない」行は入れない。予定と差は、全部の行に予定があるときだけ出す */
   function renderSum(rows,rate){
@@ -607,29 +609,34 @@ var Shuan=(function(){
   $('mins').onchange=function(){st.mins=+this.value;save();renderHours()};
 
   /* 今日と、次に授業のある日。画面を開きっぱなしでも、戻ったときに日付を取り直す */
-  function dayPlan(date){
-    var m=S.monday(date),d=S.week(st,m).days.filter(function(x){return x.date===date})[0];
-    var plan=S.assign(st,S.yearOf(date)).cells,list=[];
-    if(d)d.cells.forEach(function(c,i){
-      if(!c.on||!c.cls&&!c.text)return;
-      var p=plan[c.key];list.push({n:i+1,cls:c.cls,more:[p&&p.text,c.text].filter(Boolean).join(' / ')});
-    });
-    return {date:date,info:S.dayInfo(st,date),list:list};
-  }
   function renderPeek(){
     var has=st.tables.some(function(t){return Object.keys(t.cells).length});$('peek').hidden=!has;
     if(!has||!$('peek').open)return;
-    var box=$('peekbody');box.textContent='';
-    function block(title,p){
-      var d=S.date(p.date),div=el('div');
-      div.appendChild(el('h2',null,title+' '+(d.getMonth()+1)+'/'+d.getDate()+'('+S.WD[d.getDay()]+')'+(p.info.text.length?' '+p.info.text.join('・'):'')));
-      var ul=el('ul');
-      p.list.forEach(function(x){var li=el('li'),sp=el('span',null,x.cls||'(空き)');li.appendChild(el('b',null,x.n));if(x.more)sp.appendChild(el('small',null,x.more));li.appendChild(sp);ul.appendChild(li)});
-      if(!p.list.length)ul.appendChild(el('li',null,'授業はありません'));
+    var box=$('peekbody'),weeks={},plans={};box.textContent='';
+    function dayOf(date){
+      var m=S.monday(date);if(!weeks[m])weeks[m]=S.week(st,m).days;
+      return weeks[m].filter(function(x){return x.date===date})[0];
+    }
+    /* 新しい年度の時間割がないうちは、前の年度の授業を今日の授業として出さない */
+    function old(date){var t=S.tableAt(st,date);return !!t&&S.yearOf(t.from)<S.yearOf(date)}
+    function filled(d){return d?d.cells.filter(function(c){return c.on&&(c.cls||c.text)}):[]}
+    function block(title,date){
+      var d=S.date(date),info=S.dayInfo(st,date),div=el('div');
+      div.appendChild(el('h2',null,title+' '+(d.getMonth()+1)+'/'+d.getDate()+'('+S.WD[d.getDay()]+')'+(info.text.length?' '+info.text.join('・'):'')));
+      if(old(date)){div.appendChild(el('p','note',S.yearOf(date)+'年度の時間割がまだありません。下の週の表から作れます。'));box.appendChild(div);return}
+      var y=S.yearOf(date),list=filled(dayOf(date)),ul=el('ul');
+      if(list.length&&!plans[y])plans[y]=S.assign(st,y).cells;
+      list.forEach(function(c){
+        var p=plans[y][c.key],more=[p&&p.text,c.text].filter(Boolean).join(' / '),li=el('li'),sp=el('span',null,c.cls||'(空き)');
+        if(more)sp.appendChild(el('small',null,more));
+        li.appendChild(el('b',null,dayOf(date).cells.indexOf(c)+1));li.appendChild(sp);ul.appendChild(li);
+      });
+      if(!list.length)ul.appendChild(el('li',null,'授業はありません'));
       div.appendChild(ul);box.appendChild(div);
     }
-    block('今日',dayPlan(today));
-    for(var i=1;i<=60;i++){var n=dayPlan(S.add(today,i));if(n.list.length){block('次の授業の日',n);break}}
+    block('今日',today);
+    if(old(today))return;
+    for(var i=1;i<=60;i++){var n=S.add(today,i);if(old(n)||filled(dayOf(n)).length){block('次の授業の日',n);break}}
   }
   $('peek').addEventListener('toggle',function(){st.peek=$('peek').open;save();renderPeek()});
   function newDay(){
@@ -649,7 +656,7 @@ var Shuan=(function(){
     var old=table&&S.yearOf(table.from)<y;$('newyear').hidden=!old;
     if(old){$('nymsg').textContent=y+'年度の時間割がまだありません。前の年度の時間割を表示しています。';$('nybtn').textContent=y+'年4月1日からの空の時間割を作る'}
   }
-  $('year').onchange=function(){mon=S.monday(S.add(this.value+'-04-01',6));renderWeek()};
+  $('year').onchange=function(){$('bulkmsg').textContent='';mon=S.monday(S.add(this.value+'-04-01',6));renderWeek()};
   $('nybtn').onclick=function(){
     var from=Y()+'-04-01',base=S.tableAt(st,mon)||st.tables[0],t={from:from,patterns:base.patterns,cells:{}};
     st.tables.push(t);st.tables.sort(byFrom);ver=st.tables.indexOf(t);save();all();$('setbase').open=true;$('setbase').scrollIntoView();
