@@ -159,7 +159,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 <label id="vl">直す時間割 <select id="ver"></select></label>
 <button type="button" id="deltab">この時間割を消す</button>
 </div>
-<p class="note">年度の途中で時間割が変わるときは「足す」を使います。前の週はそのまま残ります。A・B・Cは、授業のある週だけ順に進みます。</p>
+<p class="note">年度の途中で時間割が変わるときは「足す」を使います。前の週はそのまま残ります。A・B・Cは、授業のある週だけ順に進みます。実際の順と違うときは、下の「この週の型」で直すと、次の週からも続きます。</p>
 </details>
 
 <details id="setex"><summary>② 休み・行事・短縮</summary>
@@ -182,6 +182,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 <button type="button" id="next">次の週 →</button>
 <label>日付で移動 <input type="date" id="jump"></label>
 <label id="wpatl">この週の型 <select id="wpat"></select></label>
+<span class="note" id="wpatn">ここで選ぶと、次の週からも続きます。</span>
 </div>
 
 <div id="sheet">
@@ -230,13 +231,18 @@ var Shuan=(function(){
     if(info.kind==='off'||info.kind==='event')info.limit=0;
     return info;
   }
-  function hasClass(st,mon){for(var i=0;i<st.days;i++)if(dayInfo(st,add(mon,i)).limit>0)return true;return false}
-  /* 週の型: 時間割を使い始めた週をAとして、授業のある週だけ順に進める */
+  function hasClass(st,mon){for(var i=0;i<st.days;i++){var s=add(mon,i);if(tableAt(st,s)&&dayInfo(st,s).limit>0)return true}return false}
+  function weekTable(st,mon){var t=null;for(var i=0;i<st.days&&!t;i++)t=tableAt(st,add(mon,i));return t}
+  /* 週の型: 最初の時間割の週をAとして、授業のある週だけ順に進める。型を手で選んだ週があれば、そこから数え直す */
   function autoPattern(st,mon){
-    var t=null;for(var i=0;i<st.days&&!t;i++)t=tableAt(st,add(mon,i));
+    var t=weekTable(st,mon);
     if(!t)return {table:null,index:0};
-    var n=0,w=monday(t.from),guard=0;
-    while(w<mon&&guard++<200){if(hasClass(st,w))n++;w=add(w,7)}
+    var first=st.tables.reduce(function(a,x){return x.from<a?x.from:a},st.tables[0].from),n=0,w=monday(first),guard=0;
+    while(w<mon&&guard++<600){
+      var wt=weekTable(st,w);
+      if(wt){if(st.weekPat[w]!=null&&st.weekPat[w]<wt.patterns)n=st.weekPat[w];n%=wt.patterns;if(hasClass(st,w))n++}
+      w=add(w,7);
+    }
     return {table:t,index:n%t.patterns};
   }
   function week(st,mon){
@@ -273,12 +279,14 @@ var Shuan=(function(){
   function range(a,b){var r=[];for(var i=a;i<=b;i++)r.push(i);return r}
   function byFrom(a,b){return a.from<b.from?-1:a.from>b.from?1:0}
   var ABC=['A','B','C'];
+  /* 日付を手で打つ途中は、年が 0002 のような値になる */
+  function ok(v){return /^20\d\d-\d\d-\d\d$/.test(v)}
 
   /* ① 基本時間割 */
   function renderBase(){
     st.tables.sort(byFrom);
     ver=Math.min(ver,st.tables.length-1);var t=st.tables[ver];tab=Math.min(tab,t.patterns-1);
-    $('ndays').value=st.days;$('nper').value=st.periods;$('npat').value=t.patterns;$('from').value=t.from;
+    $('ndays').value=st.days;$('nper').value=st.periods;$('npat').value=t.patterns;if(document.activeElement!==$('from'))$('from').value=t.from;
     $('tabl').hidden=t.patterns<2;opt($('tab'),range(0,t.patterns-1).map(function(i){return [i,ABC[i]+'週']}),tab);
     opt($('ver'),st.tables.map(function(x,i){return [i,x.from+' から']}),ver);
     $('vl').hidden=$('deltab').hidden=st.tables.length<2;
@@ -304,8 +312,9 @@ var Shuan=(function(){
   $('npat').onchange=function(){st.tables[ver].patterns=+this.value;save();all()};
   $('tab').onchange=function(){tab=+this.value;renderBase()};
   $('ver').onchange=function(){ver=+this.value;renderBase()};
+  $('from').onblur=function(){renderBase()};
   $('from').onchange=function(){
-    var v=this.value;if(!v)return renderBase();
+    var v=this.value;if(!ok(v))return;
     if(st.tables.some(function(x,i){return i!==ver&&x.from===v})){alert('同じ日から始まる時間割があります。');return renderBase()}
     var t=st.tables[ver];t.from=v;st.tables.sort(byFrom);ver=st.tables.indexOf(t);save();all()};
   $('newtab').onclick=function(){
@@ -320,15 +329,18 @@ var Shuan=(function(){
   var KIND={off:'休み',event:'行事',short:'短縮',swap:'別の曜日の時間割',note:'予定'};
   function exUi(){$('exliml').hidden=$('exkind').value!=='short';$('exwdl').hidden=$('exkind').value!=='swap'}
   $('exkind').onchange=exUi;
-  $('exfrom').onchange=function(){if(!$('exto').value||$('exto').value<this.value)$('exto').value=this.value};
+  $('exfrom').onchange=function(){if(ok(this.value)&&(!$('exto').value||$('exto').value<this.value))$('exto').value=this.value};
   $('exadd').onclick=function(){
     var a=$('exfrom').value,b=$('exto').value||a,k=$('exkind').value;
-    if(!a){alert('始めの日を入れてください。');return}
+    if(!ok(a)||!ok(b)){alert('始めと終わりの日を確かめてください。');return}
     if(b<a){alert('終わりの日が、始めの日より前です。');return}
     var e={from:a,to:b,kind:k,text:$('extext').value.trim()};
     if(k==='short')e.limit=+$('exlim').value;
     if(k==='swap')e.wd=+$('exwd').value;
-    st.ex.push(e);$('extext').value='';mon=S.monday(a);save();all();
+    st.ex.push(e);$('extext').value=$('exfrom').value=$('exto').value='';mon=S.monday(a);save();all();
+    /* 表にない曜日は出ないので知らせる */
+    var sat=false,sun=false;for(var d=a,n=0;d<=b&&n<7;d=S.add(d,1),n++){var w=S.date(d).getDay();if(w===6&&st.days<6)sat=true;if(w===0)sun=true}
+    if(sat||sun)alert('足しました。'+(sat?'土曜は今の表には出ません。出すには「① 基本時間割」で曜日を「月〜土」にします。':'')+(sun?'日曜は表に出ません。':''));
   };
   function renderEx(){
     var box=$('exlist');box.textContent='';
@@ -341,12 +353,12 @@ var Shuan=(function(){
   /* ③ 週の画面 */
   function edit(cls,text,ph,label){var d=el('div',cls,text);d.setAttribute('contenteditable','plaintext-only');if(d.contentEditable!=='plaintext-only')d.setAttribute('contenteditable','true');d.dataset.ph=ph;d.setAttribute('role','textbox');d.setAttribute('aria-label',label);return d}
   function put(g,e,col,row){e.style.gridColumn=col;e.style.gridRow=row;g.appendChild(e);return e}
-  function renderWeek(){
+  function renderWeek(typing){
     var w=S.week(st,mon),g=$('grid');
     var label=S.date(mon).getFullYear()+'年 '+w.days[0].label+' 〜 '+w.days[st.days-1].label;
     $('wlabel').textContent=label;
     var pats=w.table?w.table.patterns:1,forced=st.weekPat[mon],isForced=forced!=null&&forced<pats;
-    $('wpatl').hidden=pats<2;
+    $('wpatl').hidden=$('wpatn').hidden=pats<2;
     opt($('wpat'),[['','自動('+ABC[w.auto]+'週)']].concat(range(0,pats-1).map(function(i){return [i,ABC[i]+'週']})),isForced?forced:'');
     $('stitle').textContent='週案　'+label+(pats>1?'　'+ABC[isForced?forced:w.auto]+'週':'');
     g.textContent='';g.style.setProperty('--days',st.days);
@@ -371,7 +383,7 @@ var Shuan=(function(){
     $('memo').textContent=st.memo[mon]||'';
     $('sub').textContent=st.sub||'';
     $('stamps').classList.toggle('on',!!st.stamp);$('stamp').checked=!!st.stamp;
-    $('jump').value=mon;
+    if(!typing)$('jump').value=mon;
   }
   function textOf(e){return e.innerText.replace(/\r/g,'').replace(/\n+$/,'')}
   $('grid').addEventListener('input',function(e){
@@ -385,9 +397,10 @@ var Shuan=(function(){
   $('grid').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing&&e.target.dataset.f==='c'){e.preventDefault();if(e.target.nextSibling)e.target.nextSibling.focus()}});
   $('memo').addEventListener('input',function(){var v=textOf(this);if(v)st.memo[mon]=v;else delete st.memo[mon];save()});
   $('sub').addEventListener('input',function(){st.sub=textOf(this).replace(/\n/g,' ');save()});
+  $('jump').onblur=function(){this.value=mon};
   $('prev').onclick=function(){mon=S.add(mon,-7);renderWeek()};
   $('next').onclick=function(){mon=S.add(mon,7);renderWeek()};
-  $('jump').onchange=function(){if(this.value){mon=S.monday(this.value);renderWeek()}};
+  $('jump').onchange=function(){if(ok(this.value)){mon=S.monday(this.value);renderWeek(true)}};
   $('wpat').onchange=function(){if(this.value==='')delete st.weekPat[mon];else st.weekPat[mon]=+this.value;save();renderWeek()};
   $('stamp').onchange=function(){st.stamp=this.checked;save();renderWeek()};
 
