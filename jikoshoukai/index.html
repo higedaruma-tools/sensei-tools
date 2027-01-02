@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>自己紹介カード - あきこま</title>
+<meta name="description" content="新学期や授業びらきに使う自己紹介カードを作る道具。質問を書き換えて、A4に1枚か2枚で印刷します。">
+<!--ak-font--><link rel="preload" href="../fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/num.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22-4%20-4%2032%2032%22%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M-4-4h32v32H-4z%22/%3E%3Cpath%20fill%3D%22%2300523f%22%20d%3D%22M0%200h7v7H0zM8.5%200h7v7h-7zM17%200h7v7h-7zM0%208.5h7v7H0zM17%208.5h7v7h-7zM0%2017h7v7H0zM8.5%2017h7v7h-7zM17%2017h7v7h-7z%22/%3E%3C/svg%3E" type="image/svg+xml"><!--/ak-font--><style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;color:#000;background:#fff}
+#app{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:1.2rem;margin:0 0 6px}
+h2{font-size:1.05rem;margin:18px 0 6px}
+.badge{display:inline-block;font-size:.8rem}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:12px 0}
+select,input,textarea{font:inherit;font-size:1rem;padding:8px;border:1px solid #7d8884;border-radius:8px;max-width:100%}
+textarea{width:100%;line-height:1.6}
+button{font:inherit;font-size:1.05rem;padding:10px 18px;border:1px solid #00523f;background:#fff;color:#00523f;border-radius:10px;cursor:pointer}
+button.main{background:#00523f;color:#fff}
+.note{color:#56615d;font-size:.9rem;margin:6px 0}
+#head{width:min(100%,34em)}
+#out{margin:12px 0}
+/* 用紙。文字の大きさは用紙の幅に合わせる(画面でも印刷でも同じ見た目) */
+.page{max-width:620px;margin:0 auto 12px}
+.sheet{container-type:inline-size;background:#fff;color:#000;border:1px solid #b9c2be;width:100%}
+.in{aspect-ratio:190/272;display:flex;flex-direction:column;padding:3cqw;line-height:1.4;overflow:hidden}
+.in h3{font-size:5cqw;margin:0;padding-bottom:1.5cqw;border-bottom:.6cqw solid #000}
+.name{display:flex;gap:2cqw;align-items:flex-end;margin:3cqw 0}
+.name span{flex:1;border-bottom:1px solid #000;font-size:2.4cqw;padding-bottom:5cqw}
+.name span.s{flex:0 0 22cqw}
+.face{flex:0 0 30cqw;height:30cqw;border:1px solid #000;font-size:2.4cqw;padding:1cqw}
+.items{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;border-top:1px solid #000;border-left:1px solid #000}
+.item{border-right:1px solid #000;border-bottom:1px solid #000;padding:1.2cqw 1.6cqw;font-size:2.4cqw;min-height:0;overflow:hidden;overflow-wrap:anywhere;word-break:auto-phrase}
+.item.wide{grid-column:1/-1}
+.two .in{aspect-ratio:190/134}
+.two .name{margin:1.5cqw 0}.two .name span{padding-bottom:3cqw}.two .face{flex-basis:18cqw;height:18cqw}
+.two .in h3{font-size:3.8cqw}
+.two .items{grid-template-columns:1fr 1fr 1fr}
+@media screen{.page ~ .page{display:none}}
+@media print{
+  @page{size:A4 portrait;margin:10mm}
+  body>*:not(#app),#app>*:not(#out){display:none!important}
+  #app{padding:0;max-width:none;min-height:0}
+  #out{margin:0}
+  .page{width:190mm;max-width:none;margin:0;break-after:page}
+  .page:last-child{break-after:auto}
+  .sheet{border:0}
+  .two .sheet:first-child{border-bottom:1px dashed #888;margin-bottom:4mm}
+}
+/*ak*/
+/* 道具の共通デザイン。直すときは tools-src/tool.css を直して python3 tools-src/apply.py
+   書体は fonts/ の BIZ UDPゴシック(400と700だけ)。太字=見出し・主なボタン・数字と結果 / 普通=説明・ラベル・ほかのボタン
+   フォントは開いたときに決まった3つだけを読む。入力した文字で通信が起きる作り(unicode-range の分割)にはしない */
+@font-face{font-family:"Akikoma UDP";font-weight:400;font-display:swap;src:url(../fonts/regular-core.woff2) format("woff2")}
+@font-face{font-family:"Akikoma UDP";font-weight:700;font-display:swap;src:url(../fonts/bold-core.woff2) format("woff2")}
+@font-face{font-family:"Akikoma Num";font-weight:700;font-display:swap;src:url(../fonts/num.woff2) format("woff2")}
+body{font-family:"Akikoma UDP","BIZ UDPGothic","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif}
+.ak-bar{display:none}
+@media screen{
+:root{--key:#00523f;--key2:#0b6a53;--tint:#dcebe6;--ink:#1c211f;--sub:#56615d;--line:#dde2e0;--edge:#8b9692;--soft:#f4f6f5;--r:6px;--num:"Akikoma Num","Akikoma UDP",monospace;--pad:max(20px,calc((100vw - 1040px)/2));color-scheme:light}
+html{-webkit-text-size-adjust:100%}
+body{background:#fff;color:var(--ink);line-height:1.7}
+:focus-visible{outline:3px solid var(--key);outline-offset:2px}
+.ak-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;padding:0 var(--pad);border-bottom:1px solid var(--line)}
+.ak-bar a{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);text-decoration:none;font-weight:400;font-size:14px}.ak-bar a:first-child{font-weight:700;font-size:18px}.ak-bar a:hover{color:var(--key);text-decoration:underline;text-underline-offset:5px}.ak-bar a:first-child:hover{text-decoration:none}.ak-bar svg{width:20px;height:20px;fill:var(--key)}
+:fullscreen .ak-bar{display:none}
+#app{max-width:none;padding:clamp(20px,3vw,36px) var(--pad) 72px}
+h1,body>header h1{font-size:clamp(24px,3vw,32px);font-weight:700;line-height:1.45;margin:0 0 6px}
+h1 .badge{display:block;margin:2px 0 0}
+.badge{background:none;border:0;padding:0;border-radius:0;color:var(--key);font-size:14px;font-weight:400;line-height:1.7}
+h2{font-size:20px;font-weight:700;line-height:1.5;margin-top:32px;margin-bottom:8px}
+.note,.legend{font-size:14px;line-height:1.75;color:var(--sub);max-width:52em}
+.row{gap:10px 14px;margin:14px 0}
+button{border:1px solid var(--edge);color:var(--ink);background:#fff;border-radius:var(--r);font-weight:400}
+button:hover:not(:disabled){border-color:var(--key);box-shadow:inset 0 0 0 1px var(--key)}
+#sbar button,.row button,.btns button,button.main,#tabs button,#app>button{border-radius:var(--r);padding:9px 18px;min-height:46px;font-size:16px}
+button.main,.tab.on{background:var(--key);border-color:var(--key);color:#fff;font-weight:700}button.main:hover:not(:disabled){background:var(--key2)}
+button.stop{background:#b3261e;border-color:#b3261e}
+button.on{background:var(--key);border-color:var(--key);color:#fff}
+input,select,textarea{border-color:var(--edge);border-radius:var(--r);background-color:#fff;color:var(--ink)}
+.row input:not([type=checkbox]):not([type=radio]),.row select{min-height:46px;padding:8px 12px}
+input[type=checkbox],input[type=radio]{accent-color:var(--key);width:18px;height:18px;vertical-align:-3px}
+textarea{padding:12px 14px}
+th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-color:var(--soft)}
+/* 一番見たい結果は、緑の面に白い文字 */
+#big:has(>.t),.plan,#now,#today,#stage:has(>#big),#disp{background:var(--key);border:0;border-radius:var(--r);color:#fff;padding:26px 24px;margin:20px 0}
+#big>.t,.plan>.t,#now .t,#today .t{color:#fff;font-size:16px;font-weight:400}
+#big>.v,#today .v,#now .v{font-family:var(--num);font-size:clamp(48px,9vw,112px);line-height:1.15}.plan>.v{font-size:clamp(24px,3.4vw,40px);line-height:1.4}
+.plan .chip,#stage .chip{color:var(--ink)}#stage #count{color:#fff}
+#stage>#big{font-family:var(--num);color:#fff;font-size:clamp(110px,26vw,300px)}#stage>#big.done{color:#fff;font-size:clamp(28px,6vw,56px)}
+/* 結果のまとまりは、上の線で区切る */
+#res:has(#head),#res:has(#big){border:0;border-top:2px solid var(--key);border-radius:0;padding:18px 0 0;margin-top:16px}#head{font-size:clamp(24px,3.4vw,40px);line-height:1.4}#res>#big{font-size:clamp(40px,7vw,84px);line-height:1.2}
+#verdict,#left{border-radius:var(--r);padding:18px 22px}#verdict{font-size:clamp(20px,2.6vw,28px)}#app a,main a{color:var(--key)}
+#left .v{word-break:normal;overflow-wrap:anywhere;font-size:clamp(26px,3.6vw,44px)}
+/* 番号や班の並び */
+.p,.g,.it,.d:not(td),.c:not(td):not(th),.l,.t:has(>.score):not(.top){background:var(--soft);border-color:transparent;border-radius:var(--r)}
+.t .score{font-family:var(--num)}
+.g .chip,.seat .chip{background:#fff;border-color:transparent}
+.seat{border-radius:4px}
+}
+/* 道具の下の説明(docs.py)。映しているときと印刷には出さない */
+.ak-doc{max-width:46em;margin:56px var(--pad,20px) 0;border-top:2px solid var(--key,#00523f);font-size:16px;line-height:1.8;text-align:left}
+.ak-doc h2{font-size:20px;font-weight:700;line-height:1.5;margin:32px 0 8px;padding:0;border:0;background:none;color:inherit}
+.ak-doc p{margin:0;font-size:16px}
+.ak-doc .ak-up{margin-top:8px;font-size:14px;color:#56615d}
+.ak-steps{list-style:none;counter-reset:s;margin:0;padding:0}
+.ak-doc .ak-steps li{counter-increment:s;display:flex;gap:14px;align-items:baseline;margin:0;padding:10px 0;border-bottom:1px solid #dde2e0}
+.ak-steps li::before{content:counter(s);flex:none;width:1.2em;font-family:"Akikoma Num","Akikoma UDP",monospace;font-size:20px;color:#00523f}
+.ak-faq{margin:0}.ak-faq dt{font-weight:700;padding-top:14px}.ak-faq dd{margin:4px 0 0;padding-bottom:14px;border-bottom:1px solid #dde2e0}
+.ak-rel{list-style:none;margin:0;padding:0}.ak-doc .ak-rel li{margin:0;border-bottom:1px solid #dde2e0}
+.ak-doc .ak-rel a{display:inline-block;padding:10px 0 0;font-weight:700}.ak-rel span{display:block;padding-bottom:10px;font-size:14px;color:#56615d}
+.ak-doc a{color:var(--key,#00523f)}
+:root:fullscreen .ak-doc{display:none}
+@media print{.ak-doc{display:none!important}}
+/*/ak*/
+</style></head><body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
+<div id="app">
+  <h1>自己紹介カード<span class="badge">入力した内容は送信されません</span></h1>
+  <p class="note">見本を選んで、質問を書き換えてから印刷します。名前や答えは、児童・生徒が紙に手で書きます。</p>
+  <div class="row">
+    <label>見本 <select id="sample" autocomplete="off"><option value="low">小学校 低学年</option><option value="el">小学校 高学年</option><option value="jr" selected>中学・高校</option><option value="en">英語(About Me)</option></select></label>
+    <label>A4に <select id="per" autocomplete="off"><option value="1">1枚</option><option value="2">2枚(切って使う)</option></select></label>
+    <label><input id="face" type="checkbox" checked autocomplete="off"> 似顔絵の欄</label>
+  </div>
+  <label>見出し<br><input id="head" maxlength="30" autocomplete="off"></label>
+  <h2>質問(1行に1つ、12個まで)</h2>
+  <p class="note">行の最後に「*」を付けると、横いっぱいの広い欄になります。家庭のことや、言いたくない人がいそうな質問は避けてください。</p>
+  <textarea id="items" rows="8" autocomplete="off" aria-label="質問"></textarea>
+  <div class="row"><button id="print" type="button" class="main">印刷する</button><span id="msg" class="note" role="status"></span></div>
+  <div id="out"></div>
+</div>
+<script>
+"use strict";
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var S={
+    low:{head:'じこしょうかい カード',name:['くみ','なまえ'],face:'かお',items:['すきな たべもの','すきな あそび','すきな どうぶつ','がんばりたい こと','みんなに ひとこと*']},
+    el:{head:'自己紹介カード',name:['組・番号','名前'],face:'似顔絵',items:['好きなこと','得意なこと','好きな教科','好きな本やテレビ','今年がんばりたいこと*','みんなに一言*']},
+    jr:{head:'自己紹介カード',name:['組・番号','名前'],face:'似顔絵',items:['好きなこと・はまっていること','得意なこと','苦手だけど、できるようになりたいこと','好きな教科と、その理由','休みの日の過ごし方','最近うれしかったこと','この1年でやってみたいこと*','クラスのみんなに一言*']},
+    en:{head:'About Me',name:['Class / No.','Name'],face:'My face',items:['I like ...','I can ...','My favorite subject is ...','My favorite food is ...','I want to ...*','Please ask me about ...*']}
+  };
+  function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
+  function lines(){return $('items').value.split('\n').map(function(t){return t.trim()}).filter(Boolean)}
+  function sheet(){
+    var s=S[$('sample').value],sh=el('div','sheet'),box=el('div','in');
+    box.appendChild(el('h3','',$('head').value.trim()||s.head));
+    var n=el('div','name');
+    n.appendChild(el('span','s',s.name[0]));n.appendChild(el('span','',s.name[1]));
+    if($('face').checked)n.appendChild(el('div','face',s.face));
+    box.appendChild(n);
+    var grid=el('div','items');
+    var cols=$('per').value==='2'?3:2,col=0,lastItem=null;
+    function fill(){if(col)lastItem.style.gridColumn='span '+(cols-col+1);col=0}
+    lines().slice(0,12).forEach(function(t){
+      var wide=/[*＊]$/.test(t);
+      if(wide)fill();
+      lastItem=el('div','item'+(wide?' wide':''),wide?t.slice(0,-1).trim():t);
+      grid.appendChild(lastItem);
+      if(!wide)col=(col+1)%cols;
+    });
+    fill();
+    box.appendChild(grid);sh.appendChild(box);return sh;
+  }
+  function draw(){
+    var two=$('per').value==='2',page=el('div','page'+(two?' two':''));
+    page.appendChild(sheet());if(two)page.appendChild(sheet());
+    $('out').replaceChildren(page);
+    var over=lines().length>12;
+    var cut=[].some.call(page.querySelectorAll('.item,.in'),function(e){return e.scrollHeight>e.clientHeight+1});
+    $('msg').textContent=over?'質問は12個までです。13個目からは入っていません。':cut?'文が入りきらない欄があります。質問を減らすか、短くしてください。':'';
+  }
+  var last='',prev='jr';
+  function load(){var s=S[$('sample').value];$('head').value=s.head;$('items').value=s.items.join('\n');last=$('items').value;draw()}
+  $('sample').addEventListener('change',function(){
+    if($('items').value!==last&&!confirm('書き換えた質問を、見本で上書きします。よろしいですか。')){$('sample').value=prev;return}
+    prev=$('sample').value;load();
+  });
+  ['head','items'].forEach(function(id){$(id).addEventListener('input',draw)});
+  ['per','face'].forEach(function(id){$(id).addEventListener('change',draw)});
+  $('print').addEventListener('click',function(){window.print()});
+  load();
+})();
+</script>
+<!--ak-doc--><div class="ak-doc"><h2>できること</h2><p>質問を書き換えられる自己紹介カードを作ります。小学校低学年・高学年、中学・高校、英語の見本があり、A4に1枚か2枚で印刷できます。</p><h2>使い方</h2><ol class="ak-steps"><li>学年に合う見本を選びます。</li><li>見出しと質問を書き換えます。</li><li>「印刷する」を押して、配ります。</li></ol><h2>こんな場面で</h2><p>4月の学級びらきや最初の授業で、学年に合った自己紹介カードをすぐに用意したいとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>名前や答えはどこに入れますか</dt><dd>画面では入れません。印刷した紙に、児童・生徒が手で書きます。</dd><dt>印刷できますか</dt><dd>「印刷する」で印刷できます。2枚を選ぶと、1枚の紙に同じカードが2つ並ぶので、点線で切って使います。</dd><dt>書き換えた質問は残りますか</dt><dd>保存しません。続けて使うときは、質問の文を別のところに控えてください。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。</dd></dl><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../toi/">振り返りの問い選び</a><span>授業の終わりの問いを映します。</span></li><li><a href="../gakunenmatsu/">学年末のふり返りと寄せ書き</a><span>学年末のふり返りと寄せ書きを作ります。</span></li></ul></div><!--/ak-doc-->
+<!--ak-links--><style>@media print{.ak-links{display:none!important}}</style><p class="ak-links" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px"><a href="../terms.html" style="color:inherit">利用条件</a>　<a href="../privacy.html" style="color:inherit">プライバシーポリシー</a></p><!--/ak-links-->
+</body></html>

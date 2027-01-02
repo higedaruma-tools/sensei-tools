@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>学年末のふり返りと寄せ書き - あきこま</title>
+<meta name="description" content="学年末のふり返りシートと、寄せ書きの台紙を作る道具。項目と人数に合わせて印刷できます。">
+<!--ak-font--><link rel="preload" href="../fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/num.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22-4%20-4%2032%2032%22%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M-4-4h32v32H-4z%22/%3E%3Cpath%20fill%3D%22%2300523f%22%20d%3D%22M0%200h7v7H0zM8.5%200h7v7h-7zM17%200h7v7h-7zM0%208.5h7v7H0zM17%208.5h7v7h-7zM0%2017h7v7H0zM8.5%2017h7v7h-7zM17%2017h7v7h-7z%22/%3E%3C/svg%3E" type="image/svg+xml"><!--/ak-font--><style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;color:#000;background:#fff}
+#app{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:1.2rem;margin:0 0 6px}
+h2{font-size:1.05rem;margin:18px 0 6px}
+.badge{display:inline-block;font-size:.8rem}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:12px 0}
+select,input,textarea{font:inherit;font-size:1rem;padding:8px;border:1px solid #7d8884;border-radius:8px;max-width:100%}
+textarea{width:100%;line-height:1.6}
+button{font:inherit;font-size:1.05rem;padding:10px 18px;border:1px solid #00523f;background:#fff;color:#00523f;border-radius:10px;cursor:pointer}
+button.main{background:#00523f;color:#fff}
+.note{color:#56615d;font-size:.9rem;margin:6px 0}
+#head,#center{width:min(100%,34em)}
+#fopt[hidden],#yopt[hidden]{display:none}
+#out{margin:12px 0}
+/* 用紙。文字の大きさは用紙の幅に合わせる(画面でも印刷でも同じ見た目) */
+.sheet{container-type:inline-size;background:#fff;color:#000;border:1px solid #b9c2be;margin:0 auto 12px;width:100%;max-width:620px}
+.sheet.wide{max-width:860px}
+.in{aspect-ratio:190/272;display:flex;flex-direction:column;padding:3cqw;line-height:1.4;overflow:hidden}
+.in h3{font-size:5cqw;margin:0;padding-bottom:1.5cqw;border-bottom:.6cqw solid #000}
+.who{display:flex;gap:2cqw;margin:2.5cqw 0 1cqw}
+.who span{flex:1;border-bottom:1px solid #000;font-size:2.4cqw;padding-bottom:3cqw}
+.who span.s{flex:0 0 22cqw}
+.q{flex:1;min-height:0;display:flex;flex-direction:column;font-size:2.4cqw;padding-top:2cqw;overflow:hidden}
+.q p{margin:0;overflow-wrap:anywhere;word-break:auto-phrase}
+.q .lines{flex:1;min-height:0;overflow:hidden}
+.q .lines i{display:block;height:4.6cqw;border-bottom:1px solid #777}
+.stars{display:flex;justify-content:space-between;align-items:center;gap:2cqw;border-bottom:1px solid #000;padding:1.6cqw 0;font-size:2.4cqw}
+.stars b{font-weight:400;letter-spacing:1.6cqw;font-size:3.6cqw;flex:none}
+.wide .in{aspect-ratio:277/188;padding:1.5cqw}
+.wide .in h3{font-size:3.2cqw;text-align:center;border:0;padding:0 0 1cqw}
+.board{flex:1;min-height:0;display:grid;border-top:1px solid #000;border-left:1px solid #000;grid-auto-rows:minmax(0,1fr)}
+.cell{border-right:1px solid #000;border-bottom:1px solid #000;position:relative;min-height:0}
+.cell span{position:absolute;right:.6cqw;bottom:.4cqw;left:.6cqw;font-size:1.25cqw;text-align:right;color:#444}
+.cell.mid{display:flex;align-items:center;justify-content:center;text-align:center;font-size:2.6cqw;font-weight:700;padding:1cqw;border:2px solid #000;margin:-1px 0 0 -1px;line-height:1.5;overflow:hidden;overflow-wrap:anywhere;word-break:auto-phrase;white-space:pre-line}
+@media print{
+  body>*:not(#app),#app>*:not(#out){display:none!important}
+  #app{padding:0;max-width:none;min-height:0}
+  #out{margin:0}
+  .sheet{border:0;width:190mm;max-width:none;margin:0;break-inside:avoid}
+  .sheet.wide{width:277mm;max-width:none}
+}
+/*ak*/
+/* 道具の共通デザイン。直すときは tools-src/tool.css を直して python3 tools-src/apply.py
+   書体は fonts/ の BIZ UDPゴシック(400と700だけ)。太字=見出し・主なボタン・数字と結果 / 普通=説明・ラベル・ほかのボタン
+   フォントは開いたときに決まった3つだけを読む。入力した文字で通信が起きる作り(unicode-range の分割)にはしない */
+@font-face{font-family:"Akikoma UDP";font-weight:400;font-display:swap;src:url(../fonts/regular-core.woff2) format("woff2")}
+@font-face{font-family:"Akikoma UDP";font-weight:700;font-display:swap;src:url(../fonts/bold-core.woff2) format("woff2")}
+@font-face{font-family:"Akikoma Num";font-weight:700;font-display:swap;src:url(../fonts/num.woff2) format("woff2")}
+body{font-family:"Akikoma UDP","BIZ UDPGothic","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif}
+.ak-bar{display:none}
+@media screen{
+:root{--key:#00523f;--key2:#0b6a53;--tint:#dcebe6;--ink:#1c211f;--sub:#56615d;--line:#dde2e0;--edge:#8b9692;--soft:#f4f6f5;--r:6px;--num:"Akikoma Num","Akikoma UDP",monospace;--pad:max(20px,calc((100vw - 1040px)/2));color-scheme:light}
+html{-webkit-text-size-adjust:100%}
+body{background:#fff;color:var(--ink);line-height:1.7}
+:focus-visible{outline:3px solid var(--key);outline-offset:2px}
+.ak-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;padding:0 var(--pad);border-bottom:1px solid var(--line)}
+.ak-bar a{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);text-decoration:none;font-weight:400;font-size:14px}.ak-bar a:first-child{font-weight:700;font-size:18px}.ak-bar a:hover{color:var(--key);text-decoration:underline;text-underline-offset:5px}.ak-bar a:first-child:hover{text-decoration:none}.ak-bar svg{width:20px;height:20px;fill:var(--key)}
+:fullscreen .ak-bar{display:none}
+#app{max-width:none;padding:clamp(20px,3vw,36px) var(--pad) 72px}
+h1,body>header h1{font-size:clamp(24px,3vw,32px);font-weight:700;line-height:1.45;margin:0 0 6px}
+h1 .badge{display:block;margin:2px 0 0}
+.badge{background:none;border:0;padding:0;border-radius:0;color:var(--key);font-size:14px;font-weight:400;line-height:1.7}
+h2{font-size:20px;font-weight:700;line-height:1.5;margin-top:32px;margin-bottom:8px}
+.note,.legend{font-size:14px;line-height:1.75;color:var(--sub);max-width:52em}
+.row{gap:10px 14px;margin:14px 0}
+button{border:1px solid var(--edge);color:var(--ink);background:#fff;border-radius:var(--r);font-weight:400}
+button:hover:not(:disabled){border-color:var(--key);box-shadow:inset 0 0 0 1px var(--key)}
+#sbar button,.row button,.btns button,button.main,#tabs button,#app>button{border-radius:var(--r);padding:9px 18px;min-height:46px;font-size:16px}
+button.main,.tab.on{background:var(--key);border-color:var(--key);color:#fff;font-weight:700}button.main:hover:not(:disabled){background:var(--key2)}
+button.stop{background:#b3261e;border-color:#b3261e}
+button.on{background:var(--key);border-color:var(--key);color:#fff}
+input,select,textarea{border-color:var(--edge);border-radius:var(--r);background-color:#fff;color:var(--ink)}
+.row input:not([type=checkbox]):not([type=radio]),.row select{min-height:46px;padding:8px 12px}
+input[type=checkbox],input[type=radio]{accent-color:var(--key);width:18px;height:18px;vertical-align:-3px}
+textarea{padding:12px 14px}
+th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-color:var(--soft)}
+/* 一番見たい結果は、緑の面に白い文字 */
+#big:has(>.t),.plan,#now,#today,#stage:has(>#big),#disp{background:var(--key);border:0;border-radius:var(--r);color:#fff;padding:26px 24px;margin:20px 0}
+#big>.t,.plan>.t,#now .t,#today .t{color:#fff;font-size:16px;font-weight:400}
+#big>.v,#today .v,#now .v{font-family:var(--num);font-size:clamp(48px,9vw,112px);line-height:1.15}.plan>.v{font-size:clamp(24px,3.4vw,40px);line-height:1.4}
+.plan .chip,#stage .chip{color:var(--ink)}#stage #count{color:#fff}
+#stage>#big{font-family:var(--num);color:#fff;font-size:clamp(110px,26vw,300px)}#stage>#big.done{color:#fff;font-size:clamp(28px,6vw,56px)}
+/* 結果のまとまりは、上の線で区切る */
+#res:has(#head),#res:has(#big){border:0;border-top:2px solid var(--key);border-radius:0;padding:18px 0 0;margin-top:16px}#head{font-size:clamp(24px,3.4vw,40px);line-height:1.4}#res>#big{font-size:clamp(40px,7vw,84px);line-height:1.2}
+#verdict,#left{border-radius:var(--r);padding:18px 22px}#verdict{font-size:clamp(20px,2.6vw,28px)}#app a,main a{color:var(--key)}
+#left .v{word-break:normal;overflow-wrap:anywhere;font-size:clamp(26px,3.6vw,44px)}
+/* 番号や班の並び */
+.p,.g,.it,.d:not(td),.c:not(td):not(th),.l,.t:has(>.score):not(.top){background:var(--soft);border-color:transparent;border-radius:var(--r)}
+.t .score{font-family:var(--num)}
+.g .chip,.seat .chip{background:#fff;border-color:transparent}
+.seat{border-radius:4px}
+}
+/* 道具の下の説明(docs.py)。映しているときと印刷には出さない */
+.ak-doc{max-width:46em;margin:56px var(--pad,20px) 0;border-top:2px solid var(--key,#00523f);font-size:16px;line-height:1.8;text-align:left}
+.ak-doc h2{font-size:20px;font-weight:700;line-height:1.5;margin:32px 0 8px;padding:0;border:0;background:none;color:inherit}
+.ak-doc p{margin:0;font-size:16px}
+.ak-doc .ak-up{margin-top:8px;font-size:14px;color:#56615d}
+.ak-steps{list-style:none;counter-reset:s;margin:0;padding:0}
+.ak-doc .ak-steps li{counter-increment:s;display:flex;gap:14px;align-items:baseline;margin:0;padding:10px 0;border-bottom:1px solid #dde2e0}
+.ak-steps li::before{content:counter(s);flex:none;width:1.2em;font-family:"Akikoma Num","Akikoma UDP",monospace;font-size:20px;color:#00523f}
+.ak-faq{margin:0}.ak-faq dt{font-weight:700;padding-top:14px}.ak-faq dd{margin:4px 0 0;padding-bottom:14px;border-bottom:1px solid #dde2e0}
+.ak-rel{list-style:none;margin:0;padding:0}.ak-doc .ak-rel li{margin:0;border-bottom:1px solid #dde2e0}
+.ak-doc .ak-rel a{display:inline-block;padding:10px 0 0;font-weight:700}.ak-rel span{display:block;padding-bottom:10px;font-size:14px;color:#56615d}
+.ak-doc a{color:var(--key,#00523f)}
+:root:fullscreen .ak-doc{display:none}
+@media print{.ak-doc{display:none!important}}
+/*/ak*/
+</style></head><body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
+<div id="app">
+  <h1>学年末のふり返りと寄せ書き<span class="badge">入力した内容は送信されません</span></h1>
+  <p class="note">1年のふり返りシートと、寄せ書きの台紙を作って印刷します。書くのは紙の上なので、氏名や感想を入力する欄はありません。</p>
+  <div class="row">
+    <label>作るもの <select id="kind" autocomplete="off"><option value="sheet">ふり返りシート</option><option value="yose">寄せ書きの台紙</option></select></label>
+  </div>
+  <div id="fopt">
+    <div class="row"><label>見本 <select id="sample" autocomplete="off"><option value="low">小学校 低学年</option><option value="el">小学校 高学年</option><option value="jr" selected>中学・高校</option><option value="en">英語(My Year)</option></select></label></div>
+    <label>見出し<br><input id="head" maxlength="30" autocomplete="off"></label>
+    <h2>項目(1行に1つ、8個まで)</h2>
+    <p class="note">行の最後に「☆」を付けると、書く欄の代わりに、5段階の星に印を付ける行になります。</p>
+    <textarea id="items" rows="8" autocomplete="off" aria-label="項目"></textarea>
+  </div>
+  <div id="yopt" hidden>
+    <div class="row"><label>書く人数 <input id="count" type="number" min="4" max="45" value="35" autocomplete="off"></label></div>
+    <label>真ん中の言葉<br><textarea id="center" rows="2" maxlength="60" autocomplete="off">1年間 ありがとう</textarea></label>
+    <p class="note">紙は横向きです。大きく使いたいときは、印刷の画面で用紙を A3 や B4 にして、用紙に合わせて拡大してください。</p>
+  </div>
+  <div class="row"><button id="print" type="button" class="main">印刷する</button><span id="msg" class="note" role="status"></span></div>
+  <div id="out"></div>
+</div>
+<style id="pg"></style>
+<script>
+"use strict";
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var S={
+    low:{head:'1ねんかんの ふりかえり',name:['くみ','なまえ'],items:['できるように なったこと','たのしかった おもいで','がんばれたかな ☆','ともだちと なかよくできたかな ☆','つぎの がくねんで がんばりたいこと']},
+    el:{head:'1年間のふり返り',name:['組・番号','名前'],items:['できるようになったこと','心に残っている行事と、その理由','勉強をがんばれた ☆','係や当番の仕事ができた ☆','友達に「ありがとう」を伝えたいこと','次の学年でがんばりたいこと']},
+    jr:{head:'1年間のふり返り',name:['組・番号','名前'],items:['この1年で一番成長したと思うこと','心に残っている出来事と、そこから考えたこと','学習に計画的に取り組めた ☆','クラスや学校のために動けた ☆','うまくいかなかったことと、次にためすこと','次の学年の自分へ']},
+    en:{head:'My Year',name:['Class / No.','Name'],items:['I can now ...','My best memory is ...','I tried hard in class. ☆','I helped my classmates. ☆','Next year, I want to ...']}
+  };
+  function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
+  function lines(){return $('items').value.split('\n').map(function(t){return t.trim()}).filter(Boolean)}
+  function cut(root){return [].some.call(root.querySelectorAll('.in,.q,.cell.mid'),function(e){return e.scrollHeight>e.clientHeight+1})}
+  function review(){
+    var s=S[$('sample').value],sh=el('div','sheet'),box=el('div','in');
+    box.appendChild(el('h3','',$('head').value.trim()||s.head));
+    var who=el('div','who');who.appendChild(el('span','s',s.name[0]));who.appendChild(el('span','',s.name[1]));box.appendChild(who);
+    lines().slice(0,8).forEach(function(t){
+      if(/[☆★]$/.test(t)){
+        var r=el('div','stars');r.appendChild(el('span','',t.slice(0,-1).trim()));r.appendChild(el('b','','☆☆☆☆☆'));box.appendChild(r);
+      }else{
+        var q=el('div','q'),w=el('div','lines');for(var i=0;i<24;i++)w.appendChild(el('i'));
+        q.appendChild(el('p','',t));q.appendChild(w);box.appendChild(q);
+      }
+    });
+    sh.appendChild(box);return sh;
+  }
+  function people(){var n=Math.floor(Number($('count').value));return n>=4&&n<=45?n:0}
+  function yose(n){
+    var sh=el('div','sheet wide'),box=el('div','in'),board=el('div','board');
+    var total=n+4,cols=Math.max(4,Math.ceil(Math.sqrt(total*1.5))),rows=Math.max(3,Math.ceil(total/cols));
+    board.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';
+    var mid=el('div','cell mid',$('center').value.trim());
+    mid.style.gridColumn=(Math.floor((cols-2)/2)+1)+' / span 2';
+    mid.style.gridRow=(Math.floor((rows-2)/2)+1)+' / span 2';
+    board.appendChild(mid);
+    for(var i=0;i<cols*rows-4;i++){var c=el('div','cell');c.appendChild(el('span','','(　　　　　)'));board.appendChild(c)}
+    box.appendChild(board);sh.appendChild(box);return sh;
+  }
+  function draw(){
+    var yo=$('kind').value==='yose';
+    $('fopt').hidden=yo;$('yopt').hidden=!yo;
+    $('pg').textContent='@page{size:A4 '+(yo?'landscape':'portrait')+';margin:10mm}';
+    var n=people();
+    $('print').disabled=yo&&!n;
+    if(yo&&!n){$('out').replaceChildren();$('msg').textContent='書く人数は4から45で入れてください。';return}
+    var sh=yo?yose(n):review(),msg='';
+    $('out').replaceChildren(sh);
+    if(!yo&&lines().length>8)msg='項目は8個までです。9個目からは入っていません。';
+    else if(cut(sh))msg='文が入りきらない欄があります。短くするか、項目を減らしてください。';
+    $('msg').textContent=msg;
+  }
+  var last='',prev='jr';
+  function load(){var s=S[$('sample').value];$('head').value=s.head;$('items').value=s.items.join('\n');last=$('items').value;draw()}
+  $('sample').addEventListener('change',function(){
+    if($('items').value!==last&&!confirm('書き換えた項目を、見本で上書きします。よろしいですか。')){$('sample').value=prev;return}
+    prev=$('sample').value;load();
+  });
+  ['head','items','count','center'].forEach(function(id){$(id).addEventListener('input',draw)});
+  $('kind').addEventListener('change',draw);
+  $('print').addEventListener('click',function(){window.print()});
+  load();
+})();
+</script>
+<!--ak-doc--><div class="ak-doc"><h2>できること</h2><p>1年のふり返りシートと、人数に合わせた寄せ書きの台紙を作って印刷します。小学校から高校、英語の見本があります。</p><h2>使い方</h2><ol class="ak-steps"><li>作るものを選びます。</li><li>項目か、人数と言葉を入れます。</li><li>「印刷する」を押して、配ります。</li></ol><h2>こんな場面で</h2><p>学年末や卒業の前に、1年をふり返る紙や、全員で書く台紙を用意したいとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>生徒が書いた内容は保存されますか</dt><dd>書くのは印刷した紙の上です。画面には感想や氏名を入れる欄がありません。</dd><dt>印刷できますか</dt><dd>「印刷する」で印刷できます。寄せ書きの台紙は横向きです。大きくするときは、印刷の画面で用紙を A3 や B4 にしてください。</dd><dt>寄せ書きの枠の数は、人数とぴったり同じですか</dt><dd>紙を四角く埋めるので、枠が少し余ることがあります。余った枠には、先生のひとことや絵を入れられます。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。</dd></dl><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../jikoshoukai/">自己紹介カード</a><span>新学期の自己紹介カードを作ります。</span></li><li><a href="../toi/">振り返りの問い選び</a><span>ふり返りの問いを映します。</span></li></ul></div><!--/ak-doc-->
+<!--ak-links--><style>@media print{.ak-links{display:none!important}}</style><p class="ak-links" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px"><a href="../terms.html" style="color:inherit">利用条件</a>　<a href="../privacy.html" style="color:inherit">プライバシーポリシー</a></p><!--/ak-links-->
+</body></html>
