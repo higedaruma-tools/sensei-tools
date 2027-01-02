@@ -259,7 +259,7 @@ var Shuan=(function(){
       if(s<e.from||s>e.to)return;
       if(e.text)info.text.push(e.text);
       if(e.kind==='note')return;
-      if(e.kind==='work'){work=true;info.kind='';info.limit=st.periods;info.wd=date(s).getDay();return}
+      if(e.kind==='work'){work=true;if(info.kind==='off'){info.kind='';info.limit=st.periods}return}
       info.kind=e.kind;info.limit=e.kind==='short'?Math.min(e.limit,st.periods):st.periods;info.wd=e.kind==='swap'?e.wd:date(s).getDay();
     });
     if(hol){if(info.text.indexOf(hol)<0)info.text.unshift(hol);if(!work)info.kind='off'}
