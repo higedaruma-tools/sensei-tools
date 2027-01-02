@@ -77,6 +77,9 @@ summary{cursor:pointer;padding:12px 0;font-weight:700;color:#00523f}
 .tk-cell.tk-long{flex-basis:17em}
 .tk-cell i{flex:0 0 2.6em;display:flex;align-items:center;justify-content:center;border-right:1px solid #000;font-style:normal;font-size:.85em}
 .tk-cell span{flex:1}
+.tk-brk{flex:0 0 100%;height:0}
+.tk-cells>.tk-grp{flex:0 0 2.6em;display:flex;align-items:center;justify-content:center;border-right:1px solid #000;border-bottom:1px solid #000;font-style:normal;font-size:.85em;margin:0 0 -1px}
+.tk-grp+.tk-cell,.tk-grp~.tk-cell{flex-basis:5.5em}
 /*ak*/
 /* 道具の共通デザイン。直すときは tools-src/tool.css を直して python3 tools-src/apply.py
    書体は fonts/ の BIZ UDPゴシック(400と700だけ)。太字=見出し・主なボタン・数字と結果 / 普通=説明・ラベル・ほかのボタン
@@ -186,6 +189,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
       <li>行の先頭に ■ を付けると大問の見出しです。「各3点」と書くと、その大問の配点になります。</li>
       <li>タブのない行は、指示文や本文になります。</li>
       <li>誤答を書かず正答だけにすると、記述問題になります。</li>
+      <li>行の先頭に ◇ を付けると、大問の中の小さなまとまりになります。「No.1」で始まる問題は、(ア)の No.1 のように番号が付きます。</li>
       <li>1問だけ配点を変えるときは、問題の文に【4点】のように書きます。</li>
       <li>順番を変えたくない問題は、誤答の欄に選択肢を全部、見せたい順に書きます（正答も入れます）。</li>
       <li>正答が2つのときは「赤|青」のように | で区切ります。</li>
@@ -257,6 +261,7 @@ var TestCore=(function(){
       if(r.length===1){
         var s=r[0],m=s.trim().match(/^□\s*(\d+)$/);
         if(m)blocks.push({type:'space',lines:Math.min(40,num(m[1]))});
+        else if(/^\s*◇/.test(s))blocks.push({type:'group',text:s.replace(/^\s*◇\s*/,'')});
         else if(/^\s*■/.test(s)){var p=s.normalize('NFKC').match(/各\s*(\d+)\s*点/);sec=p?+p[1]:def;blocks.push({type:'head',text:s.replace(/^\s*■\s*/,'')})}
         else blocks.push({type:'text',text:s});
         return;
@@ -291,12 +296,18 @@ var TestCore=(function(){
     var R=random(seed),out=[],run=[],used={},prev=[];
     function flush(){if(o.questions)shuffle(run,R);out.push.apply(out,run);run=[]}
     blocks.forEach(function(b){if(b.type==='q')run.push(b);else{flush();out.push(b)}});flush();
-    var no=0,sub=0,total=0;
+    var no=0,sub=0,grp=0,total=0;
     var KANA='アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
     var done=out.map(function(b){
-      if(b.type!=='q'){if(b.type==='head')sub=0;return b}
+      if(b.type!=='q'){
+        if(b.type==='head'){sub=0;grp=0}
+        if(b.type==='group'){grp++;sub=0;return {type:'group',text:b.text,label:o.kana?'('+(KANA[grp-1]||grp)+')':''}}
+        return b}
       no++;sub++;total+=b.points;
       var x={type:'q',no:no,label:o.kana?'('+(KANA[sub-1]||sub)+')':String(no),q:b.q,points:b.points,written:b.written,choices:[],ans:[],answerText:b.right.join('、')};
+      // リスニングの「(ア)の No.1」のような2段の番号
+      var m=o.kana&&grp&&b.q.match(/^\s*No[.．]?\s*[0-9０-９]+[\s　]*/i);
+      if(m){x.group='('+(KANA[grp-1]||grp)+')';x.sub='No.'+sub;x.label=x.group+' '+x.sub;x.q=b.q.slice(m[0].length)}
       if(b.written){prev=[];return x}
       var list=b.all.slice();
       if(o.choices&&!b.fixed){
@@ -353,6 +364,9 @@ var TestCore=(function(){
       var n=g.list.length;
       if(n<2||n>8||g.list.some(function(c){return !c})){
         drop();g.raw.forEach(txt);
+        // 10個の選択肢を本文の(ア)～(エ)で分け合う形は、番号を書いて答える問題にする
+        var blanks=n>8?shared():[];
+        if(blanks.length>1){blanks.forEach(function(k){items.push({type:'written',label:'('+k+') ',q:'（'+k+'）に入る番号',narrow:true})});return}
         if(n>1)skipped.push({line:g.at,why:n>8?'選択肢が'+n+'個あるので、本文のまま':'空の選択肢があるので、本文のまま'});
         return;
       }
@@ -362,7 +376,30 @@ var TestCore=(function(){
       if(!q){g.raw.forEach(txt);skipped.push({line:g.at,why:'問題の文が見つからないので、本文のまま'});return}
       items.push({type:'q',label:label,q:q.replace(/\t+/g,'　'),choices:g.list.map(function(c){return c.replace(/\t+/g,' ')})});
     }
+    function shared(){
+      var found=[];
+      for(var i=items.length-1;i>=0&&items[i].type!=='head';i--){
+        if(items[i].type!=='text')return [];
+        (plain(items[i].text).match(/\(\s*[ア-ン]\s*\)/g)||[]).forEach(function(b){var k=b.match(/[ア-ン]/)[0];if(found.indexOf(k)<0)found.push(k)});
+      }
+      return found.sort();
+    }
+    // 大問が終わるときに、配点の式と小問の数を見比べる
+    function closeHead(){
+      if(!head)return;
+      var count=0;for(var i=items.indexOf(head)+1;i<items.length;i++)if(items[i].type!=='text')count++;
+      if(!count&&head.only){items.push({type:'written',label:'',q:'（答えを書きなさい）'});head.text+='(各'+head.only+'点)'}
+      else if(count&&head.times&&count<head.times.n&&head.times.all%count===0)head.text=head.text.replace(/\(各\d+点\)$/,'(各'+head.times.all/count+'点)');
+    }
+    // リスニングで No.1 に戻ったら、その前の指示文を小問のまとまりにする
+    function section(){
+      var first=null;
+      for(var i=items.length-1;i>=0&&items[i].type==='text';i--)first=items[i];
+      if(first)first.sub=true;
+    }
     function points(t){
+      var only=head&&plain(t).trim().match(/^(\d+)\s*点$/);if(only)head.only=+only[1];
+      var f=head&&plain(t).match(/\d+\s*点?\s*[×x]\s*(\d+)\s*点?\s*=\s*(\d+)/);if(f&&!head.times)head.times={n:+f[1],all:+f[2]};
       if(head){var each=plain(t).replace(/\s/g,''),re=/((?:\([ア-ン]\))+)(?:かく)?各?(\d+)(?:てん)?点/g,m2,map={},found=false;
         while((m2=re.exec(each))){found=true;(m2[1].match(/[ア-ン]/g)).forEach(function(k){map[k]=+m2[2]})}
         if(found){head.map=map;return}}
@@ -377,9 +414,9 @@ var TestCore=(function(){
         close();
       }
       var no=line.match(/^No[.．]?[\s　]*[0-9０-９]+/i);
-      if(no){drop();pend={at:at+1,lines:[no[0]]};line=line.slice(no[0].length).replace(/^[\s　]+/,'');if(!line)return}
+      if(no){drop();if(head&&/(^|\D)1$/.test(no[0].normalize('NFKC')))section();pend={at:at+1,lines:[no[0]]};line=line.slice(no[0].length).replace(/^[\s　]+/,'');if(!line)return}
       for(var k=0;k<3;k++){var list=(k<2||pend)&&pick(line,k,0);if(list){group={kind:k,list:list,raw:[line],at:at+1};return}}
-      if(HEAD.test(plain(line))){drop();head={type:'head',text:line.replace(/^■[\s　]*/,'').replace(/\t+/g,'　')};items.push(head);points(line);return}
+      if(HEAD.test(plain(line))){drop();closeHead();head={type:'head',text:line.replace(/^■[\s　]*/,'').replace(/\t+/g,'　')};items.push(head);points(line);return}
       points(line);
       var lab=line.match(LABEL);
       if(lab&&!/^(?:[～〜~・]|[（(]\s*[ア-ン]\s*[)）])/.test(line.slice(lab[0].length))){drop();pend={at:at+1,label:lab[0],lines:[line.slice(lab[0].length)].filter(Boolean)};return}
@@ -389,7 +426,7 @@ var TestCore=(function(){
       }
       txt(line);
     });
-    close();drop();
+    close();drop();closeHead();
     return {items:items,skipped:skipped};
   }
   // 正答の番号を受け取って、問題の表の形にする
@@ -399,7 +436,7 @@ var TestCore=(function(){
     function text(x,more){return ((x.label||'')+x.q.split('\n').concat(more).join('\n')).replace(/\t/g,'　')}
     return items.map(function(x){
       if(x.type==='head'){map=x.map;return '■'+x.text}
-      if(x.type==='text')return x.text;
+      if(x.type==='text')return (x.sub?'◇':'')+x.text;
       var a=answers[n++];
       var kana=map&&plain(x.label||'').match(/[ア-ン]/),pt=kana&&map[kana[0]]?'【'+map[kana[0]]+'点】':'';
       // -2 は「問題にしない」。本文に戻す
@@ -469,9 +506,10 @@ var TestCore=(function(){
     a.blocks.forEach(function(b){
       if(b.type==='head')flow.append(rich(el('div','tk-head'),b.text));
       else if(b.type==='text')flow.append(rich(el('div','tk-text'),b.text));
+      else if(b.type==='group')flow.append(rich(el('div','tk-text'),(b.label?b.label+'　':'')+b.text));
       else if(b.type==='space'){var s=el('div','tk-space');s.style[tate?'width':'height']=(b.lines*1.8)+'em';flow.append(s)}
       else{
-        var q=el('div','tk-q'),body=el('div','tk-body');q.append(el('span','tk-no',b.label+(tate||$('numb').value==='kana'?'':'.')),body);
+        var q=el('div','tk-q'),body=el('div','tk-body');q.append(el('span','tk-no',(b.sub||b.label)+(tate||$('numb').value==='kana'?'':'.')),body);
         rich(body,b.q);
         if(!b.written){
           var list=el('div','tk-choices'+layout(b.choices,tate));
@@ -500,8 +538,11 @@ var TestCore=(function(){
     var wrap=el('div','tk-rows'),top=el('div','tk-row tk-rowhead');top.append(el('b'),el('div','tk-cells'),el('em','','小計'));wrap.append(top);
     groups.forEach(function(x){
       if(!x.qs.length)return;
-      var row=el('div','tk-row'),cells=el('div','tk-cells');
-      x.qs.forEach(function(q){var c=el('div','tk-cell'+(q.written?' tk-long':''));c.append(el('i','',q.label),el('span'));cells.append(c)});
+      var row=el('div','tk-row'),cells=el('div','tk-cells'),last='';
+      x.qs.forEach(function(q){
+        if(q.group&&q.group!==last){cells.append(el('div','tk-brk'),el('i','tk-grp',q.group));last=q.group}
+        // 番号で答える記述は、せまい欄でよい
+        var c=el('div','tk-cell'+(q.written&&!/^[0-9０-９]{1,2}$/.test(q.answerText)&&!/に入る番号$/.test(q.q)?' tk-long':''));c.append(el('i','',q.sub||q.label),el('span'));cells.append(c)});
       row.append(el('b','',x.no),cells,el('em'));wrap.append(row);
     });
     box.append(wrap);
