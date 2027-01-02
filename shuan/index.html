@@ -29,6 +29,11 @@ summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px}
 #hours select{max-width:13em}
 #hours tr.skip td:not(:last-child):not(:first-child){opacity:.35}
 #hours .minus{color:#b3261e;font-weight:700}
+#ptext{width:100%;font:inherit;padding:8px;border:1px solid #7d8884;border-radius:6px}
+#passign{border-collapse:collapse}
+#passign th,#passign td{border:1px solid #d4dad8;padding:4px 8px;text-align:center;white-space:nowrap}
+#passign th{background:#f0f3f2;font-weight:400}
+#passign input[type=number]{width:5em}
 #exlist div{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid #d4dad8;padding:4px 0}
 #weekbar strong{font-size:1.15rem;min-width:13em;text-align:center}
 
@@ -55,6 +60,9 @@ summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px}
 .txt{font-size:.9rem;line-height:1.5;min-height:1.5em;white-space:pre-wrap;outline-offset:-2px}
 [contenteditable]:empty::before{content:attr(data-ph);color:#8b9692;font-weight:400}
 .pl{display:none}
+.plan-line{font-size:.9rem;line-height:1.5;border-left:3px solid #00523f;padding-left:5px;margin:2px 0}
+.pbtn{font-size:12px;padding:2px 8px;margin:2px 0;color:#56615d}
+@media (hover:hover) and (min-width:701px){#grid>.cell .pbtn.quiet{opacity:0}#grid>.cell:hover .pbtn.quiet,#grid>.cell:focus-within .pbtn.quiet{opacity:1}}
 #memorow{border:2px solid #000;border-top:0;padding:4px 8px;display:flex;gap:10px}
 #memorow b{white-space:nowrap}
 #memo{flex:1;min-height:3em;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -72,6 +80,7 @@ summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px}
 /* 印刷の形。.measure は縮める割合を測るときに同じ形にするためのもの */
 #sheet.measure,#sheet.printing{width:1050px;margin:0;font-size:13px;line-height:1.45}
 #sheet.measure #grid>.cell,#sheet.printing #grid>.cell{min-height:calc(450px / var(--periods))}
+#sheet.measure .pbtn,#sheet.printing .pbtn{display:none}
 #sheet.measure [contenteditable]:empty::before,#sheet.printing [contenteditable]:empty::before{content:''}
 @media print{
   @page{size:A4 landscape;margin:8mm}
@@ -204,6 +213,20 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 <p class="note warn" id="holwarn"></p>
 <p class="note" id="stdnote"></p>
 </details>
+
+<details id="setplan"><summary>④ 指導計画の割り振り</summary>
+<div class="row">
+<label>計画 <select id="plan"></select></label>
+<label>名前 <input id="pname" size="16" placeholder="3年英語 後半"></label>
+<button type="button" id="padd">新しい計画</button>
+<button type="button" id="pdel">この計画を消す</button>
+</div>
+<textarea id="ptext" rows="8" aria-label="指導計画(1行が1時間)" placeholder="1行が1時間です。Excel の学習内容の列をコピーして、貼り付けられます。"></textarea>
+<p class="note" id="pcount"></p>
+<div class="scroll"><table id="passign"></table></div>
+<p class="note">クラスごとに計画と始める日を選ぶと、週の表の授業に順に入ります。同じ計画を、いくつかのクラスで使えます。始めた年度の3月31日まで入ります。</p>
+<p class="note">計画の文は、ここで直します。テストなどで計画を進めない時間は、週の表の「飛ばす」を押すと、後ろへ送ります。行を足したり消したりすると、終わった週の表示も変わります。</p>
+</details>
 </div>
 
 <div class="row noprint" id="weekbar">
@@ -325,7 +348,55 @@ var Shuan=(function(){
     }
     return order.sort(function(a,b){return a.key.localeCompare(b.key,'ja')});
   }
-  return {WD:WD,iso:iso,date:date,add:add,monday:monday,blank:blank,tableAt:tableAt,dayInfo:dayInfo,week:week,standards:standards,norm:norm,count:count,fiscal:fiscal,HOL_END:HOL_END};
+  /* Excel から貼り付けた表: タブと改行で区切る。セルの中の改行は "…" で囲まれて届く */
+  function tsv(text){
+    var rows=[[]],cell='',q=false;text=String(text).replace(/\r\n?/g,'\n');
+    for(var i=0;i<text.length;i++){
+      var ch=text[i];
+      if(q){if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=ch}
+      else if(ch==='"'&&cell==='')q=true;
+      else if(ch==='\t'){rows[rows.length-1].push(cell);cell=''}
+      else if(ch==='\n'){rows[rows.length-1].push(cell);cell='';rows.push([])}
+      else cell+=ch;
+    }
+    rows[rows.length-1].push(cell);
+    var last=rows[rows.length-1];if(last.length===1&&last[0]===''&&rows.length>1)rows.pop();
+    return rows;
+  }
+  /* 指導計画の行: 1行が1時間。空の行は数えない */
+  function planLines(text){
+    return tsv(text).map(function(r){return r.map(function(c){return c.replace(/\n/g,' ').trim()}).filter(Boolean).join(' ')}).filter(Boolean);
+  }
+  function fiscalEnd(s){return add((+fiscal(s).slice(0,4)+1)+'-04-01',-1)}
+  /* 指導計画の割り振り: クラスごとに、始める日からその年度の3/31まで、授業の順に1行ずつ入れる。
+     手書きの内容は別の行なので、ここでは使わない。「飛ばす」コマ(n=0)は行を進めない */
+  function assign(st){
+    var out={cells:{},info:{}},keys=Object.keys(st.assign||{}),from=null,to=null,lines={};
+    keys.forEach(function(k){
+      var a=st.assign[k],plan=(st.plans||[]).filter(function(x){return x.id===a.plan})[0];
+      if(!plan||!a.from)return;
+      lines[k]=planLines(plan.text);
+      out.info[k]={lines:Math.max(0,lines[k].length-(a.start-1)),lessons:0,at:a.start-1,end:fiscalEnd(a.from)};
+      if(!from||a.from<from)from=a.from;
+      if(!to||out.info[k].end>to)to=out.info[k].end;
+    });
+    if(!from)return out;
+    for(var mon=monday(from),guard=0;mon<=to&&guard++<160;mon=add(mon,7)){
+      week(st,mon).days.forEach(function(d){
+        d.cells.forEach(function(c){
+          var k=c.on&&norm(c.cls),v=k&&Object.prototype.hasOwnProperty.call(out.info,k)&&out.info[k];
+          if(!v||d.date<st.assign[k].from||d.date>v.end)return;
+          var own=st.cells[c.key];
+          if(own&&own.n===0){out.cells[c.key]={skip:true};return}
+          v.lessons++;
+          var n=++v.at;
+          if(n<=lines[k].length)out.cells[c.key]={line:n,text:lines[k][n-1]};
+        });
+      });
+    }
+    return out;
+  }
+  return {tsv:tsv,planLines:planLines,assign:assign,WD:WD,iso:iso,date:date,add:add,monday:monday,blank:blank,tableAt:tableAt,dayInfo:dayInfo,week:week,standards:standards,norm:norm,count:count,fiscal:fiscal,HOL_END:HOL_END};
 })();
 </script>
 <script>
@@ -431,6 +502,65 @@ var Shuan=(function(){
   $('asof').onchange=function(){if(ok(this.value)){asOf=this.value;renderHours(true)}};
   $('mins').onchange=function(){st.mins=+this.value;save();renderHours()};
 
+  /* ④ 指導計画 */
+  var planId=null;
+  function plans(){return st.plans||[]}
+  function curPlan(){return plans().filter(function(x){return x.id===planId})[0]||plans()[0]}
+  function planLabel(x,i){return x.name||'計画'+(i+1)}
+  function renderPlans(){
+    var p=curPlan();planId=p?p.id:null;
+    opt($('plan'),plans().map(function(x,i){return [x.id,planLabel(x,i)]}),planId);
+    $('pname').value=p?p.name:'';$('ptext').value=p?p.text:'';
+    $('pname').disabled=$('ptext').disabled=$('pdel').disabled=!p;
+    renderAssign();
+  }
+  function renderAssign(){
+    var p=curPlan();
+    $('pcount').textContent=p?'この計画は'+S.planLines(p.text).length+'行(時間)です。':'「新しい計画」を押すと、書けるようになります。';
+    if(!$('setplan').open)return;
+    var tb=$('passign');tb.textContent='';if(!plans().length)return;
+    var tm=term(),rows=S.count(st,tm.from,tm.to,asOf),info=S.assign(st).info;
+    /* 始める日より後にしかない表記も消えないように、割り振り済みのクラスは残す */
+    Object.keys(st.assign||{}).forEach(function(k){if(!rows.some(function(r){return r.key===k}))rows.push({key:k,name:st.assign[k].name||k})});
+    if(!rows.length)return;
+    var head=el('tr');['クラス・教科','使う計画','始める日','何行目から','入り方'].forEach(function(x){head.appendChild(el('th',null,x))});tb.appendChild(head);
+    rows.forEach(function(r){
+      var a=(st.assign||{})[r.key],tr=el('tr');
+      function cell(x){var td=el('td');if(typeof x==='string')td.textContent=x;else td.appendChild(x);tr.appendChild(td)}
+      cell(r.name);
+      var sel=el('select');sel.setAttribute('aria-label',r.name+' 使う計画');
+      opt(sel,[['','使わない']].concat(plans().map(function(x,i){return [x.id,planLabel(x,i)]})),a?a.plan:'');
+      var from=el('input');from.type='date';from.value=a?a.from:'';from.disabled=!a;from.setAttribute('aria-label',r.name+' 始める日');
+      var start=el('input');start.type='number';start.min='1';start.value=a?a.start:'';start.disabled=!a;start.setAttribute('aria-label',r.name+' 何行目から');
+      cell(sel);cell(from);cell(start);
+      var v=info[r.key],over=v?v.lines-v.lessons:0;
+      cell(v?'計画'+v.lines+'行、授業'+v.lessons+'時間'+(over>0?'、入らない行'+over:over<0?'、計画のない授業'+(-over):''):'—');
+      sel.onchange=function(){
+        st.assign=st.assign||{};
+        if(!this.value)delete st.assign[r.key];
+        else st.assign[r.key]={plan:this.value,from:a?a.from:term().from,start:a?a.start:1,name:r.name};
+        save();renderAssign();paintPlans()};
+      /* 日付を打っている途中は、表を作り直さない */
+      from.onchange=function(){if(ok(this.value)){st.assign[r.key].from=this.value;save();paintPlans()}};
+      from.onblur=function(){setTimeout(renderAssign,0)};
+      start.onchange=function(){st.assign[r.key].start=Math.max(1,Math.floor(+this.value)||1);save();paintPlans();setTimeout(renderAssign,0)};
+      tb.appendChild(tr)});
+  }
+  $('setplan').addEventListener('toggle',renderAssign);
+  $('plan').onchange=function(){planId=this.value;renderPlans()};
+  $('padd').onclick=function(){st.plans=plans().concat([{id:'p'+Date.now().toString(36),name:'',text:''}]);planId=st.plans[st.plans.length-1].id;save();renderPlans();$('ptext').focus()};
+  $('pdel').onclick=function(){
+    var p=curPlan();if(!p||!confirm('この計画を消しますか。この計画を使っているクラスの割り振りも外れます。'))return;
+    st.plans=plans().filter(function(x){return x!==p});
+    Object.keys(st.assign||{}).forEach(function(k){if(st.assign[k].plan===p.id)delete st.assign[k]});
+    planId=null;save();renderPlans();paintPlans()};
+  $('pname').oninput=function(){var p=curPlan();if(p){p.name=this.value.trim();save()}};
+  $('pname').onchange=renderPlans;
+  var planTimer=0;
+  $('ptext').addEventListener('input',function(){
+    var p=curPlan();if(!p)return;p.text=this.value;save();
+    clearTimeout(planTimer);planTimer=setTimeout(function(){renderAssign();paintPlans()},300)});
+
   /* ① 基本時間割 */
   function renderBase(){
     st.tables.sort(byFrom);
@@ -450,10 +580,10 @@ var Shuan=(function(){
   function setBase(w,p,v){var k=tab+'|'+w+'|'+p,c=st.tables[ver].cells;v=v.trim();if(v)c[k]=v;else delete c[k]}
   $('base').addEventListener('input',function(e){setBase(+e.target.dataset.w,+e.target.dataset.p,e.target.value);save();renderWeek()});
   $('base').addEventListener('paste',function(e){
-    var text=e.clipboardData.getData('text').replace(/\r/g,'').replace(/\n$/,'');
-    if(!/[\t\n]/.test(text))return;
+    var text=e.clipboardData.getData('text');
+    if(!/[\t\n]/.test(text.replace(/[\r\n]+$/,'')))return;
     e.preventDefault();var w0=+e.target.dataset.w,p0=+e.target.dataset.p;
-    text.split('\n').forEach(function(line,y){line.split('\t').forEach(function(v,x){if(w0+x<=st.days&&p0+y<=st.periods)setBase(w0+x,p0+y,v)})});
+    S.tsv(text).forEach(function(line,y){line.forEach(function(v,x){if(w0+x<=st.days&&p0+y<=st.periods)setBase(w0+x,p0+y,v.replace(/\s*\n\s*/g,' '))})});
     save();renderBase();renderWeek();
   });
   $('ndays').onchange=function(){st.days=+this.value;save();all()};
@@ -529,25 +659,39 @@ var Shuan=(function(){
         var box=el('div','cell'+(c.on?'':' off')+(j===st.periods-1?' last':''));
         box.appendChild(el('span','pl',(j+1)+'時限'));
         var name=d.label+' '+(j+1)+'時限';
-        if(c.on){var k=edit('cls'+(c.changed?' changed':''),c.cls,'空き',name+' クラスと教科');k.dataset.key=c.key;k.dataset.base=c.base;k.dataset.f='c';box.appendChild(k)}
+        if(c.on){var k=edit('cls'+(c.changed?' changed':''),c.cls,'空き',name+' クラスと教科');k.dataset.key=c.key;k.dataset.base=c.base;k.dataset.f='c';box.appendChild(k);
+          var pb=el('div','pbox');pb.dataset.key=c.key;box.appendChild(pb)}
         /* 休みになった時限でも、前に書いた内容は消さずに見せる */
         if(c.on||c.text){var t=edit('txt',c.text,'内容',name+' 内容');t.dataset.key=c.key;t.dataset.f='t';box.appendChild(t)}
         put(g,box,i+2,j+3)})});
+    paintPlans();
     $('memo').textContent=st.memo[mon]||'';
     $('sub').textContent=st.sub||'';
     $('stamps').classList.toggle('on',!!st.stamp);$('stamp').checked=!!st.stamp;
     if(!typing)$('jump').value=mon;
     renderHours();
   }
+  /* 計画の行だけを書きかえる(入力中の欄は作り直さない) */
+  function paintPlans(){
+    var plan=S.assign(st).cells;
+    [].forEach.call($('grid').querySelectorAll('.pbox'),function(box){
+      var key=box.dataset.key,c=plan[key];box.textContent='';if(!c)return;
+      if(!c.skip)box.appendChild(el('div','plan-line',c.text));
+      var b=el('button','pbtn'+(c.skip?'':' quiet'),c.skip?'計画を飛ばし中(戻す)':'飛ばす');b.type='button';
+      b.onclick=function(){var own=st.cells[key]||{};if(c.skip)delete own.n;else own.n=0;keepCell(key,own);save();paintPlans();renderAssign()};
+      box.appendChild(b);
+    });
+  }
+  function keepCell(key,own){if(own.c==null&&!own.t&&own.n==null)delete st.cells[key];else st.cells[key]=own}
   function textOf(e){return e.innerText.replace(/\r/g,'').replace(/\n+$/,'')}
   $('grid').addEventListener('input',function(e){
     var t=e.target,key=t.dataset.key;if(!key)return;
     var own=st.cells[key]||{},v=textOf(t);
     if(t.dataset.f==='c'){v=v.replace(/\n/g,' ').trim();if(v===t.dataset.base)delete own.c;else own.c=v;t.classList.toggle('changed',v!==t.dataset.base)}
     else if(v)own.t=v;else delete own.t;
-    if(own.c==null&&!own.t)delete st.cells[key];else st.cells[key]=own;
+    keepCell(key,own);
     save();
-    if(t.dataset.f==='c')renderHours();
+    if(t.dataset.f==='c'){renderHours();paintPlans();renderAssign()}
   });
   $('grid').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing&&e.target.dataset.f==='c'){e.preventDefault();if(e.target.nextSibling)e.target.nextSibling.focus()}});
   $('memo').addEventListener('input',function(){var v=textOf(this);if(v)st.memo[mon]=v;else delete st.memo[mon];save()});
@@ -588,10 +732,10 @@ var Shuan=(function(){
       var o;try{o=JSON.parse(text)}catch(e){o=null}
       if(!valid(o)){alert('この道具で保存したファイルではありません。');return}
       if(!confirm('今の内容を、読み込むファイルに置きかえます。よいですか。'))return;
-      st=o;ver=tab=0;save();all()});
+      st=o;ver=tab=0;planId=null;save();all()});
   };
 
-  function all(){renderSchool();renderBase();renderEx();renderWeek()}
+  function all(){renderSchool();renderBase();renderEx();renderWeek();renderPlans()}
   opt($('nper'),range(3,10).map(function(i){return [i,i]}),st.periods);
   opt($('exlim'),range(1,9).map(function(i){return [i,i+'時限']}),4);
   opt($('exwd'),range(1,6).map(function(i){return [i,S.WD[i]+'曜']}),1);
