@@ -15,7 +15,7 @@ NAMES = '''佐藤鈴木高橋田中伊渡辺山本村小林加吉々口松井上
 輝龍虎弥幸司純也之助治雅貴修敦晃昌信義博仁勝利史秀英明正孝寛崇学宏章文彦慶将聖壮瞬凱煌魁琥珀楽想叶桃苺雛姫妃珠紘朱毎采歩
 未侑宇宙空海渚波雪月光徳繁茂豊稔穂昇進勇猛毅肇克勲潤淳敏晶晴春冬'''
 used = set(NAMES)
-for f in glob.glob(ROOT + '/*.html') + glob.glob(ROOT + '/*/index.html') + [ROOT + '/data.js', ROOT + '/main.js', ROOT + '/home.css']:
+for f in glob.glob(ROOT + '/*.html') + glob.glob(ROOT + '/*/index.html') + glob.glob(ROOT + '/files/*.html') + [ROOT + '/data.js', ROOT + '/main.js', ROOT + '/home.css']:
     used |= set(open(f, encoding='utf-8').read())
 def jis(a, b): return {c for r in range(a, b) for k in range(0xA1, 0xFF) for c in [bytes([r, k]).decode('euc_jp', 'ignore')] if c}
 have = set(map(chr, TTFont(SRC + '/BIZUDPGothic-Regular.ttf').getBestCmap()))
