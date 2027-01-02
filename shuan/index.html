@@ -204,8 +204,9 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 <div id="exlist"></div>
 </details>
 
-<details id="sethours"><summary>③ 授業時数の集計</summary>
+<details id="sethours"><summary>③ 授業時数の集計(<span class="yname"></span>)</summary>
 <div class="row">
+<label>年度 <select id="year"></select></label>
 <label>授業の始まり <input type="date" id="tfrom"></label>
 <label>授業の終わり <input type="date" id="tto"></label>
 <label>この日までを「実施」にする <input type="date" id="asof"></label>
@@ -225,7 +226,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 <p class="note" id="stdnote"></p>
 </details>
 
-<details id="setplan"><summary>④ 指導計画の割り振り</summary>
+<details id="setplan"><summary>④ 指導計画の割り振り(<span class="yname"></span>)</summary>
 <div class="row">
 <label>計画 <select id="plan"></select></label>
 <label>名前 <input id="pname" size="16" placeholder="3年英語 後半"></label>
@@ -248,6 +249,8 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 <label id="wpatl">この週の型 <select id="wpat"></select></label>
 <span class="note" id="wpatn">ここで選ぶと、次の週からも続きます。</span>
 </div>
+
+<div class="noprint" id="newyear" hidden><p class="warn" id="nymsg"></p><button type="button" id="nybtn"></button></div>
 
 <div id="sheet">
 <div id="shead">
@@ -282,6 +285,16 @@ var Shuan=(function(){
   function add(s,n){var d=date(s);d.setDate(d.getDate()+n);return iso(d)}
   function monday(s){var w=date(s).getDay();return add(s,w===0?1:1-w)}
   function fiscal(today){var d=date(today);return (d.getMonth()<3?d.getFullYear()-1:d.getFullYear())+'-04-01'}
+  function yearOf(s){return +fiscal(s).slice(0,4)}
+  /* 年度ごとの持ち物(始まり・終わり、予定時数、担任の学年、計画の割り振り)。
+     前の版の保存は、開いた日ではなく、中の日付の年度に入れる。古い項目は残す */
+  function migrate(st){
+    if(st.years)return st;
+    var first=st.tables.reduce(function(a,x){return x.from<a?x.from:a},st.tables[0].from),tm=st.term||{},y=yearOf(tm.from||first);
+    function copy(v){return JSON.parse(JSON.stringify(v||{}))}
+    st.years={};st.years[y]={from:tm.from,to:tm.to,grade:st.grade,hours:copy(st.hours),assign:copy(st.assign)};
+    return st;
+  }
   function blank(today){return {v:1,days:5,periods:6,stamp:false,sub:'',tables:[{from:fiscal(today),patterns:1,cells:{}}],ex:[],weekPat:{},cells:{},memo:{}}}
   /* その日に使う基本時間割: 使い始める日がその日以前で、いちばん新しいもの */
   function tableAt(st,s){var best=null;st.tables.forEach(function(t){if(t.from<=s&&(!best||t.from>best.from))best=t});return best}
@@ -306,7 +319,8 @@ var Shuan=(function(){
   function autoPattern(st,mon){
     var t=weekTable(st,mon);
     if(!t)return {table:null,index:0};
-    var first=st.tables.reduce(function(a,x){return x.from<a?x.from:a},st.tables[0].from),n=0,w=monday(first),guard=0;
+    /* A・Bの順は、年度の最初の時間割から数える */
+    var ty=yearOf(t.from),first=st.tables.reduce(function(a,x){return yearOf(x.from)===ty&&x.from<a?x.from:a},t.from),n=0,w=monday(first),guard=0;
     while(w<mon&&guard++<600){
       var wt=weekTable(st,w);
       if(wt){if(st.weekPat[w]!=null&&st.weekPat[w]<wt.patterns)n=st.weekPat[w];n%=wt.patterns;if(hasClass(st,w))n++}
@@ -385,22 +399,22 @@ var Shuan=(function(){
   function fiscalEnd(s){return add((+fiscal(s).slice(0,4)+1)+'-04-01',-1)}
   /* 指導計画の割り振り: クラスごとに、始める日からその年度の3/31まで、授業の順に1行ずつ入れる。
      手書きの内容は別の行なので、ここでは使わない。「飛ばす」コマ(n=0)は行を進めない */
-  function assign(st){
-    var out={cells:{},info:{}},keys=Object.keys(st.assign||{}),from=null,to=null,lines={};
-    keys.forEach(function(k){
-      var a=st.assign[k],plan=(st.plans||[]).filter(function(x){return x.id===a.plan})[0];
-      if(!plan||!a.from)return;
+  function assign(st,y){
+    var out={cells:{},info:{}},set=((st.years||{})[y]||{}).assign||{},from=null,lines={},end=(y+1)+'-03-31';
+    Object.keys(set).forEach(function(k){
+      var a=set[k],plan=(st.plans||[]).filter(function(x){return x.id===a.plan})[0];
+      if(!plan||!a.from||yearOf(a.from)!==y)return;
       lines[k]=planLines(plan.text);
-      out.info[k]={lines:Math.max(0,lines[k].length-(a.start-1)),lessons:0,at:a.start-1,end:fiscalEnd(a.from)};
+      out.info[k]={lines:Math.max(0,lines[k].length-(a.start-1)),lessons:0,at:a.start-1};
       if(!from||a.from<from)from=a.from;
-      if(!to||out.info[k].end>to)to=out.info[k].end;
     });
     if(!from)return out;
-    for(var mon=monday(from),guard=0;mon<=to&&guard++<160;mon=add(mon,7)){
+    for(var mon=monday(from),guard=0;mon<=end&&guard++<60;mon=add(mon,7)){
       week(st,mon).days.forEach(function(d){
+        if(d.date>end)return;
         d.cells.forEach(function(c){
           var k=c.on&&norm(c.cls),v=k&&Object.prototype.hasOwnProperty.call(out.info,k)&&out.info[k];
-          if(!v||d.date<st.assign[k].from||d.date>v.end)return;
+          if(!v||d.date<set[k].from)return;
           var own=st.cells[c.key];
           if(own&&own.n===0){out.cells[c.key]={skip:true};return}
           v.lessons++;
@@ -411,7 +425,7 @@ var Shuan=(function(){
     }
     return out;
   }
-  return {tsv:tsv,planLines:planLines,assign:assign,WD:WD,iso:iso,date:date,add:add,monday:monday,blank:blank,tableAt:tableAt,dayInfo:dayInfo,week:week,standards:standards,norm:norm,count:count,fiscal:fiscal,HOL_END:HOL_END};
+  return {yearOf:yearOf,migrate:migrate,tsv:tsv,planLines:planLines,assign:assign,WD:WD,iso:iso,date:date,add:add,monday:monday,blank:blank,tableAt:tableAt,dayInfo:dayInfo,week:week,standards:standards,norm:norm,count:count,fiscal:fiscal,HOL_END:HOL_END};
 })();
 </script>
 <script>
@@ -422,8 +436,11 @@ var Shuan=(function(){
   function valid(o){return !!(o&&o.v===1&&Array.isArray(o.tables)&&o.tables.length&&o.tables.every(function(t){return t&&t.from&&t.cells&&t.patterns>0})&&Array.isArray(o.ex)&&o.cells&&o.memo&&o.weekPat&&o.days&&o.periods)}
   var st=null,broken=false;
   try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(valid(o))st=o;else broken=true}}catch(e){broken=true}
-  if(!st)st=S.blank(today);
+  st=S.migrate(st||S.blank(today));
   var mon=S.monday(today),ver=0,tab=0;
+  /* いま扱う年度は、表示している週の月曜で決める */
+  function Y(){return S.yearOf(mon)}
+  function yd(){var y=st.years[Y()]||(st.years[Y()]={});y.hours=y.hours||{};y.assign=y.assign||{};return y}
   function save(){
     try{if(broken){localStorage.setItem(KEY+'-old',localStorage.getItem(KEY)||'');broken=false}localStorage.setItem(KEY,JSON.stringify(st))}
     catch(e){$('warn').textContent='この端末には保存できません。「ファイルに保存」を使ってください。'}
@@ -444,7 +461,7 @@ var Shuan=(function(){
   function school(){return SCHOOL[st.school]?st.school:'j'}
   function mins(){return st.mins||SCHOOL[school()].mins}
   function renderSchool(){
-    var c=SCHOOL[school()];$('school').value=school();$('gradel').hidden=school()!=='e';$('grade').value=st.grade||'';
+    var c=SCHOOL[school()];$('school').value=school();$('gradel').hidden=school()!=='e';$('grade').value=yd().grade||'';
     $('howto').textContent=c.how;
     renderList();
   }
@@ -460,15 +477,15 @@ var Shuan=(function(){
     if(st.tables.every(function(t){return !Object.keys(t.cells).length}))st.periods=SCHOOL[school()].periods;
     save();all();
   };
-  $('grade').onchange=function(){st.grade=this.value;save();all()};
+  $('grade').onchange=function(){yd().grade=this.value;save();all()};
 
   /* ③ 時数の集計 */
   var asOf=today;
-  function term(){var a=S.fiscal(today),t=st.term||{};return {from:t.from||a,to:t.to||S.add((+a.slice(0,4)+1)+'-04-01',-1)}}
+  function term(){var y=Y(),t=yd();return {from:t.from||y+'-04-01',to:t.to||(y+1)+'-03-31'}}
   function num(v){return Math.round(v*10)/10}
   /* 学期の区切り: 決めていなければ、3学期制は9/1と1/1、2学期制は10/1 */
   function termBounds(){
-    var y=+term().from.slice(0,4),t=term().from.slice(5)<'04-01'?y-1:y,n=st.nterm===2?2:3,own=st.bounds||{};
+    var t=Y(),n=st.nterm===2?2:3,own=st.bounds||{};
     var d=n===2?[t+'-10-01']:[t+'-09-01',(t+1)+'-01-01'];
     return d.map(function(v,i){return own[n+':'+t+':'+i]||v}).map(function(v,i){return {key:n+':'+t+':'+i,date:v}});
   }
@@ -476,7 +493,7 @@ var Shuan=(function(){
     var b=termBounds(),n=b.length+1,tb=$('terms');tb.textContent='';
     $('nterm').value=n;$('b2l').hidden=n<3;$('b1l').textContent=n<3?'後期の始まり':'2学期の始まり';
     if(!typing){$('b1').value=b[0].date;if(b[1])$('b2').value=b[1].date}
-    var use=rows.filter(function(r){return !((st.hours||{})[r.key]||{}).skip});
+    var use=rows.filter(function(r){return !(yd().hours[r.key]||{}).skip});
     if(!use.length)return;
     var head=el('tr');['クラス・教科'].concat(n<3?['前期','後期']:['1学期','2学期','3学期']).forEach(function(x){head.appendChild(el('th',null,x))});tb.appendChild(head);
     use.forEach(function(r){var tr=el('tr');tr.appendChild(el('td',null,r.name));r.terms.forEach(function(c){tr.appendChild(el('td',null,num(c*rate)))});tb.appendChild(tr)});
@@ -487,7 +504,7 @@ var Shuan=(function(){
   $('b2').onchange=function(){setBound(1,this.value)};
   function renderHours(typing){
     if(!$('sethours').open)return;
-    var tm=term(),sc=school(),stdMin=sc==='e'?45:50,m=mins(),list=S.standards(sc,st.grade);
+    var tm=term(),sc=school(),stdMin=sc==='e'?45:50,m=mins(),list=S.standards(sc,yd().grade);
     if(!typing){$('tfrom').value=tm.from;$('tto').value=tm.to;$('asof').value=asOf}
     opt($('mins'),[40,45,50,55,60,65,70,90,100].map(function(x){return [x,x+'分']}),m);
     $('stdnote').textContent=sc==='h'?'予定は、今年度の単位数×35時数(1時数=50分)です。年をまたいで履修する科目は、今年度の分を入れてください。':
@@ -499,8 +516,8 @@ var Shuan=(function(){
     if(!rows.length){var tr0=el('tr');tr0.appendChild(el('td',null,tm.from>tm.to?'「授業の終わり」が「授業の始まり」より前です。日付を確かめてください。':'数える授業がありません。①の基本時間割と、授業の始まり・終わりの日を確かめてください。'));tb.appendChild(tr0);return}
     var head=el('tr');['クラス・教科','実施','これから','年度の見込み',sc==='h'?'今年度の単位数':'標準から選ぶ','予定','予定との差','ほかに実施した時数','数えない'].forEach(function(x){head.appendChild(el('th',null,x))});tb.appendChild(head);
     rows.forEach(function(r){
-      var own=(st.hours&&st.hours[r.key])||{},tr=el('tr');
-      function keep(){st.hours=st.hours||{};st.hours[r.key]=own;save();update()}
+      var own=yd().hours[r.key]||{},tr=el('tr');
+      function keep(){yd().hours[r.key]=own;save();update()}
       function cell(child){var td=el('td');if(child!=null){if(typeof child==='object')td.appendChild(child);else td.textContent=child}tr.appendChild(td);return td}
       function field(label,value){var i=el('input');i.type='number';i.min='0';i.step=label==='予定'?'1':'0.1';i.value=value!=null?value:'';i.setAttribute('aria-label',r.name+' '+label);return i}
       cell(r.name);var done=cell(),rest=cell(),sum=cell(),pick;
@@ -531,11 +548,27 @@ var Shuan=(function(){
       update();tb.appendChild(tr)});
   }
   $('sethours').addEventListener('toggle',function(){renderHours()});
-  function setTerm(k,v){if(!ok(v))return;st.term=term();st.term[k]=v;save();renderHours(true)}
+  function setTerm(k,v){if(!ok(v))return;var tm=term(),t=yd();t.from=tm.from;t.to=tm.to;t[k]=v;save();renderHours(true)}
   $('tfrom').onchange=function(){setTerm('from',this.value)};
   $('tto').onchange=function(){setTerm('to',this.value)};
   $('asof').onchange=function(){if(ok(this.value)){asOf=this.value;renderHours(true)}};
   $('mins').onchange=function(){st.mins=+this.value;save();renderHours()};
+
+  /* 年度: 表示している週で決まる。選ぶと、その年度の最初の週へ移る */
+  function renderYear(table){
+    var y=Y(),list=Object.keys(st.years).map(Number);
+    [y,S.yearOf(today),S.yearOf(today)+1].forEach(function(x){if(list.indexOf(x)<0)list.push(x)});
+    opt($('year'),list.sort().map(function(x){return [x,x+'年度']}),y);
+    [].forEach.call(document.querySelectorAll('.yname'),function(e){e.textContent=y+'年度'});
+    $('grade').value=yd().grade||'';
+    var old=table&&S.yearOf(table.from)<y;$('newyear').hidden=!old;
+    if(old){$('nymsg').textContent=y+'年度の時間割がまだありません。前の年度の時間割を表示しています。';$('nybtn').textContent=y+'年4月1日からの空の時間割を作る'}
+  }
+  $('year').onchange=function(){mon=S.monday(S.add(this.value+'-04-01',6));renderWeek()};
+  $('nybtn').onclick=function(){
+    var from=Y()+'-04-01',base=S.tableAt(st,mon)||st.tables[0],t={from:from,patterns:base.patterns,cells:{}};
+    st.tables.push(t);st.tables.sort(byFrom);ver=st.tables.indexOf(t);save();all();$('setbase').open=true;$('setbase').scrollIntoView();
+  };
 
   /* ④ 指導計画 */
   var planId=null;
@@ -553,19 +586,19 @@ var Shuan=(function(){
     var over=v?v.lines-v.lessons:0;
     return v?'計画'+v.lines+'行、授業'+v.lessons+'時間'+(over>0?'、入らない行'+over:over<0?'、計画のない授業'+(-over):''):'—';
   }
-  function paintHow(){var info=S.assign(st).info;[].forEach.call($('passign').querySelectorAll('td.how'),function(td){td.textContent=howText(info[td.dataset.key])})}
+  function paintHow(){var info=S.assign(st,Y()).info;[].forEach.call($('passign').querySelectorAll('td.how'),function(td){td.textContent=howText(info[td.dataset.key])})}
   function renderAssign(){
     var p=curPlan();
     $('pcount').textContent=p?'この計画は'+S.planLines(p.text).length+'行(時間)です。':'「新しい計画」を押すと、書けるようになります。';
     if(!$('setplan').open)return;
     var tb=$('passign');tb.textContent='';if(!plans().length)return;
-    var tm=term(),rows=S.count(st,tm.from,tm.to,asOf),info=S.assign(st).info;
+    var tm=term(),rows=S.count(st,tm.from,tm.to,asOf),info=S.assign(st,Y()).info,set=yd().assign;
     /* 始める日より後にしかない表記も消えないように、割り振り済みのクラスは残す */
-    Object.keys(st.assign||{}).forEach(function(k){if(!rows.some(function(r){return r.key===k}))rows.push({key:k,name:st.assign[k].name||k})});
+    Object.keys(set).forEach(function(k){if(!rows.some(function(r){return r.key===k}))rows.push({key:k,name:set[k].name||k})});
     if(!rows.length)return;
     var head=el('tr');['クラス・教科','使う計画','始める日','何行目から','入り方'].forEach(function(x){head.appendChild(el('th',null,x))});tb.appendChild(head);
     rows.forEach(function(r){
-      var a=(st.assign||{})[r.key],tr=el('tr');
+      var a=set[r.key],tr=el('tr');
       function cell(x){var td=el('td');if(typeof x==='string')td.textContent=x;else td.appendChild(x);tr.appendChild(td)}
       cell(r.name);
       var sel=el('select');sel.setAttribute('aria-label',r.name+' 使う計画');
@@ -575,14 +608,13 @@ var Shuan=(function(){
       cell(sel);cell(from);cell(start);
       cell(howText(info[r.key]));tr.lastChild.className='how';tr.lastChild.dataset.key=r.key;
       sel.onchange=function(){
-        st.assign=st.assign||{};
-        if(!this.value)delete st.assign[r.key];
-        else st.assign[r.key]={plan:this.value,from:a?a.from:mon,start:a?a.start:1,name:r.name};
+        if(!this.value)delete set[r.key];
+        else set[r.key]={plan:this.value,from:a?a.from:mon,start:a?a.start:1,name:r.name};
         save();renderAssign();paintPlans()};
       /* 日付を打っている途中は、表を作り直さない */
-      from.onchange=function(){if(ok(this.value)){st.assign[r.key].from=this.value;save();paintPlans();paintHow()}};
-      from.onblur=function(){if(!ok(this.value))this.value=st.assign[r.key].from};
-      start.onchange=function(){st.assign[r.key].start=Math.max(1,Math.floor(+this.value)||1);this.value=st.assign[r.key].start;save();paintPlans();paintHow()};
+      from.onchange=function(){if(ok(this.value)){set[r.key].from=this.value;save();paintPlans();paintHow()}};
+      from.onblur=function(){if(!ok(this.value))this.value=set[r.key].from};
+      start.onchange=function(){set[r.key].start=Math.max(1,Math.floor(+this.value)||1);this.value=set[r.key].start;save();paintPlans();paintHow()};
       tb.appendChild(tr)});
   }
   $('setplan').addEventListener('toggle',renderAssign);
@@ -591,7 +623,7 @@ var Shuan=(function(){
   $('pdel').onclick=function(){
     var p=curPlan();if(!p||!confirm('この計画を消しますか。この計画を使っているクラスの割り振りも外れます。'))return;
     st.plans=plans().filter(function(x){return x!==p});
-    Object.keys(st.assign||{}).forEach(function(k){if(st.assign[k].plan===p.id)delete st.assign[k]});
+    Object.keys(st.years).forEach(function(y){var a=st.years[y].assign||{};Object.keys(a).forEach(function(k){if(a[k].plan===p.id)delete a[k]})});
     planId=null;save();renderPlans();paintPlans()};
   $('pname').oninput=function(){var p=curPlan();if(p){p.name=this.value.trim();save()}};
   $('pname').onchange=renderPlans;
@@ -708,11 +740,13 @@ var Shuan=(function(){
     $('sub').textContent=st.sub||'';
     $('stamps').classList.toggle('on',!!st.stamp);$('stamp').checked=!!st.stamp;
     if(!typing)$('jump').value=mon;
-    renderHours();
+    renderYear(w.table);renderHours();renderAssign();
   }
   /* 計画の行だけを書きかえる(入力中の欄は作り直さない) */
   function paintPlans(){
-    var plan=S.assign(st).cells;
+    /* 年度をまたぐ週は、日ごとの年度の割り振りを使う */
+    var plan=S.assign(st,Y()).cells,next=S.yearOf(S.add(mon,6));
+    if(next!==Y()){var more=S.assign(st,next).cells;Object.keys(more).forEach(function(k){plan[k]=more[k]})}
     [].forEach.call($('grid').querySelectorAll('.pbox'),function(box){
       var key=box.dataset.key,c=plan[key];box.textContent='';if(!c)return;
       if(!c.skip)box.appendChild(el('div','plan-line',c.text));
@@ -771,7 +805,7 @@ var Shuan=(function(){
       var o;try{o=JSON.parse(text)}catch(e){o=null}
       if(!valid(o)){alert('この道具で保存したファイルではありません。');return}
       if(!confirm('今の内容を、読み込むファイルに置きかえます。よいですか。'))return;
-      st=o;ver=tab=0;planId=null;save();all()});
+      st=S.migrate(o);ver=tab=0;planId=null;save();all()});
   };
 
   function all(){renderSchool();renderBase();renderEx();renderWeek();renderPlans()}
