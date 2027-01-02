@@ -10,7 +10,7 @@ h1{font-size:1.2rem;margin:0 0 6px}
 h2{font-size:1.05rem;margin:18px 0 6px}
 .badge{display:inline-block;font-size:.8rem;color:#1b6e3c;background:#e6f4ea;border:1px solid #bfe0c8;border-radius:999px;padding:2px 10px;margin-left:8px;font-weight:700}
 .row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:10px 0}
-input{font:inherit;font-size:1.05rem;padding:7px;border:1px solid #7d8884;border-radius:8px}
+input,select{font:inherit;font-size:1.05rem;padding:7px;border:1px solid #7d8884;border-radius:8px}
 input[type=number]{width:4.8em;text-align:right}
 button{font:inherit;font-size:1.05rem;font-weight:700;padding:10px 18px;border:1px solid #00523f;background:#fff;color:#00523f;border-radius:10px;cursor:pointer}
 .note{color:#56615d;font-size:.9rem;margin:4px 0}
@@ -113,6 +113,15 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
       <label>日にち <input id="date" type="date"></label>
     </div>
     <h2>準備の仕事(行事の何日前までか。平日で数える)</h2>
+    <div class="row">
+      <label>行事を選ぶ <select id="set" autocomplete="off"></select></label>
+      <button id="use" type="button">仕事をまとめて足す</button>
+    </div>
+    <div class="row">
+      <button id="keepset" type="button">今の仕事を「自分の行事」に保存</button>
+      <button id="delset" type="button" class="del" hidden>選んだ自分の行事を消す</button>
+    </div>
+    <p class="note" id="setmsg" role="status">入る仕事と日数は目安です。学校に合わせて直してください。</p>
     <div id="tasks"></div>
     <div class="row"><button id="add" type="button">仕事を足す</button></div>
     <h2>数えない日(祝日・代休など)</h2>
@@ -141,6 +150,30 @@ function back(date, before, skip){
   var $=function(id){return document.getElementById(id)};
   var KEY='sensei-tools-gyakusan', W='日月火水木金土';
   var st;
+  /* 見本の行事。数字は「何日前まで(平日)」の目安 */
+  var PRESETS=[
+    ['体育祭',[['係の分担を決める',20],['プログラム案を作る',15],['保護者へのお知らせを配る',10],['用具を確認する',3],['係の打ち合わせ',1]]],
+    ['合唱コンクール',[['曲を決める',30],['指揮者と伴奏者を決める',28],['練習の割り当てを作る',20],['プログラムを作る',10],['会場の準備を確認する',2]]],
+    ['遠足・校外学習',[['下見をする',30],['お知らせと参加の確認を配る',20],['班を決める',15],['しおりを作る',10],['持ち物と緊急連絡先を確認する',3]]],
+    ['三者面談',[['希望調査を配る',20],['希望を回収する',15],['日程表を配る',10],['資料をそろえる',3]]],
+    ['定期テスト',[['範囲を知らせる',10],['問題を作る',7],['問題を見直してもらう',5],['印刷する',3],['採点の基準を決める',1]]],
+    ['授業参観・保護者会',[['お知らせを配る',15],['出欠を集める',8],['指導案や資料を作る',5],['教室の掲示を整える',1]]]
+  ];
+  /* 自分の行事は、今の内容とは別に残す(「全部消す」では消えない) */
+  var SETS='sensei-tools-gyakusan-sets';
+  function mine(){try{var a=JSON.parse(localStorage.getItem(SETS)||'[]');return Array.isArray(a)?a.filter(function(x){return x&&typeof x[0]==='string'&&Array.isArray(x[1])}):[]}catch(e){return []}}
+  function drawSets(pick){
+    var sel=$('set'),keep=pick||sel.value;sel.textContent='';
+    [['見本の行事',PRESETS,'p'],['自分の行事',mine(),'m']].forEach(function(g){
+      if(!g[1].length)return;
+      var og=document.createElement('optgroup');og.label=g[0];
+      g[1].forEach(function(x,i){var o=document.createElement('option');o.value=g[2]+i;o.textContent=x[0];og.appendChild(o)});
+      sel.appendChild(og);
+    });
+    sel.value=keep;if(sel.selectedIndex<0)sel.selectedIndex=0;$('delset').hidden=sel.value.charAt(0)!=='m';
+  }
+  function picked(){var v=$('set').value;return (v.charAt(0)==='m'?mine():PRESETS)[+v.slice(1)]}
+  function say(t){$('setmsg').textContent=t}
   function blank(){st={title:'',date:'',tasks:[],skip:[]}}
   function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&Array.isArray(d.tasks)&&Array.isArray(d.skip)){st=d;return}}catch(e){} blank()}
   function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
@@ -209,11 +242,41 @@ function back(date, before, skip){
   $('add').onclick=function(){st.tasks.push({name:'',before:'',done:false});save();render()};
   $('adds').onclick=function(){st.skip.push({d:''});save();render()};
   $('sample').onclick=function(){if(used()&&!confirm('今の内容を、見本で上書きします。よろしいですか？'))return;sample();save();render()};
-  $('clear').onclick=function(){if(!confirm('入れた内容を全部消します。よろしいですか？'))return;blank();save();render()};
+  $('clear').onclick=function(){if(!confirm('入れた内容を全部消します。保存した「自分の行事」は残ります。よろしいですか？'))return;blank();save();render()};
   $('print').onclick=function(){window.print()};
-  load(); render();
+  $('set').onchange=function(){$('delset').hidden=this.value.charAt(0)!=='m'};
+  /* 足すだけ。すでにある仕事は消さない。同じ名前の仕事は二重に入れない */
+  $('use').onclick=function(){
+    var x=picked();if(!x)return;
+    st.tasks=st.tasks.filter(function(t){return String(t.name).trim()||String(t.before)!==''});
+    var have=st.tasks.map(function(t){return String(t.name).trim()}),put=0,same=0;
+    x[1].forEach(function(t){
+      if(have.indexOf(t[0])>=0){same++;return}
+      st.tasks.push({name:t[0],before:t[1],done:false});have.push(t[0]);put++;
+    });
+    if(!st.title.trim())st.title=x[0];
+    save();render();say(put+'件の仕事を足しました。'+(same?'同じ名前の'+same+'件は、足していません。':'')+'日数は学校に合わせて直してください。');
+  };
+  $('keepset').onclick=function(){
+    var name=st.title.trim(),tasks=st.tasks.filter(function(t){return String(t.name).trim()}).map(function(t){return [String(t.name).trim(),t.before]});
+    if(!name){say('上の「行事」の名前を入れてから、保存してください。');return}
+    if(!tasks.length){say('準備の仕事を入れてから、保存してください。');return}
+    var a=mine(),i=a.map(function(x){return x[0]}).indexOf(name);
+    if(i>=0&&!confirm('「'+name+'」は保存済みです。今の仕事で上書きしますか。'))return;
+    if(i<0){i=a.length;a.push(null)}a[i]=[name,tasks];
+    try{localStorage.setItem(SETS,JSON.stringify(a))}catch(e){say('この端末には保存できませんでした。');return}
+    drawSets('m'+i);say('「'+name+'」を自分の行事に保存しました。');
+  };
+  $('delset').onclick=function(){
+    var v=$('set').value,a=mine(),i=+v.slice(1);
+    if(v.charAt(0)!=='m'||!a[i]||!confirm('自分の行事「'+a[i][0]+'」を消します。よろしいですか？'))return;
+    say('「'+a[i][0]+'」を消しました。');a.splice(i,1);
+    try{localStorage.setItem(SETS,JSON.stringify(a))}catch(e){}
+    drawSets('p0');
+  };
+  load(); drawSets(); render();
 })();
 </script>
-<!--ak-doc--><div class="ak-doc"><h2>できること</h2><p>行事の日と、準備の仕事が平日で何日前までかを入れると、土日と指定した休みを除いて締切の日を逆算し、日付の順に並べます。</p><h2>使い方</h2><ol class="ak-steps"><li>行事の名前と日にちを入れます。</li><li>仕事ごとに「何日前まで」を入れ、休みの日を足します。</li><li>一覧を確かめ、済んだ仕事に印を付けます。</li></ol><h2>こんな場面で</h2><p>体育祭の日が決まり、係の分担やお知らせをいつまでに済ませるかを決めたいとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>入れた内容はどこに残りますか</dt><dd>この端末のブラウザにだけ残り、外には送りません。共用の端末では、使い終わったら「全部消す」を押してください。名前などの個人情報は入れないでください。</dd><dt>印刷できますか</dt><dd>「結果を印刷する」で、締切の一覧を印刷できます。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。</dd></dl><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../zansu/">残り授業時数の計算</a><span>残りの授業が何時間あるかを数えます。</span></li><li><a href="../countdown/">登校あと何日</a><span>行事まで登校日があと何日かを映します。</span></li></ul></div><!--/ak-doc-->
+<!--ak-doc--><div class="ak-doc"><h2>できること</h2><p>行事の日と準備の仕事を入れると、土日と休みを除いて締切の日を逆算します。体育祭などの仕事の例をまとめて足して、自分の行事として保存もできます。</p><h2>使い方</h2><ol class="ak-steps"><li>行事の名前と日にちを入れます。</li><li>「行事を選ぶ」で仕事をまとめて足すか、1つずつ入れて、休みの日を足します。</li><li>一覧を確かめ、済んだ仕事に印を付けます。</li></ol><h2>こんな場面で</h2><p>体育祭の日が決まり、係の分担やお知らせをいつまでに済ませるかを決めたいとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>入れた内容はどこに残りますか</dt><dd>この端末のブラウザにだけ残り、外には送りません。共用の端末では、使い終わったら「全部消す」を押してください。名前などの個人情報は入れないでください。</dd><dt>印刷できますか</dt><dd>「結果を印刷する」で、締切の一覧を印刷できます。</dd><dt>準備の仕事を毎回入れ直すのは大変です</dt><dd>「行事を選ぶ」で、体育祭や三者面談などの仕事の例をまとめて足せます。直した内容は「自分の行事」に保存して、次の年も呼び出せます。日数は目安なので、学校に合わせて直してください。「自分の行事」は「全部消す」では消えないので、共用の端末では「選んだ自分の行事を消す」で消してください。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。</dd></dl><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../zansu/">残り授業時数の計算</a><span>残りの授業が何時間あるかを数えます。</span></li><li><a href="../countdown/">登校あと何日</a><span>行事まで登校日があと何日かを映します。</span></li></ul></div><!--/ak-doc-->
 <style>@media print{.ak-keisoku{display:none!important}}</style><p class="ak-keisoku" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px">このページは、閲覧状況を Cloudflare で集計しています。くわしくは <a href="../privacy.html" style="color:inherit">プライバシーポリシー</a></p><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "97590b34d9364787a3d10c04e94ed76c"}'></script><!-- End Cloudflare Web Analytics --><!--ak-links--><style>@media print{.ak-links{display:none!important}}</style><p class="ak-links" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px"><a href="../terms.html" style="color:inherit">利用条件</a></p><!--/ak-links-->
 </body></html>
