@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>フラッシュカード：単語・用語を大きく映して暗記 - あきこま</title>
-<meta name="description" content="単語や用語を貼るだけで、授業で大きく映してめくれるフラッシュカードができます。">
+<title>フラッシュカード：単語・用語の暗記と4択・つづりテスト - あきこま</title>
+<meta name="description" content="単語や用語を貼るだけで、授業で大きく映してめくれるフラッシュカードができます。同じ一覧で、4択やつづりを打つテストもできます。">
 <!--ak-font--><link rel="preload" href="../fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/num.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><!--/ak-font--><style>
 *{box-sizing:border-box}
 body{margin:0;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;color:#000;background:#fff}
@@ -17,6 +17,19 @@ select{padding:7px;border:1px solid #7d8884;border-radius:8px}
 textarea{width:100%;min-height:10em;padding:8px;border:1px solid #7d8884;border-radius:8px}
 .note{color:#56615d;font-size:.9rem;margin:4px 0}
 #msg:empty{display:none}#msg{color:#b3261e;font-weight:700}
+#hownote:empty{display:none}
+#test{margin-top:16px}
+#tq{font-size:clamp(28px,6vw,56px);font-weight:700;text-align:center;line-height:1.4;margin:16px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#tchoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+#tchoices button{min-height:56px;font-size:20px;overflow-wrap:anywhere}
+#tchoices button.right{background:#00523f;color:#fff;opacity:1}
+#tchoices button.wrong{border-color:#b3261e;color:#b3261e;border-width:3px;opacity:1}
+#ttype input{flex:1;min-width:0;font:inherit;font-size:24px;padding:8px 12px;border:1px solid #7d8884;border-radius:6px}
+#ttype[hidden],#tchoices[hidden]{display:none}
+#tres{font-size:22px;font-weight:700;text-align:center;min-height:1.6em;overflow-wrap:anywhere;color:#00523f}
+#tres.bad{color:#b3261e}
+#tsum{font-size:24px;font-weight:700}
+#tmiss{padding-left:1.2em;overflow-wrap:anywhere}
 /*ak*/
 /* 道具の共通デザイン。直すときは tools-src/tool.css を直して python3 tools-src/apply.py
    書体は fonts/ の BIZ UDPゴシック(400と700だけ)。太字=見出し・主なボタン・数字と結果 / 普通=説明・ラベル・ほかのボタン
@@ -100,8 +113,13 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 </style></head><body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
 <div id="app">
   <h1>フラッシュカード<span class="badge">入力した内容は送信されません</span></h1>
-  <p class="note">単語や用語を貼り付けると、大きく映してめくれるカードになります。1行が1枚です。表と裏は、タブ(表計算から貼ったとき)、「=」、カンマのどれかで区切ります。式や文に「=」やカンマが入るときは、表計算から貼ってください。</p>
+  <p class="note">単語や用語を貼り付けると、大きく映してめくれるカードになります。同じ一覧で、4択やつづりのテストもできます。1行が1枚です。表と裏は、タブ(表計算から貼ったとき)、「=」、カンマのどれかで区切ります。式や文に「=」やカンマが入るときは、表計算から貼ってください。</p>
   <textarea id="src" aria-label="カードにする言葉" placeholder="apple,りんご&#10;water,水"></textarea>
+  <div class="row">
+    <label>遊び方 <select id="how"><option value="flip">めくる</option><option value="choice">テストする(4択)</option><option value="spell">テストする(つづりを打つ)</option></select></label>
+    <label id="revrow" hidden><input type="checkbox" id="trev"> 裏を見て、表を選ぶ</label>
+  </div>
+  <p id="hownote" class="note"></p>
   <div class="row">
     <button id="start" type="button" class="main">カードを作る</button>
     <button id="sample" type="button">例を入れる</button>
@@ -129,6 +147,27 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
       <button id="full" type="button">全画面</button>
     </div>
     <p class="note">キーボードでは、スペースでめくる、左右の矢印で前と次に進めます。</p>
+  </div>
+  <div id="test" hidden>
+    <div class="info"><span id="tpos"></span></div>
+    <div id="task">
+      <p id="tq"></p>
+      <div id="tchoices"></div>
+      <div id="ttype" class="row">
+        <input id="tin" type="text" aria-label="答え" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <button id="tok" type="button" class="main">答える</button>
+      </div>
+      <p id="tres" role="status"></p>
+      <div class="row"><button id="tnext" type="button" class="main">次へ</button></div>
+    </div>
+    <div id="tend" hidden>
+      <p id="tsum" role="status"></p>
+      <ul id="tmiss"></ul>
+      <div class="row">
+        <button id="tretry" type="button" class="main">間違えた分だけもう一度</button>
+        <button id="tmore" type="button">次の5問</button>
+      </div>
+    </div>
   </div>
   <p class="note">入れた言葉は保存されません。ページを閉じたり読み込み直したりすると消えるので、元の一覧は手元に残してください。名前などの個人情報は入れないでください。</p>
 </div>
@@ -170,9 +209,88 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     var c=parse($('src').value);
     if(!c.length){$('msg').textContent='言葉を1行以上入れてください。';return}
     $('msg').textContent=c.length>MAX?'カードは'+MAX+'枚までです。先頭の'+MAX+'枚を使います。':'';
+    var how=$('how').value;
+    if(how!=='flip'){beginTest(c.slice(0,MAX),how);return}
+    $('test').hidden=true;
     all=c.slice(0,MAX); $('play').hidden=false; show(all.slice());
     $('play').scrollIntoView();
     $('card').focus({preventScroll:true});
+  };
+  /* ---- テスト。5問ずつ出し、間違えた分は全部正解するまで出し直せる。何も保存しない */
+  var Q=null;
+  function mix(a){for(var k=a.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1)),t=a[k];a[k]=a[j];a[j]=t}return a}
+  function norm(s){return String(s).normalize('NFKC').replace(/[’‘]/g,"'").replace(/\s+/g,' ').trim().toLowerCase().replace(/[\s.?!。]+$/,'')}
+  function beginTest(cards,how){
+    /* 4択は表を見て裏を選ぶ(チェックで逆)。つづりは裏を見て表を打つ */
+    var swap=how==='spell'||$('trev').checked;
+    var pairs=cards.filter(function(c){return c.a&&c.b}).map(function(c){return swap?{q:c.b,a:c.a}:{q:c.a,a:c.b}});
+    var kinds={};pairs.forEach(function(p){kinds[norm(p.a)]=1});
+    if(!pairs.length||(how==='choice'&&Object.keys(kinds).length<2)){$('msg').textContent=how==='choice'?'4択には、表と裏がそろった、答えの違う行が2つ以上必要です。':'表と裏がそろった行を1つ以上入れてください。';return}
+    if(cards.length>pairs.length)$('msg').textContent+=' 裏がない'+(cards.length-pairs.length)+'行は、出題しません。';
+    stop();$('play').hidden=true;$('test').hidden=false;
+    Q={how:how,pairs:pairs,pool:mix(pairs.slice()),set:[]};
+    nextSet();$('test').scrollIntoView();
+  }
+  function nextSet(){
+    if(!Q.pool.length)Q.pool=mix(Q.pairs.slice());
+    run(Q.pool.splice(0,5));
+  }
+  function run(set){
+    Q.set=set;Q.i=0;Q.miss=[];Q.t0=Date.now();
+    $('task').hidden=false;$('tend').hidden=true;ask();
+  }
+  /* 同じ問題に答えが2つ以上あるときは、どれも正解 */
+  function answers(p){return Q.pairs.filter(function(x){return x.q===p.q}).map(function(x){return norm(x.a)})}
+  function ask(){
+    var p=Q.set[Q.i],box=$('tchoices');Q.done=false;
+    $('tpos').textContent=(Q.i+1)+' / '+Q.set.length;$('tq').textContent=p.q;$('tres').textContent='';$('tres').className='';
+    $('tnext').hidden=true;$('tnext').textContent=Q.i===Q.set.length-1?'結果を見る':'次へ';
+    box.textContent='';box.hidden=Q.how!=='choice';$('ttype').hidden=Q.how!=='spell';
+    if(Q.how==='spell'){$('tin').value='';$('tin').readOnly=false;$('tok').disabled=false;$('tin').focus({preventScroll:true});return}
+    var ok=answers(p),seen={},others=[];
+    Q.pairs.forEach(function(x){var n=norm(x.a);if(ok.indexOf(n)<0&&!seen[n]){seen[n]=1;others.push(x.a)}});
+    mix([p.a].concat(mix(others).slice(0,3))).forEach(function(text,k){
+      var b=document.createElement('button');b.type='button';b.textContent=(k+1)+'. '+text;b.dataset.v=text;
+      b.onclick=function(){judge(text,b)};box.append(b);
+    });
+    $('tq').setAttribute('tabindex','-1');$('tq').focus({preventScroll:true});
+  }
+  function judge(text,picked){
+    if(!Q||Q.done)return;
+    if(!norm(text))return;
+    var p=Q.set[Q.i],ok=answers(p),right=ok.indexOf(norm(text))>=0;Q.done=true;
+    if(!right)Q.miss.push(p);
+    $('tres').textContent=right?'正解':'正しい答え: '+p.a;$('tres').className=right?'':'bad';
+    [].forEach.call($('tchoices').children,function(b){b.disabled=true;if(ok.indexOf(norm(b.dataset.v))>=0)b.className='right';else if(b===picked)b.className='wrong'});
+    $('tin').readOnly=true;$('tok').disabled=true;
+    if(Q.i===Q.set.length-1)Q.sec=Math.round((Date.now()-Q.t0)/1000);
+    $('tnext').hidden=false;$('tnext').focus({preventScroll:true});
+  }
+  $('tnext').onclick=function(){
+    if(!Q||!Q.done)return;
+    if(++Q.i<Q.set.length){ask();return}
+    var n=Q.set.length,m=Q.miss.length;
+    $('task').hidden=true;$('tend').hidden=false;$('tpos').textContent='結果';
+    $('tsum').textContent=n+'問中'+(n-m)+'問正解　時間 '+(Q.sec>=60?Math.floor(Q.sec/60)+'分':'')+(Q.sec%60)+'秒';
+    $('tmiss').textContent='';Q.miss.forEach(function(p){var li=document.createElement('li');li.textContent=p.q+' → '+p.a;$('tmiss').append(li)});
+    $('tretry').hidden=!m;$('tmore').textContent=Q.pool.length?'次の5問':'もう一度はじめから';$('tmore').className=m?'':'main';
+    (m?$('tretry'):$('tmore')).focus({preventScroll:true});
+  };
+  $('tretry').onclick=function(){run(mix(Q.miss.slice()))};
+  $('tmore').onclick=nextSet;
+  $('tok').onclick=function(){judge($('tin').value)};
+  /* 日本語の変換を決める Enter では答えない。押しっぱなしで次の問題まで進まないようにする */
+  $('tin').addEventListener('keydown',function(e){if(e.key!=='Enter'||e.isComposing||e.keyCode===229)return;e.preventDefault();if(!e.repeat)judge(this.value)});
+  addEventListener('keydown',function(e){
+    if(e.key==='Enter'&&e.repeat&&$('test').contains(e.target)){e.preventDefault();return}
+    if(!Q||$('test').hidden||Q.how!=='choice'||Q.done||e.ctrlKey||e.metaKey||e.altKey||/TEXTAREA|SELECT|INPUT/.test(e.target.tagName))return;
+    var b=/^[1-4]$/.test(e.key)&&$('tchoices').children[e.key-1];if(b)b.click();
+  });
+  var HOW={flip:'',choice:'表を見て、裏を4つから選びます。数字のキーでも選べます。5問ずつ出ます。',spell:'裏(意味)を見て、表(つづり)を打ちます。大文字と小文字、文末の記号の違いは正解にします。5問ずつ出ます。'};
+  $('how').onchange=function(){
+    stop();var h=this.value;$('play').hidden=true;$('test').hidden=true;Q=null;$('msg').textContent='';
+    $('hownote').textContent=HOW[h];$('start').textContent=h==='flip'?'カードを作る':'テストを始める';
+    $('revrow').hidden=h!=='choice';
   };
   $('sample').onclick=function(){
     if($('src').value.trim()&&!confirm('今の内容を、例で上書きします。よろしいですか？'))return;
@@ -180,7 +298,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
   };
   $('clear').onclick=function(){
     if($('src').value.trim()&&!confirm('入れた内容を全部消します。よろしいですか？'))return;
-    stop();$('src').value='';$('msg').textContent='';$('play').hidden=true;all=[];list=[];
+    stop();$('src').value='';$('msg').textContent='';$('play').hidden=true;$('test').hidden=true;all=[];list=[];Q=null;
   };
   $('card').onclick=$('flip').onclick=byHand(flip);
   $('prev').onclick=byHand(function(){move(-1)});
@@ -221,6 +339,6 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
   });
 })();
 </script>
-<!--ak-doc--><div class="ak-doc"><h2>できること</h2><p>単語や用語を貼り付けると、大きく映してめくれるカードになります。順番をまぜたり、もう一度の印を付けた分だけをくり返したり、自動でめくったりできます。</p><h2>使い方</h2><ol class="ak-steps"><li>言葉を1行に1枚ずつ貼り付けて、「カードを作る」を押します。</li><li>カードを押してめくり、次へ進みます。</li><li>もう一度やりたいカードに印を付けて、その分だけをくり返します。</li></ol><h2>こんな場面で</h2><p>授業の最初に、前の時間の英単語や用語を全員で声に出して確かめたいとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>名前は使いますか。入れた内容は残りますか</dt><dd>名前などの個人情報は入れないでください。入れた言葉は保存しません。ページを閉じたり読み込み直したりすると消えます。元の一覧は手元に残してください。</dd><dt>印刷できますか</dt><dd>印刷するボタンはありません。画面に映して使います。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。</dd></dl><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../jugyo-timer/">授業タイマー</a><span>残り時間を大きく表示します。</span></li><li><a href="../shimei/">ランダム指名</a><span>出席番号で指名します。</span></li></ul></div><!--/ak-doc-->
+<!--ak-doc--><div class="ak-doc"><h2>できること</h2><p>単語や用語を貼り付けると、大きく映してめくれるカードになります。順番をまぜたり、もう一度の印を付けた分だけをくり返したり、自動でめくったりできます。同じ一覧で、4択やつづりのテストもできます。</p><h2>使い方</h2><ol class="ak-steps"><li>言葉を1行に1枚ずつ貼り付けて、「カードを作る」を押します。</li><li>カードを押してめくり、次へ進みます。</li><li>もう一度やりたいカードに印を付けて、その分だけをくり返します。</li><li>テストするときは、「遊び方」で4択かつづりを選びます。</li></ol><h2>こんな場面で</h2><p>授業の最初に、前の時間の英単語や用語を全員で声に出して確かめたいとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>名前は使いますか。入れた内容は残りますか</dt><dd>名前などの個人情報は入れないでください。入れた言葉は保存しません。ページを閉じたり読み込み直したりすると消えます。元の一覧は手元に残してください。</dd><dt>印刷できますか</dt><dd>印刷するボタンはありません。画面に映して使います。</dd><dt>テストの点は残りますか</dt><dd>残りません。5問ずつ出て、最後に正解の数と時間が出ます。間違えた分は、全部正解するまで出し直せます。</dd><dt>つづりのテストでは、どこまで正解になりますか</dt><dd>大文字と小文字、前後の空白、文末の記号の違いは正解にします。表と裏の両方がそろった行だけを出します。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。</dd></dl><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../jugyo-timer/">授業タイマー</a><span>残り時間を大きく表示します。</span></li><li><a href="../shimei/">ランダム指名</a><span>出席番号で指名します。</span></li></ul></div><!--/ak-doc-->
 <style>@media print{.ak-keisoku{display:none!important}}</style><p class="ak-keisoku" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px">このページは、閲覧状況を Cloudflare で集計しています。くわしくは <a href="../privacy.html" style="color:inherit">プライバシーポリシー</a></p><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "97590b34d9364787a3d10c04e94ed76c"}'></script><!-- End Cloudflare Web Analytics --><!--ak-links--><style>@media print{.ak-links{display:none!important}}</style><p class="ak-links" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px"><a href="../terms.html" style="color:inherit">利用条件</a></p><!--/ak-links-->
 </body></html>
