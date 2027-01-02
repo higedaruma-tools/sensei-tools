@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>週案作り - あきこま</title>
+<meta name="description" content="基本時間割を一度入れると、毎週の週案の下書きができます。休みや短縮を反映して、A4横1枚で印刷できます。">
+<!--ak-font--><link rel="preload" href="../fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/num.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><!--/ak-font--><style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;color:#000;background:#fff}
+#app{max-width:1040px;margin:0 auto;padding:16px}
+h1{font-size:1.2rem;margin:0 0 6px}
+.badge{display:inline-block;font-size:.8rem;color:#00523f}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:10px 0}
+input,select{font:inherit;font-size:1rem;padding:8px;border:1px solid #7d8884;border-radius:6px}
+button{font:inherit;font-size:1rem;padding:10px 16px;border:1px solid #7d8884;background:#fff;border-radius:6px;cursor:pointer}
+.note{color:#56615d;font-size:.9rem;margin:4px 0}
+details{border-top:1px solid #d4dad8;padding:4px 0}
+details:last-of-type{border-bottom:1px solid #d4dad8}
+summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px}
+.scroll{overflow-x:auto}
+#base{border-collapse:collapse}
+#base th,#base td{border:1px solid #d4dad8;padding:0;text-align:center}
+#base th{padding:4px 8px;background:#f0f3f2;font-weight:400}
+#base input{width:8.5em;border:0;border-radius:0;text-align:center}
+#exlist div{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid #d4dad8;padding:4px 0}
+#weekbar strong{font-size:1.15rem;min-width:13em;text-align:center}
+
+#sheet{margin:12px 0;color:#000;background:#fff}
+#shead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+#stitle{font-weight:700;font-size:1.15rem}
+#sub{min-width:18em}
+#stamps{display:none}
+#stamps div{width:76px;height:64px;border:1px solid #000;border-left:0;font-size:11px;text-align:center}
+#stamps div:first-child{border-left:1px solid #000}
+#stamps.on{display:flex}
+#grid{display:grid;grid-template-columns:2.4em repeat(var(--days),minmax(0,1fr));border-top:2px solid #000;border-left:2px solid #000}
+#grid>*{border-right:1px solid #9aa5a1;border-bottom:1px solid #9aa5a1;min-width:0;padding:4px 6px;overflow-wrap:anywhere}
+#grid>.dh,#grid>.ev,#grid>.cell{border-right:2px solid #000}
+#grid>.dh{font-weight:700;text-align:center;background:#f0f3f2}
+#grid>.pn{display:flex;align-items:center;justify-content:center;font-weight:700;padding:2px}
+#grid>.corner{background:#f0f3f2}
+#grid>.ev{font-size:.9rem;min-height:2.2em}
+#grid>.cell{min-height:5.6em}
+#grid>.last{border-bottom:2px solid #000}
+#grid>.off{background:#f0f3f2;color:#56615d}
+.cls{font-weight:700;min-height:1.6em;outline-offset:-2px}
+.cls.changed{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.txt{font-size:.9rem;line-height:1.5;min-height:1.5em;white-space:pre-wrap;outline-offset:-2px}
+[contenteditable]:empty::before{content:attr(data-ph);color:#8b9692;font-weight:400}
+.pl{display:none}
+#memorow{border:2px solid #000;border-top:0;padding:4px 8px;display:flex;gap:10px}
+#memorow b{white-space:nowrap}
+#memo{flex:1;min-height:3em;white-space:pre-wrap;overflow-wrap:anywhere}
+.warn{color:#b3261e}
+
+@media screen and (max-width:700px){
+  #sheet:not(.measure) #grid{display:block;border:0}
+  #sheet:not(.measure) #grid>.corner,#sheet:not(.measure) #grid>.pn,#sheet:not(.measure) #grid>.blank{display:none}
+  #sheet:not(.measure) #grid>*{border:1px solid #9aa5a1;border-top:0}
+  #sheet:not(.measure) #grid>.dh{border-top:2px solid #000;margin-top:14px;text-align:left}
+  #sheet:not(.measure) #grid>.cell{min-height:0}
+  #sheet:not(.measure) .pl{display:block;font-size:.8rem;color:#56615d}
+  #sheet:not(.measure) #memorow{border-top:2px solid #000;margin-top:14px;flex-direction:column}
+}
+/* 印刷の形。.measure は縮める割合を測るときに同じ形にするためのもの */
+#sheet.measure,#sheet.printing{width:1050px;margin:0;font-size:13px;line-height:1.45}
+#sheet.measure #grid>.cell,#sheet.printing #grid>.cell{min-height:calc(450px / var(--periods))}
+#sheet.measure [contenteditable]:empty::before,#sheet.printing [contenteditable]:empty::before{content:''}
+@media print{
+  @page{size:A4 landscape;margin:8mm}
+  .noprint,header,.ak-bar,.ak-doc,.ak-links,.ak-keisoku{display:none!important}
+  #app{max-width:none;padding:0;margin:0}
+  #sheet{zoom:var(--fit,1)}
+}
+/*ak*/
+/* 道具の共通デザイン。直すときは tools-src/tool.css を直して python3 tools-src/apply.py
+   書体は fonts/ の BIZ UDPゴシック(400と700だけ)。太字=見出し・主なボタン・数字と結果 / 普通=説明・ラベル・ほかのボタン
+   フォントは開いたときに決まった3つだけを読む。入力した文字で通信が起きる作り(unicode-range の分割)にはしない */
+@font-face{font-family:"Akikoma UDP";font-weight:400;font-display:swap;src:url(../fonts/regular-core.woff2) format("woff2")}
+@font-face{font-family:"Akikoma UDP";font-weight:700;font-display:swap;src:url(../fonts/bold-core.woff2) format("woff2")}
+@font-face{font-family:"Akikoma Num";font-weight:700;font-display:swap;src:url(../fonts/num.woff2) format("woff2")}
+body{font-family:"Akikoma UDP","BIZ UDPGothic","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif}
+.ak-bar{display:none}
+@media screen{
+:root{--key:#00523f;--key2:#0b6a53;--tint:#dcebe6;--ink:#1c211f;--sub:#56615d;--line:#dde2e0;--edge:#8b9692;--soft:#f4f6f5;--r:6px;--num:"Akikoma Num","Akikoma UDP",monospace;--pad:max(20px,calc((100vw - 1040px)/2));color-scheme:light}
+html{-webkit-text-size-adjust:100%}
+body{background:#fff;color:var(--ink);line-height:1.7}
+:focus-visible{outline:3px solid var(--key);outline-offset:2px}
+.ak-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;padding:0 var(--pad);border-bottom:1px solid var(--line)}
+.ak-bar a{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);text-decoration:none;font-weight:400;font-size:14px}.ak-bar a:first-child{font-weight:700;font-size:18px}.ak-bar a:hover{color:var(--key);text-decoration:underline;text-underline-offset:5px}.ak-bar a:first-child:hover{text-decoration:none}.ak-bar svg{width:20px;height:20px;fill:var(--key)}
+:fullscreen .ak-bar{display:none}
+#app{max-width:none;padding:clamp(20px,3vw,36px) var(--pad) 72px}
+h1,body>header h1{font-size:clamp(24px,3vw,32px);font-weight:700;line-height:1.45;margin:0 0 6px}
+h1 .badge{display:block;margin:2px 0 0}
+.badge{background:none;border:0;padding:0;border-radius:0;color:var(--key);font-size:14px;font-weight:400;line-height:1.7}
+h2{font-size:20px;font-weight:700;line-height:1.5;margin-top:32px;margin-bottom:8px}
+.note,.legend{font-size:14px;line-height:1.75;color:var(--sub);max-width:52em}
+.row{gap:10px 14px;margin:14px 0}
+button{border:1px solid var(--edge);color:var(--ink);background:#fff;border-radius:var(--r);font-weight:400}
+button:hover:not(:disabled){border-color:var(--key);box-shadow:inset 0 0 0 1px var(--key)}
+#sbar button,.row button,.btns button,button.main,#tabs button,#app>button{border-radius:var(--r);padding:9px 18px;min-height:46px;font-size:16px}
+button.main,.tab.on{background:var(--key);border-color:var(--key);color:#fff;font-weight:700}button.main:hover:not(:disabled){background:var(--key2)}
+button.stop{background:#b3261e;border-color:#b3261e}
+button.on{background:var(--key);border-color:var(--key);color:#fff}
+input,select,textarea{border-color:var(--edge);border-radius:var(--r);background-color:#fff;color:var(--ink)}
+.row input:not([type=checkbox]):not([type=radio]),.row select{min-height:46px;padding:8px 12px}
+input[type=checkbox],input[type=radio]{accent-color:var(--key);width:18px;height:18px;vertical-align:-3px}
+textarea{padding:12px 14px}
+th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-color:var(--soft)}
+/* 一番見たい結果は、緑の面に白い文字 */
+#big:has(>.t),.plan,#now,#today,#stage:has(>#big),#disp{background:var(--key);border:0;border-radius:var(--r);color:#fff;padding:26px 24px;margin:20px 0}
+#big>.t,.plan>.t,#now .t,#today .t{color:#fff;font-size:16px;font-weight:400}
+#big>.v,#today .v,#now .v{font-family:var(--num);font-size:clamp(48px,9vw,112px);line-height:1.15}.plan>.v{font-size:clamp(24px,3.4vw,40px);line-height:1.4}
+.plan .chip,#stage .chip{color:var(--ink)}#stage #count{color:#fff}
+#stage>#big{font-family:var(--num);color:#fff;font-size:clamp(110px,26vw,300px)}#stage>#big.done{color:#fff;font-size:clamp(28px,6vw,56px)}
+/* 結果のまとまりは、上の線で区切る */
+#res:has(#head),#res:has(#big){border:0;border-top:2px solid var(--key);border-radius:0;padding:18px 0 0;margin-top:16px}#head{font-size:clamp(24px,3.4vw,40px);line-height:1.4}#res>#big{font-size:clamp(40px,7vw,84px);line-height:1.2}
+#verdict,#left{border-radius:var(--r);padding:18px 22px}#verdict{font-size:clamp(20px,2.6vw,28px)}#app a,main a{color:var(--key)}
+#left .v{word-break:normal;overflow-wrap:anywhere;font-size:clamp(26px,3.6vw,44px)}
+/* 番号や班の並び */
+.p,.g,.it,.d:not(td),.c:not(td):not(th),.l,.t:has(>.score):not(.top){background:var(--soft);border-color:transparent;border-radius:var(--r)}
+.t .score{font-family:var(--num)}
+.g .chip,.seat .chip{background:#fff;border-color:transparent}
+.seat{border-radius:4px}
+}
+/* 道具の下の説明(docs.py)。映しているときと印刷には出さない */
+.ak-doc{max-width:46em;margin:56px var(--pad,20px) 0;border-top:2px solid var(--key,#00523f);font-size:16px;line-height:1.8;text-align:left}
+.ak-doc h2{font-size:20px;font-weight:700;line-height:1.5;margin:32px 0 8px;padding:0;border:0;background:none;color:inherit}
+.ak-doc p{margin:0;font-size:16px}
+.ak-doc .ak-up{margin-top:8px;font-size:14px;color:#56615d}
+.ak-steps{list-style:none;counter-reset:s;margin:0;padding:0}
+.ak-doc .ak-steps li{counter-increment:s;display:flex;gap:14px;align-items:baseline;margin:0;padding:10px 0;border-bottom:1px solid #dde2e0}
+.ak-steps li::before{content:counter(s);flex:none;width:1.2em;font-family:"Akikoma Num","Akikoma UDP",monospace;font-size:20px;color:#00523f}
+.ak-faq{margin:0}.ak-faq dt{font-weight:700;padding-top:14px}.ak-faq dd{margin:4px 0 0;padding-bottom:14px;border-bottom:1px solid #dde2e0}
+.ak-rel{list-style:none;margin:0;padding:0}.ak-doc .ak-rel li{margin:0;border-bottom:1px solid #dde2e0}
+.ak-doc .ak-rel a{display:inline-block;padding:10px 0 0;font-weight:700}.ak-rel span{display:block;padding-bottom:10px;font-size:14px;color:#56615d}
+.ak-doc a{color:var(--key,#00523f)}
+:root:fullscreen .ak-doc{display:none}
+@media print{.ak-doc{display:none!important}}
+/*/ak*/
+</style></head>
+<body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div><main id="app">
+<header class="noprint">
+<h1>週案作り <span class="badge">入れた内容は、この端末の中だけに残ります</span></h1>
+<p class="note">基本時間割を一度入れると、毎週の下書きができます。児童生徒の氏名は書かないでください。</p>
+</header>
+
+<div class="noprint">
+<details id="setbase"><summary>① 基本時間割</summary>
+<div class="row">
+<label>曜日 <select id="ndays"><option value="5">月〜金</option><option value="6">月〜土</option></select></label>
+<label>1日の時限数 <select id="nper"></select></label>
+<label>週の型 <select id="npat"><option value="1">毎週同じ</option><option value="2">A・Bの2週</option><option value="3">A・B・Cの3週</option></select></label>
+<label id="tabl">入力中の型 <select id="tab"></select></label>
+</div>
+<div class="scroll"><table id="base"></table></div>
+<p class="note">1マスに「3年C組 英語」「国語」のように入れます。Excel で選んでコピーした表は、左上にするマスに貼り付けると、まとめて入ります。</p>
+<div class="row">
+<label>この時間割を使い始める日 <input type="date" id="from"></label>
+<button type="button" id="newtab">別の日からの時間割を足す</button>
+<label id="vl">直す時間割 <select id="ver"></select></label>
+<button type="button" id="deltab">この時間割を消す</button>
+</div>
+<p class="note">年度の途中で時間割が変わるときは「足す」を使います。前の週はそのまま残ります。A・B・Cは、授業のある週だけ順に進みます。</p>
+</details>
+
+<details id="setex"><summary>② 休み・行事・短縮</summary>
+<div class="row">
+<label>始め <input type="date" id="exfrom"></label>
+<label>終わり <input type="date" id="exto"></label>
+<label>種類 <select id="exkind"><option value="off">休み(授業なし)</option><option value="event">行事(授業なし)</option><option value="short">短縮(途中まで授業)</option><option value="swap">別の曜日の時間割</option><option value="note">予定を書くだけ</option></select></label>
+<label id="exliml">授業は <select id="exlim"></select> まで</label>
+<label id="exwdl">使う時間割 <select id="exwd"></select></label>
+<label>名前 <input id="extext" size="14" placeholder="体育祭"></label>
+<button type="button" id="exadd" class="main">足す</button>
+</div>
+<div id="exlist"></div>
+</details>
+</div>
+
+<div class="row noprint" id="weekbar">
+<button type="button" id="prev">← 前の週</button>
+<strong id="wlabel"></strong>
+<button type="button" id="next">次の週 →</button>
+<label>日付で移動 <input type="date" id="jump"></label>
+<label id="wpatl">この週の型 <select id="wpat"></select></label>
+</div>
+
+<div id="sheet">
+<div id="shead">
+<div><div id="stitle"></div><div id="sub" contenteditable="plaintext-only" data-ph="担当・所属(印刷に出ます。空でもよい)" role="textbox" aria-label="担当・所属"></div></div>
+<div id="stamps"><div>校長</div><div>教頭</div><div>主任</div></div>
+</div>
+<div id="grid"></div>
+<div id="memorow"><b>週のメモ</b><div id="memo" contenteditable="plaintext-only" data-ph="持ち物、提出物、次の週に回すことなど" role="textbox" aria-label="週のメモ"></div></div>
+</div>
+
+<div class="noprint">
+<p class="note">クラスの行を書き直すと、その日だけの差し替えになります(下線が付きます)。消すと空きになります。</p>
+<div class="row">
+<button type="button" id="print" class="main">A4横で印刷する</button>
+<label><input type="checkbox" id="stamp"> 検印の欄を入れる</label>
+<button type="button" id="save">ファイルに保存</button>
+<button type="button" id="load">ファイルを読み込む</button>
+<input type="file" id="file" accept=".json,application/json" hidden>
+</div>
+<p class="note">端末の中の記録は、ブラウザの掃除などで消えることがあります。週の終わりに「ファイルに保存」をしておくと安心です。</p>
+<p id="warn" class="warn" role="status"></p>
+</div>
+</main>
+
+<script id="core">
+var Shuan=(function(){
+  var WD=['日','月','火','水','木','金','土'];
+  function iso(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+  function date(s){var a=s.split('-');return new Date(+a[0],a[1]-1,+a[2])}
+  function add(s,n){var d=date(s);d.setDate(d.getDate()+n);return iso(d)}
+  function monday(s){var w=date(s).getDay();return add(s,w===0?1:1-w)}
+  function fiscal(today){var d=date(today);return (d.getMonth()<3?d.getFullYear()-1:d.getFullYear())+'-04-01'}
+  function blank(today){return {v:1,days:5,periods:6,stamp:false,sub:'',tables:[{from:fiscal(today),patterns:1,cells:{}}],ex:[],weekPat:{},cells:{},memo:{}}}
+  /* その日に使う基本時間割: 使い始める日がその日以前で、いちばん新しいもの */
+  function tableAt(st,s){var best=null;st.tables.forEach(function(t){if(t.from<=s&&(!best||t.from>best.from))best=t});return best}
+  /* その日の予定。授業の扱いは、あとから足したものを優先する。「予定を書くだけ」は名前だけ足す */
+  function dayInfo(st,s){
+    var info={kind:'',limit:st.periods,wd:date(s).getDay(),text:[]};
+    st.ex.forEach(function(e){
+      if(s<e.from||s>e.to)return;
+      if(e.text)info.text.push(e.text);
+      if(e.kind==='note')return;
+      info.kind=e.kind;info.limit=e.kind==='short'?Math.min(e.limit,st.periods):st.periods;info.wd=e.kind==='swap'?e.wd:date(s).getDay();
+    });
+    if(info.kind==='off'||info.kind==='event')info.limit=0;
+    return info;
+  }
+  function hasClass(st,mon){for(var i=0;i<st.days;i++)if(dayInfo(st,add(mon,i)).limit>0)return true;return false}
+  /* 週の型: 時間割を使い始めた週をAとして、授業のある週だけ順に進める */
+  function autoPattern(st,mon){
+    var t=null;for(var i=0;i<st.days&&!t;i++)t=tableAt(st,add(mon,i));
+    if(!t)return {table:null,index:0};
+    var n=0,w=monday(t.from),guard=0;
+    while(w<mon&&guard++<200){if(hasClass(st,w))n++;w=add(w,7)}
+    return {table:t,index:n%t.patterns};
+  }
+  function week(st,mon){
+    var auto=autoPattern(st,mon),forced=st.weekPat[mon],days=[];
+    for(var i=0;i<st.days;i++){
+      var s=add(mon,i),info=dayInfo(st,s),t=tableAt(st,s),cells=[];
+      var pat=t?(forced!=null&&forced<t.patterns?forced:auto.index%t.patterns):0;
+      for(var p=1;p<=st.periods;p++){
+        var key=s+'|'+p,own=st.cells[key]||{},on=p<=info.limit&&!!t,base=(on&&t.cells[pat+'|'+info.wd+'|'+p])||'';
+        cells.push({key:key,on:on,base:base,cls:on&&own.c!=null?own.c:base,changed:on&&own.c!=null&&own.c!==base,text:own.t||''});
+      }
+      days.push({date:s,label:(date(s).getMonth()+1)+'/'+date(s).getDate()+'('+WD[date(s).getDay()]+')',info:info,cells:cells});
+    }
+    return {days:days,auto:auto.index,table:auto.table};
+  }
+  return {WD:WD,iso:iso,date:date,add:add,monday:monday,blank:blank,tableAt:tableAt,dayInfo:dayInfo,week:week};
+})();
+</script>
+<script>
+(function(){
+  var KEY='akikoma-shuan',S=Shuan,today=S.iso(new Date());
+  function $(id){return document.getElementById(id)}
+  function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+  function valid(o){return !!(o&&o.v===1&&Array.isArray(o.tables)&&o.tables.length&&o.tables.every(function(t){return t&&t.from&&t.cells&&t.patterns>0})&&Array.isArray(o.ex)&&o.cells&&o.memo&&o.weekPat&&o.days&&o.periods)}
+  var st=null,broken=false;
+  try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(valid(o))st=o;else broken=true}}catch(e){broken=true}
+  if(!st)st=S.blank(today);
+  var mon=S.monday(today),ver=0,tab=0;
+  function save(){
+    try{if(broken){localStorage.setItem(KEY+'-old',localStorage.getItem(KEY)||'');broken=false}localStorage.setItem(KEY,JSON.stringify(st))}
+    catch(e){$('warn').textContent='この端末には保存できません。「ファイルに保存」を使ってください。'}
+  }
+  function opt(sel,list,value){sel.textContent='';list.forEach(function(o){var e=el('option',null,o[1]);e.value=o[0];sel.appendChild(e)});sel.value=value}
+  function range(a,b){var r=[];for(var i=a;i<=b;i++)r.push(i);return r}
+  function byFrom(a,b){return a.from<b.from?-1:a.from>b.from?1:0}
+  var ABC=['A','B','C'];
+
+  /* ① 基本時間割 */
+  function renderBase(){
+    st.tables.sort(byFrom);
+    ver=Math.min(ver,st.tables.length-1);var t=st.tables[ver];tab=Math.min(tab,t.patterns-1);
+    $('ndays').value=st.days;$('nper').value=st.periods;$('npat').value=t.patterns;$('from').value=t.from;
+    $('tabl').hidden=t.patterns<2;opt($('tab'),range(0,t.patterns-1).map(function(i){return [i,ABC[i]+'週']}),tab);
+    opt($('ver'),st.tables.map(function(x,i){return [i,x.from+' から']}),ver);
+    $('vl').hidden=$('deltab').hidden=st.tables.length<2;
+    var tb=$('base');tb.textContent='';
+    var head=el('tr');head.appendChild(el('th'));range(1,st.days).forEach(function(w){head.appendChild(el('th',null,S.WD[w]))});tb.appendChild(head);
+    range(1,st.periods).forEach(function(p){
+      var tr=el('tr');tr.appendChild(el('th',null,p));
+      range(1,st.days).forEach(function(w){
+        var td=el('td'),i=el('input');i.value=t.cells[tab+'|'+w+'|'+p]||'';i.dataset.w=w;i.dataset.p=p;i.setAttribute('aria-label',S.WD[w]+'曜 '+p+'時限');td.appendChild(i);tr.appendChild(td)});
+      tb.appendChild(tr)});
+  }
+  function setBase(w,p,v){var k=tab+'|'+w+'|'+p,c=st.tables[ver].cells;v=v.trim();if(v)c[k]=v;else delete c[k]}
+  $('base').addEventListener('input',function(e){setBase(+e.target.dataset.w,+e.target.dataset.p,e.target.value);save();renderWeek()});
+  $('base').addEventListener('paste',function(e){
+    var text=e.clipboardData.getData('text').replace(/\r/g,'').replace(/\n$/,'');
+    if(!/[\t\n]/.test(text))return;
+    e.preventDefault();var w0=+e.target.dataset.w,p0=+e.target.dataset.p;
+    text.split('\n').forEach(function(line,y){line.split('\t').forEach(function(v,x){if(w0+x<=st.days&&p0+y<=st.periods)setBase(w0+x,p0+y,v)})});
+    save();renderBase();renderWeek();
+  });
+  $('ndays').onchange=function(){st.days=+this.value;save();all()};
+  $('nper').onchange=function(){st.periods=+this.value;save();all()};
+  $('npat').onchange=function(){st.tables[ver].patterns=+this.value;save();all()};
+  $('tab').onchange=function(){tab=+this.value;renderBase()};
+  $('ver').onchange=function(){ver=+this.value;renderBase()};
+  $('from').onchange=function(){
+    var v=this.value;if(!v)return renderBase();
+    if(st.tables.some(function(x,i){return i!==ver&&x.from===v})){alert('同じ日から始まる時間割があります。');return renderBase()}
+    var t=st.tables[ver];t.from=v;st.tables.sort(byFrom);ver=st.tables.indexOf(t);save();all()};
+  $('newtab').onclick=function(){
+    var from=mon;
+    while(st.tables.some(function(x){return x.from===from}))from=S.add(from,7);
+    var base=S.tableAt(st,from)||st.tables[0],t={from:from,patterns:base.patterns,cells:JSON.parse(JSON.stringify(base.cells))};
+    st.tables.push(t);st.tables.sort(byFrom);ver=st.tables.indexOf(t);save();all();
+  };
+  $('deltab').onclick=function(){if(st.tables.length>1&&confirm(st.tables[ver].from+' からの時間割を消しますか。')){st.tables.splice(ver,1);ver=0;save();all()}};
+
+  /* ② 休み・行事・短縮 */
+  var KIND={off:'休み',event:'行事',short:'短縮',swap:'別の曜日の時間割',note:'予定'};
+  function exUi(){$('exliml').hidden=$('exkind').value!=='short';$('exwdl').hidden=$('exkind').value!=='swap'}
+  $('exkind').onchange=exUi;
+  $('exfrom').onchange=function(){if(!$('exto').value||$('exto').value<this.value)$('exto').value=this.value};
+  $('exadd').onclick=function(){
+    var a=$('exfrom').value,b=$('exto').value||a,k=$('exkind').value;
+    if(!a){alert('始めの日を入れてください。');return}
+    if(b<a){alert('終わりの日が、始めの日より前です。');return}
+    var e={from:a,to:b,kind:k,text:$('extext').value.trim()};
+    if(k==='short')e.limit=+$('exlim').value;
+    if(k==='swap')e.wd=+$('exwd').value;
+    st.ex.push(e);$('extext').value='';mon=S.monday(a);save();all();
+  };
+  function renderEx(){
+    var box=$('exlist');box.textContent='';
+    st.ex.slice().sort(byFrom).forEach(function(e){
+      var d=el('div'),t=e.from+(e.to!==e.from?' 〜 '+e.to:'')+'　'+KIND[e.kind]+(e.kind==='short'?'('+e.limit+'時限まで)':'')+(e.kind==='swap'?'('+S.WD[e.wd]+'曜)':'')+(e.text?'　'+e.text:'');
+      var b=el('button',null,'消す');b.type='button';b.onclick=function(){st.ex.splice(st.ex.indexOf(e),1);save();all()};
+      d.appendChild(el('span',null,t));d.appendChild(b);box.appendChild(d)});
+  }
+
+  /* ③ 週の画面 */
+  function edit(cls,text,ph,label){var d=el('div',cls,text);d.setAttribute('contenteditable','plaintext-only');if(d.contentEditable!=='plaintext-only')d.setAttribute('contenteditable','true');d.dataset.ph=ph;d.setAttribute('role','textbox');d.setAttribute('aria-label',label);return d}
+  function put(g,e,col,row){e.style.gridColumn=col;e.style.gridRow=row;g.appendChild(e);return e}
+  function renderWeek(){
+    var w=S.week(st,mon),g=$('grid');
+    var label=S.date(mon).getFullYear()+'年 '+w.days[0].label+' 〜 '+w.days[st.days-1].label;
+    $('wlabel').textContent=label;
+    var pats=w.table?w.table.patterns:1,forced=st.weekPat[mon],isForced=forced!=null&&forced<pats;
+    $('wpatl').hidden=pats<2;
+    opt($('wpat'),[['','自動('+ABC[w.auto]+'週)']].concat(range(0,pats-1).map(function(i){return [i,ABC[i]+'週']})),isForced?forced:'');
+    $('stitle').textContent='週案　'+label+(pats>1?'　'+ABC[isForced?forced:w.auto]+'週':'');
+    g.textContent='';g.style.setProperty('--days',st.days);
+    $('sheet').style.setProperty('--periods',st.periods);
+    put(g,el('div','corner'),1,1);put(g,el('div','blank'),1,2);
+    range(1,st.periods).forEach(function(p){put(g,el('div','pn'+(p===st.periods?' last':''),p),1,p+2)});
+    w.days.forEach(function(d,i){
+      put(g,el('div','dh',d.label),i+2,1);
+      var names=d.info.text.slice();
+      if(d.info.kind==='short')names.push(d.info.limit+'時限まで');
+      if(d.info.kind==='swap')names.push(S.WD[d.info.wd]+'曜の時間割');
+      if(d.info.kind==='off'&&!names.length)names.push('休み');
+      put(g,el('div','ev'+(d.info.limit?'':' off'),names.join('・')),i+2,2);
+      d.cells.forEach(function(c,j){
+        var box=el('div','cell'+(c.on?'':' off')+(j===st.periods-1?' last':''));
+        box.appendChild(el('span','pl',(j+1)+'時限'));
+        var name=d.label+' '+(j+1)+'時限';
+        if(c.on){var k=edit('cls'+(c.changed?' changed':''),c.cls,'空き',name+' クラスと教科');k.dataset.key=c.key;k.dataset.base=c.base;k.dataset.f='c';box.appendChild(k)}
+        /* 休みになった時限でも、前に書いた内容は消さずに見せる */
+        if(c.on||c.text){var t=edit('txt',c.text,'内容',name+' 内容');t.dataset.key=c.key;t.dataset.f='t';box.appendChild(t)}
+        put(g,box,i+2,j+3)})});
+    $('memo').textContent=st.memo[mon]||'';
+    $('sub').textContent=st.sub||'';
+    $('stamps').classList.toggle('on',!!st.stamp);$('stamp').checked=!!st.stamp;
+    $('jump').value=mon;
+  }
+  function textOf(e){return e.innerText.replace(/\r/g,'').replace(/\n+$/,'')}
+  $('grid').addEventListener('input',function(e){
+    var t=e.target,key=t.dataset.key;if(!key)return;
+    var own=st.cells[key]||{},v=textOf(t);
+    if(t.dataset.f==='c'){v=v.replace(/\n/g,' ').trim();if(v===t.dataset.base)delete own.c;else own.c=v;t.classList.toggle('changed',v!==t.dataset.base)}
+    else if(v)own.t=v;else delete own.t;
+    if(own.c==null&&!own.t)delete st.cells[key];else st.cells[key]=own;
+    save();
+  });
+  $('grid').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing&&e.target.dataset.f==='c'){e.preventDefault();if(e.target.nextSibling)e.target.nextSibling.focus()}});
+  $('memo').addEventListener('input',function(){var v=textOf(this);if(v)st.memo[mon]=v;else delete st.memo[mon];save()});
+  $('sub').addEventListener('input',function(){st.sub=textOf(this).replace(/\n/g,' ');save()});
+  $('prev').onclick=function(){mon=S.add(mon,-7);renderWeek()};
+  $('next').onclick=function(){mon=S.add(mon,7);renderWeek()};
+  $('jump').onchange=function(){if(this.value){mon=S.monday(this.value);renderWeek()}};
+  $('wpat').onchange=function(){if(this.value==='')delete st.weekPat[mon];else st.weekPat[mon]=+this.value;save();renderWeek()};
+  $('stamp').onchange=function(){st.stamp=this.checked;save();renderWeek()};
+
+  /* 印刷: A4横の1枚に収まるまで、全体を縮める */
+  function fit(){
+    var s=$('sheet'),z=1,h;s.classList.add('measure');
+    /* 縮める分だけ表を横に広げる。広げると行が短くなるので、何回か測り直す */
+    for(var i=0;i<6;i++){
+      s.style.width=(1050/z)+'px';h=s.getBoundingClientRect().height;
+      var next=Math.min(1,700/h);if(i>2)next=Math.min(z,next);
+      if(Math.abs(next-z)<.005)break;z=next;
+    }
+    s.style.width=(1050/z)+'px';z=Math.min(z,700/s.getBoundingClientRect().height);
+    s.classList.remove('measure');
+    s.style.setProperty('--fit',z.toFixed(3));
+    s.classList.add('printing');
+  }
+  window.addEventListener('beforeprint',fit);
+  window.addEventListener('afterprint',function(){$('sheet').classList.remove('printing');$('sheet').style.width=''});
+  $('print').onclick=function(){window.print()};
+
+  /* ファイル */
+  $('save').onclick=function(){
+    var a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(st)],{type:'application/json'}));a.download='週案_'+today+'.json';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},1000)};
+  $('load').onclick=function(){$('file').click()};
+  $('file').onchange=function(){
+    var f=this.files[0];this.value='';if(!f)return;
+    f.text().then(function(text){
+      var o;try{o=JSON.parse(text)}catch(e){o=null}
+      if(!valid(o)){alert('この道具で保存したファイルではありません。');return}
+      if(!confirm('今の内容を、読み込むファイルに置きかえます。よいですか。'))return;
+      st=o;ver=tab=0;save();all()});
+  };
+
+  function all(){renderBase();renderEx();renderWeek()}
+  opt($('nper'),range(3,10).map(function(i){return [i,i]}),st.periods);
+  opt($('exlim'),range(1,9).map(function(i){return [i,i+'時限']}),4);
+  opt($('exwd'),range(1,6).map(function(i){return [i,S.WD[i]+'曜']}),1);
+  exUi();
+  if(!Object.keys(st.tables[0].cells).length)$('setbase').open=true;
+  all();
+})();
+</script>
+<!--ak-links--><style>@media print{.ak-links{display:none!important}}</style><p class="ak-links" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px"><a href="../terms.html" style="color:inherit">利用条件</a>　<a href="../privacy.html" style="color:inherit">プライバシーポリシー</a></p><!--/ak-links-->
+</body></html>
