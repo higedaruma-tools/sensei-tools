@@ -352,3 +352,24 @@ for i, p in PAGES.items():
 '''
     open(f'files/{i}.html', 'w', encoding='utf-8').write(out)
     print(f'files/{i}.html')
+
+# 一覧ページ(files/list.html)。トップの下部からリンクする。index.html にすると apply.py が道具ページとして扱う
+groups = {}
+for i, p in PAGES.items():
+    groups.setdefault(ITEMS[i]['c'][0], []).append(i)
+body = ''.join(f'<h2>{e(c)}</h2><ul>' + ''.join(f'<li><a href="{i}.html">{e(ITEMS[i]["n"])}</a>：{e(PAGES[i]["title"])}</li>' for i in ids) + '</ul>' for c, ids in groups.items())
+head = out[:out.index('<title>')]
+desc = f'あきこまがファイルで配っている先生向けの道具{len(PAGES)}件の一覧です。成績、所見、テスト、面談、学級経営、校務で使うExcel・Word・PowerPointなどの説明ページを、分野ごとに並べています。'
+rest = out[out.index('<link rel="icon"'):out.index('<main class="doc">')]
+tail = out[out.index('<p class="m">このページは、閲覧状況'):]
+page = f'''{head}<title>ファイルで配っている道具の一覧：先生向けのExcelやWord - あきこま</title>
+<meta name="description" content="{desc}">
+<link rel="canonical" href="{SITE}files/list.html">
+{rest}<main class="doc">
+<h1>ファイルで配っている道具</h1>
+<p>ダウンロードして使う{len(PAGES)}件です。名前を押すと、使い方と向かない場合が読めます。無料で、登録はいりません。</p>
+{body}
+<p class="m">開くだけで使える道具は、<a href="../#sagasu">道具をさがす</a>にあります。</p>
+{tail}'''
+open('files/list.html', 'w', encoding='utf-8').write(page)
+print('files/list.html')
