@@ -136,17 +136,17 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 </style></head><body><div class="ak-bar"><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>あきこま</a><a href="../#sagasu">ほかの道具</a></div>
 <div id="app">
   <h1>ペアトーク対戦<span class="badge">入力した内容は送信されません</span></h1>
-  <p class="note">お題と答えの表を貼ると、班対抗のタイムアタックを映せます。同じ表から、ペアで言い合うプリントも印刷できます。</p>
+  <p class="note">お題と答えの表を貼ると、班対抗のタイムアタックや全班参加のクイズを映せます。同じ表から、ペアで言い合うプリントも印刷できます。</p>
   <div class="row">
     <label>見本を入れる <select id="sample"><option value="">選んでください</option><option value="talk">英語(中学) 会話・過去の文</option><option value="jp">英語(中学) 日本語を英語に</option><option value="el">小学校 英語のあいさつ</option><option value="hs">高校 英語の言いかえ</option><option value="so">社会 一問一答</option><option value="ma">算数 口で計算</option></select></label>
     <button id="open" type="button">ファイルを開く</button><button id="save" type="button">ファイルに保存</button><input id="file" type="file" accept=".json" hidden>
   </div>
-  <label for="src"><b>お題の表</b>(表計算から貼り付け。列は左から お題・答え・ヒント。ヒントはなくてもかまいません)</label>
+  <label for="src"><b>お題の表</b>(表計算から貼り付け。列は左から お題・答え・ヒントか解説。3列目はなくてもかまいません)</label>
   <textarea id="src" rows="10" spellcheck="false" placeholder="What time do you get up?&#9;I get up at six.&#10;私は毎朝パンを食べます。&#9;I eat bread every morning.&#9;eat を使う"></textarea>
   <div class="row"><button type="button" data-ins="&#9;">タブ(次の列)</button><button type="button" data-ins="[[|]]">下線</button><button type="button" data-ins="((|))">囲み</button></div>
   <p id="warn" role="alert"></p>
   <details><summary>書き方</summary>
-    <p class="note">1行が1組です。行の先頭に ■ を付けると、プリントの小見出しになります。[[ ]] で囲むと下線、(( )) で囲むと四角の囲みになります。<br>1行目に「お題」「答え」「ヒント」の見出しがあれば、その列を使います。列が4つ以上ある選択問題の表は、1列目をお題、2列目を答えにして、残りは使いません。</p>
+    <p class="note">1行が1組です。行の先頭に ■ を付けると、プリントの小見出しになります。[[ ]] で囲むと下線、(( )) で囲むと四角の囲みになります。<br>1行目に「お題」「答え」「ヒント」「解説」の見出しがあれば、その列を使います。解説は、答えより前には出しません。見出しのない3列目は、「交代で言う」ではヒント、「全班で答える」では解説になります。列が4つ以上ある選択問題の表は、1列目をお題、2列目を答えにして、残りは使いません。</p>
   </details>
   <div class="row">
     <label>進め方 <select id="mode"><option value="turn">交代で言う(時間で勝負)</option><option value="all">全班で答える(正解した班に点)</option></select></label>
@@ -197,7 +197,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     row.push(cur);rows.push(row);return rows;
   }
   function parse(text){
-    var items=[],blocks=[],errors=[],col=null,wide=false,first=true;
+    var items=[],blocks=[],errors=[],col=null,wide=false,first=true,all=$('mode').value==='all',exp=null;
     table(text).forEach(function(r,n){
       r=r.map(function(c){return c.trim()});
       while(r.length&&!r[r.length-1])r.pop();
@@ -207,13 +207,13 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
         first=false;
         var find=function(re){for(var i=0;i<r.length;i++)if(re.test(r[i]))return i;return -1};
         var a=find(/^(お題|問題|問い|日本語)$/),b=find(/^(答え|正答|解答|英語|英文)$/);
-        if(a>=0&&b>=0){col=[a,b,find(/^(ヒント|解説)$/)];return}
+        if(a>=0&&b>=0){var h=find(/^ヒント$/),x=find(/^解説$/);col=[a,b,h>=0?h:x];exp=h<0&&x>=0;return}
       }
       var c=col||[0,1,r.length===3?2:-1];
       if(!col&&r.length>3)wide=true;
       var q=r[c[0]]||'',ans=r[c[1]]||'';
       if(!q||!ans){errors.push((n+1)+'行目は、お題か答えがないので使いません。');return}
-      var it={q:q,a:ans,h:c[2]>=0?r[c[2]]||'':''};items.push(it);blocks.push(it);
+      var it={q:q,a:ans,h:c[2]>=0?r[c[2]]||'':'',x:exp===null?all:exp};items.push(it);blocks.push(it);
     });
     if(wide)errors.unshift('列が4つ以上ある行は、1列目をお題、2列目を答えにしました。');
     return {items:items,blocks:blocks,errors:errors};
@@ -230,10 +230,10 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
       no++;
       var row=el('div','tk-pair'),L=el('div','tk-cell'),R=el('div','tk-cell'),body=el('div');
       rich(body,flip?b.a:b.q);
-      if(b.h&&!flip&&!list)body.append(rich(el('span','tk-hint','ヒント '),b.h));
+      if(b.h&&!b.x&&!flip&&!list)body.append(rich(el('span','tk-hint','ヒント '),b.h));
       L.append(el('span','tk-num',no),body);
       var ab=el('div');
-      if(!blank){rich(ab,flip?b.q:b.a);if(list&&b.h)ab.append(rich(el('span','tk-hint','解説 '),b.h))}
+      if(!blank){rich(ab,flip?b.q:b.a);if(list&&b.h)ab.append(rich(el('span','tk-hint',b.x?'解説 ':'ヒント '),b.h))}
       R.append(el('span','tk-num',no),blank?el('span','tk-line'):ab);
       row.append(L,R);box.append(row);
     });
@@ -335,7 +335,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     draw();
   }
   function rewind(){
-    if(G.phase==='q'&&G.pos===0)return;
+    if(G.pos===0)return;
     G.pos--;G.phase='a';draw();
   }
   function drawAll(mid,btns){
@@ -345,13 +345,13 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     if(G.phase==='q')btns.append(btn('答えを見る','スペース',reveal,true));
     else{
       mid.append(rich(el('div','tk-ans'),G.flip?it.q:it.a));
-      if(it.h)mid.append(rich(el('div','tk-sub','解説 '),it.h));
+      if(it.h)mid.append(rich(el('div','tk-sub',it.x?'解説 ':'ヒント '),it.h));
       var pick=el('div','tk-pick');pick.append(el('p','','正解した班を押してください(数字のキーでも押せます)'));
       for(var i=0;i<G.n;i++)(function(i){var on=G.res[G.pos].indexOf(i)>=0,b=btn((i+1)+'班','',function(){mark(i)},on);b.setAttribute('aria-pressed',on);pick.append(b)})(i);
       mid.append(pick);
       btns.append(btn(G.pos===G.queue.length-1?'結果を見る':'次の問題','Enter',forward,true));
     }
-    if(G.pos>0||G.phase==='a')btns.append(btn('1つ戻す','U',rewind));
+    if(G.pos>0)btns.append(btn('1つ戻す','U',rewind));
     return q;
   }
 
@@ -385,11 +385,11 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
       var it=G.queue[G.pos],info=el('div','tk-info');
       info.append(el('span','',(G.team+1)+'班'),el('span','tk-time'+(G.left<=10?' tk-low':''),G.left));
       mid.append(info,q=rich(el('div','tk-q'),front(it)));
-      if(G.hint&&it.h)mid.append(rich(el('div','tk-sub','ヒント '),it.h));
+      if(G.hint&&it.h&&!it.x)mid.append(rich(el('div','tk-sub','ヒント '),it.h));
       if(G.prev)mid.append(rich(el('div','tk-sub','ひとつ前の答え '),rear(G.prev)));
       if(G.wrapped)mid.append(el('div','tk-sub','お題を一巡したので、もう一度出しています。'));
       btns.append(btn('言えた','Enter',function(){judge(true)},true),btn('パス','P',function(){judge(false)}));
-      if(it.h&&!G.flip)btns.append(btn('ヒント','H',hint));
+      if(it.h&&!it.x&&!G.flip)btns.append(btn('ヒント','H',hint));
       if(G.undo.length)btns.append(btn('1つ戻す','U',back));
     }else if(G.phase==='over'||G.phase==='last'){
       mid.append(el('div','tk-info',(G.team+1)+'班 '+G.score[G.team]+'点'),q=el('div','tk-q',G.timeUp?'時間です':'お題が終わりました'));
@@ -490,6 +490,6 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
   refresh();
 })();
 </script>
-<!--ak-doc--><div class="ak-doc"><h2>できること</h2><p>お題と答えの表を貼ると、班対抗のタイムアタックや全班参加のクイズを教室に映せます。同じ表から、ペアで言い合うプリントも印刷できます。</p><h2>使い方</h2><ol class="ak-steps"><li>「お題・答え」の表を貼り付けるか、見本を入れます。</li><li>班の数と時間を選んで「対戦を始める」を押します。</li><li>プリントは、右の列と文字の大きさを選んで印刷します。</li></ol><h2>こんな場面で</h2><p>ペアトークで言った文を、班対抗でもう一度言わせて定着させたいとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>入れた内容は送られますか</dt><dd>送りません。保存もされないので、次も使うときは「ファイルに保存」を使ってください。</dd><dt>印刷できますか</dt><dd>「プリントを印刷する」で、左にお題、右に答えが並ぶプリントになります。右を書き込む欄にすることもできます。解説つきの一覧にも切り替えられます。</dd><dt>全部の班が一斉に答える遊び方はできますか</dt><dd>「進め方」で「全班で答える」を選びます。「答えを見る」のあと、正解した班を押すと点が入ります。表の3列目は解説として出ます。早押しの順番は画面では判定しないので、先生が見て決めてください。</dd><dt>キーボードだけで進められますか</dt><dd>スペースで始め、言えたら Enter、言えなければ P、まちがえて押したら U で戻します。全班で答えるときは、スペースで答えを出し、班の番号の数字で点を入れ、Enter で次へ進みます。画面のボタンでも同じことができます。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。</dd></dl><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../tokuten/">得点集計</a><span>授業のほかの活動の得点を付けます。</span></li><li><a href="../pair/">ペア作り</a><span>2人組を作ります。</span></li></ul></div><!--/ak-doc-->
+<!--ak-doc--><div class="ak-doc"><h2>できること</h2><p>お題と答えの表を貼ると、班対抗のタイムアタックや全班参加のクイズを教室に映せます。同じ表から、ペアで言い合うプリントも印刷できます。</p><h2>使い方</h2><ol class="ak-steps"><li>「お題・答え」の表を貼り付けるか、見本を入れます。</li><li>進め方と班の数を選んで「対戦を始める」を押します。</li><li>プリントは、右の列と文字の大きさを選んで印刷します。</li></ol><h2>こんな場面で</h2><p>ペアトークで言った文を、班対抗でもう一度言わせて定着させたいとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>入れた内容は送られますか</dt><dd>送りません。保存もされないので、次も使うときは「ファイルに保存」を使ってください。</dd><dt>印刷できますか</dt><dd>「プリントを印刷する」で、左にお題、右に答えが並ぶプリントになります。右を書き込む欄にすることもできます。解説つきの一覧にも切り替えられます。</dd><dt>全部の班が一斉に答える遊び方はできますか</dt><dd>「進め方」で「全班で答える」を選びます。「答えを見る」のあと、正解した班を押すと点が入ります。表の3列目は解説として出ます。早押しの順番は画面では判定しないので、先生が見て決めてください。</dd><dt>キーボードだけで進められますか</dt><dd>スペースで始め、言えたら Enter、言えなければ P、まちがえて押したら U で戻します。全班で答えるときは、スペースで答えを出し、班の番号の数字で点を入れ、Enter で次へ進みます。画面のボタンでも同じことができます。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。</dd></dl><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../tokuten/">得点集計</a><span>授業のほかの活動の得点を付けます。</span></li><li><a href="../pair/">ペア作り</a><span>2人組を作ります。</span></li></ul></div><!--/ak-doc-->
 <!--ak-links--><style>@media print{.ak-links{display:none!important}}</style><p class="ak-links" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px"><a href="../terms.html" style="color:inherit">利用条件</a>　<a href="../privacy.html" style="color:inherit">プライバシーポリシー</a></p><!--/ak-links-->
 </body></html>
