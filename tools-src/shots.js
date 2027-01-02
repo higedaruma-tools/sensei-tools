@@ -5,6 +5,7 @@ const c=(...s)=>async p=>{for(const x of s)await p.click(x)};
 const sample=c('#sample');
 // id:[フォルダ, 操作, 切り出しの始まり, 終わり, 高さの上限]
 const T={
+"shuan":["shuan",async p=>{await p.clock.setFixedTime(new Date('2027-04-14T07:00:00+09:00'));await p.evaluate(()=>{const c={},w=[['3年A組 英語','2年B組 英語','3年C組 英語','1年A組 英語','3年A組 英語'],['2年B組 英語','3年C組 英語','','3年A組 英語','学年会'],['','3年A組 英語','2年B組 英語','3年C組 英語','1年A組 英語'],['3年C組 英語','','1年A組 英語','2年B組 英語',''],['1年A組 英語','1年A組 英語','3年A組 英語','','2年B組 英語'],['道徳','','総合','総合','学級活動']];w.forEach((r,y)=>r.forEach((v,x)=>{if(v)c['0|'+(x+1)+'|'+(y+1)]=v}));localStorage.setItem('akikoma-shuan',JSON.stringify({v:1,school:'j',days:5,periods:6,stamp:true,sub:'英語科',tables:[{from:'2027-04-05',patterns:1,cells:c}],ex:[{from:'2027-04-16',to:'2027-04-16',kind:'short',limit:4,text:'授業参観'}],weekPat:{},cells:{'2027-04-14|1':{t:'小テストを返す'}},memo:{'2027-04-12':'金曜までに提出物を集める'},plans:[{id:'a',name:'3年英語',text:['自己紹介の表現','現在完了形の導入','本文の読み取り','ペアで伝え合う','まとめと小テスト','復習','発表の準備','発表'].join('\n')}],assign:{'3年A組英語':{plan:'a',from:'2027-04-12',start:1,name:'3年A組 英語'},'3年C組英語':{plan:'a',from:'2027-04-12',start:1,name:'3年C組 英語'}}}))});await p.reload()},"#weekbar","#memorow",1100],
 "test-tsukuri":["test-tsukuri",async p=>{await p.selectOption('#sample','en');await p.waitForTimeout(500)},"#tabs","#scroll",1100],
 "gakunenmatsu":["gakunenmatsu",async p=>{},"h1","#out",1100],
 "jikoshoukai":["jikoshoukai",async p=>{},"h1","#out",1100],
