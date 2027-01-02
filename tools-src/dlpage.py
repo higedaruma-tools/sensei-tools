@@ -129,10 +129,63 @@ PAGES = {'seiseki': dict(
            '印刷はA4の横向きです。印刷の前にプレビューで切れ目を確かめてください。'],
     unsuited=['日ごとの手順を細かく残したいとき。月ごとに大きな流れを書く形です。',
               '複数の分掌を1枚にまとめたいとき。分掌ごとにファイルを分けます。'],
-    rel=[('tejun', '作業の手順をチェックリストにします。'), ('zendaoshi', '学期末の仕事を前もって並べます。'), ('gijiroku', '会議で決まったことを残します。')])}
+    rel=[('tejun', '作業の手順をチェックリストにします。'), ('zendaoshi', '学期末の仕事を前もって並べます。'), ('gijiroku', '会議で決まったことを残します。')])
+    ,
+    'slide': dict(
+    title='後ろの席から読める授業スライドのひな形',
+    desc='表紙、めあて、見出しと本文、まとめの形が入ったPowerPointのひな形です。【 】の部分を書きかえて、教室に映します。',
+    scene='授業のたびにスライドの形や文字の大きさを考え直さずに、中身の準備に時間を使いたいとき。',
+    file='PowerPoint のファイル(.pptx)',
+    notes=['【 】の部分を自分の内容に書きかえ、使わないページは消します。',
+           '1枚に文を詰めこむと、後ろの席から読みにくくなります。長いときはページを分けます。',
+           '映す前に、教室の画面で一度見え方を確かめてください。'],
+    unsuited=['図や写真が中心の、見た目を作りこんだスライドがほしいとき。文字を読みやすく置くための型です。',
+              'PowerPoint 以外のソフトで開くとき。書体や位置が変わることがあります。'],
+    rel=[('print', '同じ流れの授業プリントを作ります。'), ('tangen', '単元全体の時数と観点を計画します。'), ('nagare', '授業の流れを大きく映します。')]),
+    'print': dict(
+    title='めあてとふりかえりが入った授業プリントのひな形',
+    desc='単元名、めあて、3つの活動、ふりかえりの枠が入ったWordのひな形です。A4の縦で、白黒で印刷しても見出しが分かります。',
+    scene='毎回の授業プリントを、同じ形で手早く用意したいとき。',
+    file='Word のファイル(.docx)',
+    notes=['組、番号、氏名の欄は、配ったあとに生徒が紙に書く欄です。',
+           '教科書や問題集の文章を載せるときは、著作権の決まりを確かめてください。'],
+    unsuited=['問題をたくさん並べる演習プリントを作りたいとき。活動とふりかえりを書く形です。',
+              'Word 以外のソフトで開くとき。枠や位置がずれることがあります。'],
+    rel=[('slide', '授業スライドのひな形です。'), ('style', 'Wordの見出しの見本です。'), ('furikaeri', '授業のあとの振り返りを残します。')]),
+    'tangen': dict(
+    title='時数と評価の観点を数えるExcelの単元計画表',
+    desc='時ごとの内容と評価の観点を入れると、時数と観点ごとの数が出るExcelの単元計画表です。予定時数とずれると赤くなります。',
+    scene='単元を始める前に、時数が足りるか、評価する観点が偏っていないかを確かめたいとき。',
+    file='Excel のファイル(.xlsx)',
+    notes=['中の内容と観点はすべて架空の例です。学校の評価規定に合わせて書き換えてください。',
+           '12時間まで入力できます。足りないときは行を挿入し、集計の範囲を広げます。'],
+    unsuited=['指導案の本文まで書きたいとき。時ごとの内容とねらいを短く並べる表です。',
+              '年間の指導計画を1枚で作りたいとき。1つの単元を計画する表です。'],
+    rel=[('shutsudai', '定期テストの配点を確かめます。'), ('rubric', '観点ごとの基準と段階を記録します。'), ('shuan', '週案を作り、時数を数えます。')]),
+    'furikaeri': dict(
+    title='授業の振り返りをクラスごとに残すExcel',
+    desc='ねらいへの届き具合、つまずいた所、次に直すことを1行で残すExcelファイルです。クラスごとの○△×の数がまとまります。',
+    scene='同じ単元を複数のクラスで教えていて、次の授業で直すことを忘れないようにしたいとき。',
+    file='Excel のファイル(.xlsx)',
+    notes=['中の記録はすべて架空の例です。消してから使ってください。',
+           '生徒の個人名や評価に関わることは書かないでください。',
+           '長く書かず、次に直すことは1つにします。'],
+    unsuited=['まとめで7クラス以上を比べたいとき。クラスごとのまとめは6クラス分です。',
+              '記録が201件以上になるとき。用意している行は200件分です。'],
+    rel=[('tangen', '単元全体の時数と観点を計画します。'), ('toi', '授業の終わりの問いを選びます。'), ('weekly', '1週間の仕事を振り返ります。')]),
+    'teishutsuhyo': dict(
+    title='未提出が赤で分かるExcelの提出物管理表',
+    desc='番号ごとに○を入れると、提出数と未提出の数が出るExcelファイルです。まだ出していないマスが赤くなります。',
+    scene='いくつかの提出物をまとめて管理して、声をかける相手を確かめたいとき。',
+    file='Excel のファイル(.xlsx)',
+    notes=['氏名は入れず、番号で使う形にしています。',
+           '中の提出物名と○はすべて架空の例です。消してから使ってください。'],
+    unsuited=['番号が41以上あるとき。番号は1〜40です。',
+              '1枚で6つ以上の提出物を管理したいとき。はじめの形は5つまでで、増やすには列をコピーします。'],
+    rel=[('teishutsu', '番号を押すだけで、まだの番号が分かります。'), ('matome', 'Formsの回答でまだの番号を調べます。'), ('checklist', '毎日の仕事を確かめます。')])}
 
 MARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h7v7H0zM8.5 0h7v7h-7zM17 0h7v7h-7zM0 8.5h7v7H0zM17 8.5h7v7h-7zM0 17h7v7H0zM8.5 17h7v7h-7zM17 17h7v7h-7z"/></svg>'
-STYLE = '.doc ul{list-style:disc;padding-left:1.4em}.doc ol{padding-left:1.4em}.doc img{width:100%;height:auto;border:1px solid var(--line);border-radius:var(--r);margin-top:16px;aspect-ratio:2/1;object-fit:cover;object-position:top}.doc img.wide{aspect-ratio:auto}.doc .m{margin-top:10px}.doc .row{margin-top:20px}.doc .go{color:#fff}.doc .go.ln{color:inherit}'
+STYLE = '.doc ul{list-style:disc;padding-left:1.4em}.doc ol{padding-left:1.4em}.doc img{width:100%;height:auto;border:1px solid var(--line);border-radius:var(--r);margin-top:16px;aspect-ratio:2/1;object-fit:cover;object-position:top}.doc img.wide{aspect-ratio:auto}.doc img.full{aspect-ratio:auto;max-width:32em}.doc .m{margin-top:10px}.doc .row{margin-top:20px}.doc .go{color:#fff}.doc .go.ln{color:inherit}'
 version = re.search(r'home\.css\?v=([0-9a-z]+)', open('index.html', encoding='utf-8').read())[1]
 beacon = re.search(r'<!-- Cloudflare Web Analytics -->.*?<!-- End Cloudflare Web Analytics -->', open('index.html', encoding='utf-8').read())[0]
 e = lambda t: html.escape(t, quote=False)
@@ -148,7 +201,8 @@ for i, p in PAGES.items():
         y = ITEMS[j]
         href = f'{j}.html' if j in PAGES else '../' + y['u'][len(SITE):] if y['k'] == 'open' else f'../#i-{j}'
         rel += f'<li><a href="{href}">{e(y["n"])}</a>：{e(why)}</li>'
-    wide = ' class="wide"' if g['w'] > 2 * g['h'] else ''
+    # 表は下の空いた行を切る。Word と PowerPoint は紙の全体を見せる
+    wide = ' class="full"' if not x['u'].endswith('.xlsx') else ' class="wide"' if g['w'] > 2 * g['h'] else ''
     out = f'''<!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(x["n"])}：{e(p["title"])} - あきこま</title>
@@ -170,7 +224,7 @@ for i, p in PAGES.items():
 <h2>できること</h2><p>{e(g["out"])}</p>
 <h2>使い方</h2><ol>{li(g["steps"])}</ol>
 <h2>使う前に</h2><ul>{li(p["notes"])}</ul>
-<h2>向かない場合</h2><ul>{li(p["unsuited"] + ['Excel 以外の表計算ソフトで使うとき。式が同じように動くかは、確かめていません。'])}</ul>
+<h2>向かない場合</h2><ul>{li(p["unsuited"] + (['Excel 以外の表計算ソフトで使うとき。式が同じように動くかは、確かめていません。'] if x['u'].endswith('.xlsx') else []))}</ul>
 <h2>関連する道具</h2><ul>{rel}</ul>
 <p class="m">このページは、閲覧状況を Cloudflare で集計しています。くわしくは <a href="../privacy.html">プライバシーポリシー</a></p>
 </main>
