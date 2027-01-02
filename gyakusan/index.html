@@ -116,6 +116,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     <div class="row">
       <label>行事を選ぶ <select id="set" autocomplete="off"></select></label>
       <button id="use" type="button">仕事をまとめて足す</button>
+      <button id="swap" type="button">今の仕事と入れ替える</button>
     </div>
     <div class="row">
       <button id="keepset" type="button">今の仕事を「自分の行事」に保存</button>
@@ -164,7 +165,7 @@ function back(date, before, skip){
   function mine(){try{var a=JSON.parse(localStorage.getItem(SETS)||'[]');return Array.isArray(a)?a.filter(function(x){return x&&typeof x[0]==='string'&&Array.isArray(x[1])}):[]}catch(e){return []}}
   function drawSets(pick){
     var sel=$('set'),keep=pick||sel.value;sel.textContent='';
-    [['見本の行事',PRESETS,'p'],['自分の行事',mine(),'m']].forEach(function(g){
+    [['自分の行事',mine(),'m'],['見本の行事',PRESETS,'p']].forEach(function(g){
       if(!g[1].length)return;
       var og=document.createElement('optgroup');og.label=g[0];
       g[1].forEach(function(x,i){var o=document.createElement('option');o.value=g[2]+i;o.textContent=x[0];og.appendChild(o)});
@@ -179,7 +180,7 @@ function back(date, before, skip){
   function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
   function sample(){
     st={title:'体育祭',date:'2027-10-02',
-    tasks:[['係の分担を決める',20],['プログラム案を作る',15],['保護者へのお知らせを配る',10],['用具を確認する',3],['係の最終打ち合わせ',1]].map(function(t){return {name:t[0],before:t[1],done:false}}),
+    tasks:[['係の分担を決める',20],['プログラム案を作る',15],['保護者へのお知らせを配る',10],['用具を確認する',3],['係の打ち合わせ',1]].map(function(t){return {name:t[0],before:t[1],done:false}}),
     skip:[{d:'2027-09-20'},{d:'2027-09-23'}]};
   }
   function ymd(s){return /^\d{4}-\d{2}-\d{2}$/.test(s||'')}
@@ -248,6 +249,8 @@ function back(date, before, skip){
   /* 足すだけ。すでにある仕事は消さない。同じ名前の仕事は二重に入れない */
   $('use').onclick=function(){
     var x=picked();if(!x)return;
+    var now=st.title.trim();
+    if(st.tasks.some(function(t){return String(t.name).trim()})&&now&&now!==x[0]&&!confirm('締切は「'+now+'」の日から数えます。「'+x[0]+'」の仕事を足しますか。別の行事を作るときは、「キャンセル」を押して「今の仕事と入れ替える」を使ってください。'))return;
     st.tasks=st.tasks.filter(function(t){return String(t.name).trim()||String(t.before)!==''});
     var have=st.tasks.map(function(t){return String(t.name).trim()}),put=0,same=0;
     x[1].forEach(function(t){
@@ -255,7 +258,14 @@ function back(date, before, skip){
       st.tasks.push({name:t[0],before:t[1],done:false});have.push(t[0]);put++;
     });
     if(!st.title.trim())st.title=x[0];
-    save();render();say(put+'件の仕事を足しました。'+(same?'同じ名前の'+same+'件は、足していません。':'')+'日数は学校に合わせて直してください。');
+    save();render();say(put?put+'件の仕事を足しました。'+(same?'同じ名前の'+same+'件は、足していません。':'')+'日数は学校に合わせて直してください。':'どの仕事も、もう入っています。新しい回を始めるときは「今の仕事と入れ替える」を押してください。');
+  };
+  /* 別の行事や次の年を始める。休みの日は残し、行事の日は入れ直してもらう */
+  $('swap').onclick=function(){
+    var x=picked();if(!x)return;
+    if(st.tasks.some(function(t){return String(t.name).trim()})&&!confirm('今の仕事と行事の日を消して、「'+x[0]+'」の仕事に入れ替えます。よろしいですか？'))return;
+    st.title=x[0];st.date='';st.tasks=x[1].map(function(t){return {name:t[0],before:t[1],done:false}});
+    save();render();say('「'+x[0]+'」の仕事に入れ替えました。行事の日にちを入れてください。');
   };
   $('keepset').onclick=function(){
     var name=st.title.trim(),tasks=st.tasks.filter(function(t){return String(t.name).trim()}).map(function(t){return [String(t.name).trim(),t.before]});
@@ -277,6 +287,6 @@ function back(date, before, skip){
   load(); drawSets(); render();
 })();
 </script>
-<!--ak-doc--><div class="ak-doc"><h2>できること</h2><p>行事の日と準備の仕事を入れると、土日と休みを除いて締切の日を逆算します。体育祭などの仕事の例をまとめて足して、自分の行事として保存もできます。</p><h2>使い方</h2><ol class="ak-steps"><li>行事の名前と日にちを入れます。</li><li>「行事を選ぶ」で仕事をまとめて足すか、1つずつ入れて、休みの日を足します。</li><li>一覧を確かめ、済んだ仕事に印を付けます。</li></ol><h2>こんな場面で</h2><p>体育祭の日が決まり、係の分担やお知らせをいつまでに済ませるかを決めたいとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>入れた内容はどこに残りますか</dt><dd>この端末のブラウザにだけ残り、外には送りません。共用の端末では、使い終わったら「全部消す」を押してください。名前などの個人情報は入れないでください。</dd><dt>印刷できますか</dt><dd>「結果を印刷する」で、締切の一覧を印刷できます。</dd><dt>準備の仕事を毎回入れ直すのは大変です</dt><dd>「行事を選ぶ」で、体育祭や三者面談などの仕事の例をまとめて足せます。直した内容は「自分の行事」に保存して、次の年も呼び出せます。日数は目安なので、学校に合わせて直してください。「自分の行事」は「全部消す」では消えないので、共用の端末では「選んだ自分の行事を消す」で消してください。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。</dd></dl><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../zansu/">残り授業時数の計算</a><span>残りの授業が何時間あるかを数えます。</span></li><li><a href="../countdown/">登校あと何日</a><span>行事まで登校日があと何日かを映します。</span></li></ul></div><!--/ak-doc-->
+<!--ak-doc--><div class="ak-doc"><h2>できること</h2><p>行事の日と準備の仕事を入れると、土日と休みを除いて締切の日を逆算します。体育祭などの仕事の例をまとめて足して、自分の行事として保存もできます。</p><h2>使い方</h2><ol class="ak-steps"><li>行事の名前と日にちを入れます。</li><li>「行事を選ぶ」で仕事をまとめて足すか、1つずつ入れて、休みの日を足します。</li><li>一覧を確かめ、済んだ仕事に印を付けます。</li></ol><h2>こんな場面で</h2><p>体育祭の日が決まり、係の分担やお知らせをいつまでに済ませるかを決めたいとき。</p><h2>よくある質問</h2><dl class="ak-faq"><dt>入れた内容はどこに残りますか</dt><dd>この端末のブラウザにだけ残り、外には送りません。共用の端末では、使い終わったら「全部消す」を押してください。名前などの個人情報は入れないでください。</dd><dt>印刷できますか</dt><dd>「結果を印刷する」で、締切の一覧を印刷できます。</dd><dt>準備の仕事を毎回入れ直すのは大変です</dt><dd>「行事を選ぶ」で、体育祭や三者面談などの仕事の例をまとめて足せます。別の行事を始めるときは「今の仕事と入れ替える」を使います。直した内容は「自分の行事」に保存して、次の年も呼び出せます。日数は目安なので、学校に合わせて直してください。「自分の行事」は「全部消す」では消えないので、共用の端末では「選んだ自分の行事を消す」で消してください。</dd><dt>学校の端末で開けないときは</dt><dd>学校の回線の設定で開けないことがあります。情報担当の先生に<a href="../school.html">学校向けの説明</a>を見せて相談してください。</dd></dl><h2>関連する道具</h2><ul class="ak-rel"><li><a href="../zansu/">残り授業時数の計算</a><span>残りの授業が何時間あるかを数えます。</span></li><li><a href="../countdown/">登校あと何日</a><span>行事まで登校日があと何日かを映します。</span></li></ul></div><!--/ak-doc-->
 <style>@media print{.ak-keisoku{display:none!important}}</style><p class="ak-keisoku" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px">このページは、閲覧状況を Cloudflare で集計しています。くわしくは <a href="../privacy.html" style="color:inherit">プライバシーポリシー</a></p><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "97590b34d9364787a3d10c04e94ed76c"}'></script><!-- End Cloudflare Web Analytics --><!--ak-links--><style>@media print{.ak-links{display:none!important}}</style><p class="ak-links" style="text-align:center;font-size:12px;color:#56615d;margin:24px 16px"><a href="../terms.html" style="color:inherit">利用条件</a></p><!--/ak-links-->
 </body></html>
