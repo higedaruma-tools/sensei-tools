@@ -372,6 +372,8 @@ def grade():
         "2. 「観点別」の5行目に、使う列の満点を入れます。列の見出しは書き換えられます。満点が空の列は使いません。",
         "3. 番号ごとの得点を入れると、観点ごとの割合(小数第2位以下は切り捨て)と段階、点の合計、評定(目安)が出ます。",
         "4. 満点がある列が空いていると「未入力」と出て、評定は出ません。0点は 0 と入力してください。",
+        "※ 割合は「得点の合計 ÷ 満点の合計」です。100点のテストは、10点の提出物の10倍の重さになります。",
+        "※ 境目は小数第1位までで入力してください(割合は小数第2位以下を切り捨てて比べます)。",
         "※ 3つの観点すべてに、満点のある列が1つ以上必要です。段階の点を変えたら、評定の境目と「この境目を作ったときの合計の満点」も直してください。",
     ])
     kanten(wb)
@@ -387,6 +389,8 @@ def kanten(wb):
         for j, v in enumerate(row):
             t.cell(row=4 + i, column=1 + j, value=v)
     box(t, "A3:C8")
+    for r in range(4, 9):
+        t.cell(row=r, column=2).number_format = "0.0"
     center(t, "A4:C8")
     head(t, 11, ["評定", "合計がこれ以上"])
     for i, row in enumerate([(5, 9), (4, 8), (3, 6), (2, 4), (1, 3)]):
@@ -398,8 +402,9 @@ def kanten(wb):
     t["B18"].alignment = Alignment(horizontal="center")
     t["A19"] = '="いまの段階だと、点の合計は "&3*MIN(C4:C8)&" から "&3*MAX(C4:C8)&" です。"'
     t["D4"] = ('=IF(OR(COUNT(B4:B8)=0,COUNTA(A4:A8)<>COUNT(B4:B8),COUNT(C4:C8)<>COUNT(B4:B8)),"段階・境目・点をそろえて入れてください",'
+               'IF(MAX(B4:B8)<=1,"境目は 75 のように、%を付けずに入れてください",'
                'IF(SUMPRODUCT(ISNUMBER(B5:B8)*((B5:B8>=B4:B7)+(C5:C8>=C4:C7)+(1-ISNUMBER(B4:B7))))>0,"上から大きい順に、間を空けずに入れてください",'
-               'IF(MIN(B4:B8)<>0,"いちばん下の段階の境目は 0 にしてください","OK")))')
+               'IF(MIN(B4:B8)<>0,"いちばん下の段階の境目は 0 にしてください","OK"))))')
     t["D12"] = ('=IF(OR(COUNT(B12:B16)=0,COUNT(A12:A16)<>COUNT(B12:B16)),"評定と境目をそろえて入れてください",'
                 'IF(SUMPRODUCT(ISNUMBER(B13:B16)*((B13:B16>=B12:B15)+(1-ISNUMBER(B12:B15))))>0,"上から大きい順に、間を空けずに入れてください",'
                 'IF(B18<>3*MAX(C4:C8),"段階の点に合わせて評定の境目を直し、B18も直してください",'
@@ -441,7 +446,7 @@ def kanten(wb):
         entered = "+".join(f"SUMPRODUCT(ISNUMBER({a}$5:{b}$5)*ISNUMBER({a}{r}:{b}{r}))" for a, b in groups)
         over = "+".join(f"SUMPRODUCT(ISNUMBER({a}$5:{b}$5)*ISNUMBER({a}{r}:{b}{r})*({a}{r}:{b}{r}>{a}$5:{b}$5))" for a, b in groups)
         stray = "+".join(f"SUMPRODUCT((1-ISNUMBER({a}$5:{b}$5))*ISNUMBER({a}{r}:{b}{r}))" for a, b in groups)
-        ws[f"S{r}"] = (f'=IF({empty},"",IF(COUNT($B$5:$J$5)=0,"満点を入れてください",IF({over}>0,"満点超え",'
+        ws[f"S{r}"] = (f'=IF({empty},"",IF(OR(COUNT($B$5:$D$5)=0,COUNT($E$5:$G$5)=0,COUNT($H$5:$J$5)=0),"満点がない観点があります",IF({over}>0,"満点超え",'
                        f'IF({entered}<COUNT($B$5:$J$5),"未入力",IF({stray}>0,"満点が空の列に点があります","")))))')
         for (a, b), pc, gc in zip(groups, "KLM", "NOP"):
             ws[f"{pc}{r}"] = (f'=IF({empty},"",IF(COUNT({a}$5:{b}$5)=0,"",'
@@ -465,7 +470,7 @@ def kanten(wb):
         ws[f"U{4 + j}"] = f'=IF(ISNUMBER(観点別の設定!A{12 + j}),"評定"&観点別の設定!A{12 + j},"")'
         ws[f"V{4 + j}"] = f'=IF(ISNUMBER(観点別の設定!A{12 + j}),COUNTIF($R$6:$R$45,観点別の設定!A{12 + j}),"")'
     ws["U10"], ws["V10"] = "確認が必要", '=SUMPRODUCT(($S$6:$S$45<>"")*1)'
-    widths(ws, [6] + [9] * 9 + [8] * 3 + [7] * 3 + [9, 11, 24, 2, 16, 6])
+    widths(ws, [6] + [9] * 9 + [8] * 3 + [7] * 3 + [9, 11, 30, 2, 16, 6])
     ws.row_dimensions[3].height = 22
     ws.freeze_panes = "B6"
     ws.page_setup.orientation = "landscape"
