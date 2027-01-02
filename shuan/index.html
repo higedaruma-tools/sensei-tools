@@ -20,6 +20,15 @@ summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px}
 #base th,#base td{border:1px solid #d4dad8;padding:0;text-align:center}
 #base th{padding:4px 8px;background:#f0f3f2;font-weight:400}
 #base input{width:8.5em;border:0;border-radius:0;text-align:center}
+#hours{border-collapse:collapse}
+#hours th,#hours td{border:1px solid #d4dad8;padding:4px 8px;text-align:center;white-space:nowrap}
+#hours th{background:#f0f3f2;font-weight:400}
+#hours th:first-child{position:sticky;left:0;z-index:1}
+#hours td:first-child{text-align:left;font-weight:700;position:sticky;left:0;background:#fff;max-width:9em;white-space:normal}
+#hours input[type=number]{width:5em}
+#hours select{max-width:13em}
+#hours tr.skip td:not(:last-child):not(:first-child){opacity:.35}
+#hours .minus{color:#b3261e;font-weight:700}
 #exlist div{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid #d4dad8;padding:4px 0}
 #weekbar strong{font-size:1.15rem;min-width:13em;text-align:center}
 
@@ -141,6 +150,10 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 <header class="noprint">
 <h1>週案作り <span class="badge">入れた内容は、この端末の中だけに残ります</span></h1>
 <p class="note">基本時間割を一度入れると、毎週の下書きができます。児童生徒の氏名は書かないでください。</p>
+<div class="row">
+<label>学校の種類 <select id="school"><option value="e">小学校</option><option value="j">中学校</option><option value="h">高校</option></select></label>
+<label id="gradel">担任する学年 <select id="grade"><option value="">選ばない(専科など)</option><option value="1">1年</option><option value="2">2年</option><option value="3">3年</option><option value="4">4年</option><option value="5">5年</option><option value="6">6年</option></select></label>
+</div>
 </header>
 
 <div class="noprint">
@@ -152,7 +165,8 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 <label id="tabl">入力中の型 <select id="tab"></select></label>
 </div>
 <div class="scroll"><table id="base"></table></div>
-<p class="note">1マスに「3年C組 英語」「国語」のように入れます。Excel で選んでコピーした表は、左上にするマスに貼り付けると、まとめて入ります。</p>
+<datalist id="subs"></datalist>
+<p class="note"><span id="howto"></span>Excel で選んでコピーした表は、左上にするマスに貼り付けると、まとめて入ります。</p>
 <div class="row">
 <label>この時間割を使い始める日 <input type="date" id="from"></label>
 <button type="button" id="newtab">別の日からの時間割を足す</button>
@@ -173,6 +187,18 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 <button type="button" id="exadd" class="main">足す</button>
 </div>
 <div id="exlist"></div>
+</details>
+
+<details id="sethours"><summary>③ 授業時数の集計</summary>
+<div class="row">
+<label>授業の始まり <input type="date" id="tfrom"></label>
+<label>授業の終わり <input type="date" id="tto"></label>
+<label>この日までを「実施」にする <input type="date" id="asof"></label>
+<label>1コマの長さ <select id="mins"></select></label>
+</div>
+<p class="note">夏休み・冬休み・祝日・行事は、②に入れていないと授業の日として数えます。先に②を確かめてください。A・B週や時間割の変更も、そのまま数えます。</p>
+<div class="scroll"><table id="hours"></table></div>
+<p class="note" id="stdnote"></p>
 </details>
 </div>
 
@@ -258,7 +284,39 @@ var Shuan=(function(){
     }
     return {days:days,auto:auto.index,table:auto.table};
   }
-  return {WD:WD,iso:iso,date:date,add:add,monday:monday,blank:blank,tableAt:tableAt,dayInfo:dayInfo,week:week};
+  /* 標準授業時数: 学校教育法施行規則 別表第一(小学校, 45分)・別表第二(中学校, 50分)。2027-01-02 に e-Gov 法令検索の現行条文で確認。
+     高校: 学習指導要領 総則。50分×35単位時間で1単位 */
+  var STD={
+    e:{'国語':[306,315,245,245,175,175],'社会':[0,0,70,90,100,105],'算数':[136,175,175,175,175,175],'理科':[0,0,90,105,105,105],'生活':[102,105,0,0,0,0],
+       '音楽':[68,70,60,60,50,50],'図画工作':[68,70,60,60,50,50],'家庭':[0,0,0,0,60,55],'体育':[102,105,105,105,90,90],'外国語':[0,0,0,0,70,70],
+       '道徳':[34,35,35,35,35,35],'外国語活動':[0,0,35,35,0,0],'総合':[0,0,70,70,70,70],'学級活動':[34,35,35,35,35,35]},
+    j:{'国語':[140,140,105],'社会':[105,105,140],'数学':[140,105,140],'理科':[105,140,140],'音楽':[45,35,35],'美術':[45,35,35],'保健体育':[105,105,105],
+       '技術・家庭':[70,70,35],'外国語':[140,140,140],'道徳':[35,35,35],'総合':[50,70,70],'学級活動':[35,35,35]}
+  };
+  function standards(school,grade){
+    var t=STD[school],out=[];if(!t)return out;
+    var n=school==='e'?6:3;
+    for(var g=1;g<=n;g++){if(school==='e'&&grade&&g!==+grade)continue;for(var k in t)if(t[k][g-1])out.push([g+'年 '+k,t[k][g-1]])}
+    return out;
+  }
+  function norm(v){return String(v).normalize('NFKC').replace(/\s+/g,'')}
+  /* クラスと教科(マスの文字)ごとのコマ数。asOf の日までが done、そのあとが rest */
+  function count(st,from,to,asOf){
+    var out={},order=[];if(!(from<=to))return order;
+    for(var mon=monday(from),guard=0;mon<=to&&guard++<120;mon=add(mon,7)){
+      week(st,mon).days.forEach(function(d){
+        if(d.date<from||d.date>to)return;
+        d.cells.forEach(function(c){
+          var k=c.on&&norm(c.cls);if(!k)return;
+          var r=Object.prototype.hasOwnProperty.call(out,'$'+k)?out['$'+k]:null;
+          if(!r){r=out['$'+k]={key:k,name:c.cls.trim(),done:0,rest:0};order.push(r)}
+          if(d.date<=asOf)r.done++;else r.rest++;
+        });
+      });
+    }
+    return order.sort(function(a,b){return a.key.localeCompare(b.key,'ja')});
+  }
+  return {WD:WD,iso:iso,date:date,add:add,monday:monday,blank:blank,tableAt:tableAt,dayInfo:dayInfo,week:week,standards:standards,norm:norm,count:count,fiscal:fiscal};
 })();
 </script>
 <script>
@@ -282,6 +340,77 @@ var Shuan=(function(){
   /* 日付を手で打つ途中は、年が 0002 のような値になる */
   function ok(v){return /^20\d\d-\d\d-\d\d$/.test(v)}
 
+  /* 学校の種類: 入力例・候補・標準時数が変わる。入れた内容は変えない */
+  var SCHOOL={
+    e:{periods:6,mins:45,how:'1マスに「国語」のように入れます。ほかのクラスの授業は「5年2組 音楽」のように入れます。',subs:['国語','社会','算数','理科','生活','音楽','図画工作','家庭','体育','外国語','道徳','外国語活動','総合','学級活動']},
+    j:{periods:6,mins:50,how:'1マスに「3年C組 英語」のように、クラスと教科を入れます。',subs:['国語','社会','数学','理科','音楽','美術','保健体育','技術','家庭','外国語','道徳','総合','学級活動']},
+    h:{periods:7,mins:50,how:'1マスに「2年1組 論理国語」のように、クラスと科目を入れます。',subs:['現代の国語','言語文化','論理国語','文学国語','古典探究','地理総合','歴史総合','公共','数学Ⅰ','数学Ⅱ','数学A','物理基礎','化学基礎','生物基礎','体育','保健','英語コミュニケーションⅠ','英語コミュニケーションⅡ','論理・表現Ⅰ','家庭基礎','情報Ⅰ','総合的な探究','ホームルーム']}
+  };
+  function school(){return SCHOOL[st.school]?st.school:'j'}
+  function mins(){return st.mins||SCHOOL[school()].mins}
+  function renderSchool(){
+    var c=SCHOOL[school()];$('school').value=school();$('gradel').hidden=school()!=='e';$('grade').value=st.grade||'';
+    $('howto').textContent=c.how;
+    var d=$('subs');d.textContent='';c.subs.forEach(function(x){var o=el('option');o.value=x;d.appendChild(o)});
+  }
+  $('school').onchange=function(){
+    st.school=this.value;delete st.mins;
+    if(st.tables.every(function(t){return !Object.keys(t.cells).length}))st.periods=SCHOOL[school()].periods;
+    save();all();
+  };
+  $('grade').onchange=function(){st.grade=this.value;save();all()};
+
+  /* ③ 時数の集計 */
+  var asOf=today;
+  function term(){var a=S.fiscal(today),t=st.term||{};return {from:t.from||a,to:t.to||S.add((+a.slice(0,4)+1)+'-04-01',-1)}}
+  function num(v){return Math.round(v*10)/10}
+  function renderHours(typing){
+    if(!$('sethours').open)return;
+    var tm=term(),sc=school(),stdMin=sc==='e'?45:50,m=mins(),list=S.standards(sc,st.grade);
+    if(!typing){$('tfrom').value=tm.from;$('tto').value=tm.to;$('asof').value=asOf}
+    opt($('mins'),[40,45,50,55,60,65,70,90,100].map(function(x){return [x,x+'分']}),m);
+    $('stdnote').textContent=sc==='h'?'予定は、今年度の単位数×35時数(1時数=50分)です。年をまたいで履修する科目は、今年度の分を入れてください。':
+      '標準時数は学校教育法施行規則の'+(sc==='e'?'別表第一(1時数=45分)':'別表第二(1時数=50分)')+'の値です(2027年1月に確認)。学校で決めた時数があれば、予定の欄を直してください。学級活動のほかの特別活動は含みません。';
+    var tb=$('hours');tb.textContent='';
+    var rows=S.count(st,tm.from,tm.to,asOf);
+    if(!rows.length){var tr0=el('tr');tr0.appendChild(el('td',null,'①の基本時間割を入れると、ここに集計が出ます。'));tb.appendChild(tr0);return}
+    var head=el('tr');['クラス・教科','実施','これから','年度の見込み',sc==='h'?'今年度の単位数':'標準から選ぶ','予定','予定との差','ほかに実施した時数','数えない'].forEach(function(x){head.appendChild(el('th',null,x))});tb.appendChild(head);
+    rows.forEach(function(r){
+      var own=(st.hours&&st.hours[r.key])||{},tr=el('tr');
+      function keep(){st.hours=st.hours||{};st.hours[r.key]=own;save();update()}
+      function cell(child){var td=el('td');if(child!=null){if(typeof child==='object')td.appendChild(child);else td.textContent=child}tr.appendChild(td);return td}
+      function field(label,value){var i=el('input');i.type='number';i.min='0';i.step=label==='予定'?'1':'0.1';i.value=value!=null?value:'';i.setAttribute('aria-label',r.name+' '+label);return i}
+      cell(r.name);var done=cell(),rest=cell(),sum=cell(),pick;
+      var goal=field('予定',own.goal);
+      if(sc==='h'){
+        pick=field('今年度の単位数',own.units);pick.step='1';
+        pick.onchange=function(){if(this.value===''){delete own.units;delete own.goal}else{own.units=+this.value;own.goal=+this.value*35}goal.value=own.goal!=null?own.goal:'';keep()};
+      }else{
+        pick=el('select');pick.setAttribute('aria-label',r.name+' 標準から選ぶ');
+        opt(pick,[['','—']].concat(list.map(function(x){return [x[0],x[0]+'('+x[1]+')']})),own.std||'');
+        pick.onchange=function(){var v=this.value,hit=list.filter(function(x){return x[0]===v})[0];if(hit){own.std=v;own.goal=hit[1]}else{delete own.std;delete own.goal}goal.value=own.goal!=null?own.goal:'';keep()};
+      }
+      cell(pick);cell(goal);var diff=cell(),extra=field('ほかに実施した時数',own.extra);cell(extra);
+      var skip=el('input');skip.type='checkbox';skip.checked=!!own.skip;skip.setAttribute('aria-label',r.name+' を数えない');cell(skip);
+      goal.onchange=function(){if(this.value==='')delete own.goal;else own.goal=+this.value;keep()};
+      extra.onchange=function(){if(this.value==='')delete own.extra;else own.extra=+this.value;keep()};
+      skip.onchange=function(){own.skip=this.checked;keep()};
+      function update(){
+        var a=r.done*m/stdMin+(own.extra||0),b=r.rest*m/stdMin;
+        done.textContent=num(a);rest.textContent=num(b);sum.textContent=num(a+b);
+        var x=own.goal!=null?num(a+b-own.goal):null;
+        diff.textContent=x==null?'—':(x>0?'+':'')+x;diff.className=x!=null&&x<0?'minus':'';
+        tr.className=own.skip?'skip':'';
+      }
+      update();tb.appendChild(tr)});
+  }
+  $('sethours').addEventListener('toggle',function(){renderHours()});
+  function setTerm(k,v){if(!ok(v))return;st.term=term();st.term[k]=v;save();renderHours(true)}
+  $('tfrom').onchange=function(){setTerm('from',this.value)};
+  $('tto').onchange=function(){setTerm('to',this.value)};
+  $('asof').onchange=function(){if(ok(this.value)){asOf=this.value;renderHours(true)}};
+  $('mins').onchange=function(){st.mins=+this.value;save();renderHours()};
+
   /* ① 基本時間割 */
   function renderBase(){
     st.tables.sort(byFrom);
@@ -295,7 +424,7 @@ var Shuan=(function(){
     range(1,st.periods).forEach(function(p){
       var tr=el('tr');tr.appendChild(el('th',null,p));
       range(1,st.days).forEach(function(w){
-        var td=el('td'),i=el('input');i.value=t.cells[tab+'|'+w+'|'+p]||'';i.dataset.w=w;i.dataset.p=p;i.setAttribute('aria-label',S.WD[w]+'曜 '+p+'時限');td.appendChild(i);tr.appendChild(td)});
+        var td=el('td'),i=el('input');i.value=t.cells[tab+'|'+w+'|'+p]||'';i.setAttribute('list','subs');i.dataset.w=w;i.dataset.p=p;i.setAttribute('aria-label',S.WD[w]+'曜 '+p+'時限');td.appendChild(i);tr.appendChild(td)});
       tb.appendChild(tr)});
   }
   function setBase(w,p,v){var k=tab+'|'+w+'|'+p,c=st.tables[ver].cells;v=v.trim();if(v)c[k]=v;else delete c[k]}
@@ -384,6 +513,7 @@ var Shuan=(function(){
     $('sub').textContent=st.sub||'';
     $('stamps').classList.toggle('on',!!st.stamp);$('stamp').checked=!!st.stamp;
     if(!typing)$('jump').value=mon;
+    renderHours();
   }
   function textOf(e){return e.innerText.replace(/\r/g,'').replace(/\n+$/,'')}
   $('grid').addEventListener('input',function(e){
@@ -393,6 +523,7 @@ var Shuan=(function(){
     else if(v)own.t=v;else delete own.t;
     if(own.c==null&&!own.t)delete st.cells[key];else st.cells[key]=own;
     save();
+    if(t.dataset.f==='c')renderHours();
   });
   $('grid').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing&&e.target.dataset.f==='c'){e.preventDefault();if(e.target.nextSibling)e.target.nextSibling.focus()}});
   $('memo').addEventListener('input',function(){var v=textOf(this);if(v)st.memo[mon]=v;else delete st.memo[mon];save()});
@@ -436,7 +567,7 @@ var Shuan=(function(){
       st=o;ver=tab=0;save();all()});
   };
 
-  function all(){renderBase();renderEx();renderWeek()}
+  function all(){renderSchool();renderBase();renderEx();renderWeek()}
   opt($('nper'),range(3,10).map(function(i){return [i,i]}),st.periods);
   opt($('exlim'),range(1,9).map(function(i){return [i,i+'時限']}),4);
   opt($('exwd'),range(1,6).map(function(i){return [i,S.WD[i]+'曜']}),1);
