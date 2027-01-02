@@ -180,7 +180,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 </div>
 <div class="scroll"><table id="base"></table></div>
 <datalist id="subs"></datalist>
-<p class="note"><span id="howto"></span>Excel で選んでコピーした表は、左上にするマスに貼り付けると、まとめて入ります。</p>
+<p class="note"><span id="howto"></span>1コマで2教科のときは「国語＋算数」のように「＋」で区切ると、分けて数えます(合同の授業は「・」で書いてください)。Excel で選んでコピーした表は、左上にするマスに貼り付けると、まとめて入ります。</p>
 <div class="row">
 <label>この時間割を使い始める日 <input type="date" id="from"></label>
 <button type="button" id="newtab">別の日からの時間割を足す</button>
@@ -241,7 +241,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
 <p class="note" id="pcount"></p>
 <div class="scroll"><table id="passign"></table></div>
 <p class="note">クラスごとに計画と始める日を選ぶと、週の表の授業に順に入ります。同じ計画を、いくつかのクラスで使えます。始めた年度の3月31日まで入ります。</p>
-<p class="note">計画の文は、ここで直します。テストなどで計画を進めない時間は、週の表の「飛ばす」を押すと、後ろへ送ります。行を足したり消したりすると、終わった週の表示も変わります。</p>
+<p class="note">「＋」で2教科にしたコマには、計画は入りません。計画の文は、ここで直します。テストなどで計画を進めない時間は、週の表の「飛ばす」を押すと、後ろへ送ります。行を足したり消したりすると、終わった週の表示も変わります。</p>
 </details>
 </div>
 
@@ -361,6 +361,15 @@ var Shuan=(function(){
     return out;
   }
   function norm(v){return String(v).normalize('NFKC').replace(/\s+/g,'')}
+  /* 「国語＋算数」は2教科。「5年2組 音楽＋国語」のように空白でクラスを分けていれば、後ろにも同じクラスを付ける。
+     合同の授業(1年A組・B組)は「＋」で書かない */
+  function parts(cls){
+    var a=String(cls).split(/[+＋]/).map(function(x){return x.trim()}).filter(Boolean);
+    if(a.length<2)return a;
+    var m=a[0].match(/^(.*[組班])[\s　]+\S+$/);
+    if(m)for(var i=1;i<a.length;i++)if(!/[\s　]/.test(a[i]))a[i]=m[1]+' '+a[i];
+    return a;
+  }
   /* クラスと教科(マスの文字)ごとのコマ数。asOf の日までが done、そのあとが rest */
   function count(st,from,to,asOf,bounds){
     bounds=bounds||[];
@@ -369,11 +378,14 @@ var Shuan=(function(){
       week(st,mon).days.forEach(function(d){
         if(d.date<from||d.date>to)return;
         d.cells.forEach(function(c){
-          var k=c.on&&norm(c.cls);if(!k)return;
+          var list=c.on?parts(c.cls):[],share=1/list.length;
+          list.forEach(function(name){
+          var k=norm(name);if(!k)return;
           var r=Object.prototype.hasOwnProperty.call(out,'$'+k)?out['$'+k]:null;
-          if(!r){r=out['$'+k]={key:k,name:c.cls.trim(),done:0,rest:0,terms:bounds.concat(0).map(function(){return 0})};order.push(r)}
-          r.terms[bounds.filter(function(b){return d.date>=b}).length]++;
-          if(d.date<=asOf)r.done++;else r.rest++;
+          if(!r){r=out['$'+k]={key:k,name:name,done:0,rest:0,terms:bounds.concat(0).map(function(){return 0})};order.push(r)}
+          r.terms[bounds.filter(function(b){return d.date>=b}).length]+=share;
+          if(d.date<=asOf)r.done+=share;else r.rest+=share;
+          });
         });
       });
     }
@@ -417,7 +429,7 @@ var Shuan=(function(){
       week(st,mon).days.forEach(function(d){
         if(d.date>end)return;
         d.cells.forEach(function(c){
-          var k=c.on&&norm(c.cls),v=k&&Object.prototype.hasOwnProperty.call(out.info,k)&&out.info[k];
+          var k=c.on&&parts(c.cls).length<2&&norm(c.cls),v=k&&Object.prototype.hasOwnProperty.call(out.info,k)&&out.info[k];
           if(!v||d.date<set[k].from)return;
           var own=st.cells[c.key];
           if(own&&own.n===0){out.cells[c.key]={skip:true};return}
@@ -429,7 +441,7 @@ var Shuan=(function(){
     }
     return out;
   }
-  return {yearOf:yearOf,migrate:migrate,tsv:tsv,planLines:planLines,assign:assign,WD:WD,iso:iso,date:date,add:add,monday:monday,blank:blank,tableAt:tableAt,dayInfo:dayInfo,week:week,standards:standards,norm:norm,count:count,fiscal:fiscal,HOL_END:HOL_END};
+  return {parts:parts,yearOf:yearOf,migrate:migrate,tsv:tsv,planLines:planLines,assign:assign,WD:WD,iso:iso,date:date,add:add,monday:monday,blank:blank,tableAt:tableAt,dayInfo:dayInfo,week:week,standards:standards,norm:norm,count:count,fiscal:fiscal,HOL_END:HOL_END};
 })();
 </script>
 <script>
