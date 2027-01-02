@@ -47,4 +47,6 @@ for f in sorted(glob.glob('*/index.html')):
         s = s[:at] + docs.block(folder) + s[at:]
         s = re.sub(r'<meta name="description"[^>]*>\n?', '', s)
         s = s.replace('</title>', '</title>\n' + docs.description(folder), 1)
+    t = docs.title(os.path.dirname(f))   # 題名がないフォルダはここで止まる(docs.py の TITLE に足す)
+    s = re.sub(r'<title>[^<]*</title>', lambda _: f'<title>{t}</title>', s, count=1)
     open(f, 'w', encoding='utf-8', newline='').write(s)

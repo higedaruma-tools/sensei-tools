@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>授業タイマー - あきこま</title>
+<title>授業タイマー：残り時間を大きく映すカウントダウン - あきこま</title>
 <meta name="description" content="授業で残り時間を大きく見せたいときに。数字や円で表示し、0になると音と点滅で知らせます。">
 <!--ak-font--><link rel="preload" href="../fonts/regular-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/bold-core.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/num.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><!--/ak-font--><style>
 *{box-sizing:border-box}
@@ -118,6 +118,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
   <p class="note">残り30秒で赤くなり、0になると画面が点滅して音が鳴ります(音は端末の音量に従います)。授業で使う前に、音量を確認してください。コピーしたアドレスをお気に入りに入れると、同じ分・表示・音の設定で開けます。</p>
 </div>
 <script>
+const baseTitle=document.title;
 (function(){
   var $=function(id){return document.getElementById(id)};
   var total=300, remain=300, running=false, endAt=0, tick=null, finished=false;
@@ -130,7 +131,7 @@ th,td{border-color:var(--line)}th{font-weight:400;color:var(--sub);background-co
     var left=finished?0:Math.max(0,Math.min(100,remain/total*100));
     $('slice').style.strokeDasharray=left<100?left+' 100':'none'; $('slice').style.display=left?'':'none';
     var secret=!finished&&(d.dataset.view==='pie'||d.dataset.view==='hide');
-    document.title=((running||finished)&&!secret?fmt(Math.max(0,Math.ceil(remain)))+' ':'')+'授業タイマー - あきこま';
+    document.title=((running||finished)&&!secret?fmt(Math.max(0,Math.ceil(remain)))+' ':'')+baseTitle;
   }
   function setTotal(sec){
     stop(); total=sec; remain=sec; finished=false; $('start').textContent='開始'; show();

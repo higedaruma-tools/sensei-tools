@@ -13,7 +13,7 @@ for (const x of items.filter(x => x.k === 'open')) {
   const h1 = text((html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || '');
   const title = text((html.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || '');
   if (h1 !== x.n) bad.push(`${dir}: 見出し「${h1}」/ 一覧「${x.n}」`);
-  if (title !== `${x.n} - あきこま`) bad.push(`${dir}: タブ名「${title}」/ 一覧「${x.n}」`);
+  if (!title.startsWith(`${x.n}：`) || !title.endsWith(' - あきこま')) bad.push(`${dir}: タブ名「${title}」/ 一覧「${x.n}」`);
 }
 const n = k => items.filter(x => x.k === k).length;
 console.log(`道具 ${items.length - n('mv')}（開くだけ ${n('open')}、保存して使う ${n('dl')}）、動画 ${n('mv')}`);
